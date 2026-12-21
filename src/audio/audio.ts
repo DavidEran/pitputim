@@ -43,8 +43,13 @@ function settleWithin(ms: number, done: (resolve: () => void) => void): Promise<
   })
 }
 
+/** Audio needs a gesture until unlock() has run since the last lock and the context is actually running. */
+export function shouldUnlock(locked: boolean, contextState: string): boolean {
+  return locked || contextState !== 'running'
+}
+
 export const audio = {
-  needsUnlock: (): boolean => locked,
+  needsUnlock: (): boolean => shouldUnlock(locked, ctx ? ctx.state : 'none'),
 
   markLocked: (): void => {
     locked = true
