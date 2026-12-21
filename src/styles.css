@@ -55,3 +55,130 @@ button {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
+
+/* ---------- Main screen (child) ---------- */
+.main-screen {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-state {
+  text-align: center;
+}
+
+.empty-art {
+  font-size: 160px;
+  line-height: 1;
+}
+
+.parent-hint {
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.parent-button {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.pulse {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(58 125 68 / 0.35);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 12px rgb(58 125 68 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+
+/* ---------- Install guide ---------- */
+.install-guide {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.install-icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+}
+
+.install-guide h1 {
+  font-size: 28px;
+  margin: 24px 0 16px;
+}
+
+.install-guide ol {
+  text-align: start;
+  font-size: 20px;
+  line-height: 1.8;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 48px 20px 24px;
+}
+
+.install-note {
+  color: var(--muted);
+}
+
+.link-button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  font-size: 15px;
+  padding: 8px 16px;
+}
+
+/* ---------- Portrait overlay (spec §4): touch screens only ---------- */
+.portrait-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+
+.portrait-art {
+  font-size: 96px;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .portrait-overlay {
+    display: flex;
+  }
+}
