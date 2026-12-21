@@ -5,8 +5,12 @@ import { browserStore } from '../platform/kv'
 import { UpdateBanner } from '../ui/UpdateBanner'
 import { CheckCard } from './CheckCard'
 import { CameraCheck } from './checks/CameraCheck'
+import { IdbCheck } from './checks/IdbCheck'
 import { MicCheck } from './checks/MicCheck'
+import { RestoreCheck } from './checks/RestoreCheck'
 import { ResumeCheck } from './checks/ResumeCheck'
+import { ShareCheck } from './checks/ShareCheck'
+import { StorageCheck } from './checks/StorageCheck'
 import { TtsCheck } from './checks/TtsCheck'
 import { CHECKS, type CheckId } from './checks'
 import { buildReport, type ReportEnv } from './report'
@@ -17,6 +21,10 @@ const PANELS: Partial<Record<CheckId, ComponentType>> = {
   a: TtsCheck,
   b: MicCheck,
   c: CameraCheck,
+  d: IdbCheck,
+  e: StorageCheck,
+  f: ShareCheck,
+  g: RestoreCheck,
   i: ResumeCheck,
 }
 

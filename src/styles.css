@@ -577,3 +577,9 @@ button {
   font-size: 13px;
   color: var(--muted);
 }
+
+.button-column {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
