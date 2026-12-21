@@ -26,6 +26,11 @@ export function formatStamp(ms: number): string {
 }
 
 /** Local time as 'HH:mm:ss', for labelling facts recorded during a check. */
+/** Date and time with seconds, for facts tapped more than once a minute. */
+export function formatStampSeconds(ms: number): string {
+  return `${formatStamp(ms)}:${pad(new Date(ms).getSeconds())}`
+}
+
 export function formatClock(ms: number): string {
   const d = new Date(ms)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`

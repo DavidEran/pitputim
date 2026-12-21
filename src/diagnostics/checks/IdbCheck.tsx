@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { describeError } from '../../platform/errors'
 import { clearIdbTestData, verifyIdbTestData, writeIdbTestData } from '../idbTest'
-import { formatStamp } from '../report'
+import { formatStampSeconds } from '../report'
 import { useCheck } from '../useDiagnostics'
 
 async function verify(): Promise<string> {
@@ -17,7 +17,7 @@ export function IdbCheck() {
 
   async function run(label: string, action: () => Promise<string>) {
     setBusy(true)
-    const key = `${label}@${formatStamp(Date.now())}`
+    const key = `${label}@${formatStampSeconds(Date.now())}`
     try {
       setFacts({ [key]: await action() })
     } catch (err) {
@@ -34,6 +34,7 @@ export function IdbCheck() {
 
   return (
     <div className="button-column">
+      <p className="hint">האפליקציה שומרת לבד שני קובצי בדיקה, 2MB כל אחד. אין מה להקליד.</p>
       <button
         type="button"
         className="button primary"
@@ -46,13 +47,13 @@ export function IdbCheck() {
           })
         }
       >
-        1. כתיבת נתוני בדיקה
+        1. שמירת נתוני בדיקה
       </button>
       <button type="button" className="button" disabled={busy} onClick={() => run('afterClose', verify)}>
-        2. אימות אחרי סגירת האפליקציה
+        2. בדיקה אחרי סגירה ופתיחה
       </button>
       <button type="button" className="button" disabled={busy} onClick={() => run('afterRestart', verify)}>
-        3. אימות אחרי הפעלה מחדש של האייפד
+        3. בדיקה אחרי כיבוי והדלקה של האייפד
       </button>
       <button
         type="button"

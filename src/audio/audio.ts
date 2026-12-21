@@ -1,5 +1,13 @@
 import { describeError } from '../platform/errors'
-import { loadVoices, speakWith, type SpeakResult, type SynthLike, type UtteranceLike } from './speech'
+import { peakDb } from './level'
+import {
+  loadVoices,
+  primeSpeech,
+  speakWith,
+  type SpeakResult,
+  type SynthLike,
+  type UtteranceLike,
+} from './speech'
 
 /**
  * The one audio module (spec §4.1): recorded clips, synthesized sounds and TTS.
@@ -9,6 +17,14 @@ import { loadVoices, speakWith, type SpeakResult, type SynthLike, type Utterance
 
 const TTS_LANG = 'he-IL'
 const TTS_RATE = 0.85
+/** Recordings last at most 4 s, so a player that hasn't ended by now is stuck. */
+const PLAYER_WATCHDOG_MS = 10000
+
+export interface PlayerResult {
+  outcome: 'ended' | 'error' | 'timeout'
+  ms: number
+  error?: string
+}
 
 let ctx: AudioContext | null = null
 let locked = true
@@ -60,7 +76,7 @@ export const audio = {
 
   lastUnlockError: (): string => lastUnlockError,
 
-  /** Must run inside a tap: resumes the context, plays a silent frame and an empty utterance. */
+  /** Must run inside a tap: resumes the context, plays a silent frame, and primes speech if it is idle. */
   async unlock(): Promise<void> {
     locked = false
     try {
@@ -72,11 +88,7 @@ export const audio = {
       source.connect(c.destination)
       source.start(0)
       const s = synth()
-      if (s) {
-        const u = utterance('')
-        u.volume = 0
-        s.speak(u)
-      }
+      if (s) primeSpeech(s, utterance)
       if (c.state !== 'running') await c.resume()
       lastUnlockError = ''
     } catch (e) {
@@ -104,10 +116,11 @@ export const audio = {
     })
   },
 
-  /** Decodes and plays a recording. Throws if the browser can't decode it. */
-  async playBlob(blob: Blob): Promise<{ durationMs: number }> {
+  /** Decodes and plays a recording, and measures its loudest sample. Throws if the browser can't decode it. */
+  async playBlob(blob: Blob): Promise<{ durationMs: number; peakDb: number }> {
     const c = context()
     const buffer = await c.decodeAudioData(await blob.arrayBuffer())
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
     const source = c.createBufferSource()
     source.buffer = buffer
     source.connect(c.destination)
@@ -115,13 +128,41 @@ export const audio = {
       source.onended = done
       source.start()
     })
-    return { durationMs: Math.round(buffer.duration * 1000) }
+    return { durationMs: Math.round(buffer.duration * 1000), peakDb: peakDb(channels) }
+  },
+
+  /**
+   * Plays a recording through an audio element instead of the audio context: a
+   * second path, in case recording leaves the context silent. Starts playing
+   * before its first await, so it stays inside the tap.
+   */
+  async playBlobWithElement(blob: Blob): Promise<PlayerResult> {
+    const url = URL.createObjectURL(blob)
+    const el = new Audio(url)
+    const start = performance.now()
+    try {
+      const result = await new Promise<Omit<PlayerResult, 'ms'>>((resolve) => {
+        const timer = setTimeout(() => resolve({ outcome: 'timeout' }), PLAYER_WATCHDOG_MS)
+        const settle = (r: Omit<PlayerResult, 'ms'>) => {
+          clearTimeout(timer)
+          resolve(r)
+        }
+        el.onended = () => settle({ outcome: 'ended' })
+        el.onerror = () =>
+          settle({ outcome: 'error', error: el.error ? `media error ${el.error.code}` : 'media error' })
+        el.play().catch((e: unknown) => settle({ outcome: 'error', error: describeError(e) }))
+      })
+      return { ...result, ms: Math.round(performance.now() - start) }
+    } finally {
+      el.pause()
+      URL.revokeObjectURL(url)
+    }
   },
 
   /** Speaks Hebrew text with the chosen voice (or the default Hebrew voice) at rate 0.85. */
   async speak(text: string, opts: { voiceURI?: string; rate?: number } = {}): Promise<SpeakResult> {
     const s = synth()
-    if (!s) return { outcome: 'error', ms: 0, error: 'speechSynthesis unavailable' }
+    if (!s) return { outcome: 'error', ms: 0, waitedMs: 0, error: 'speechSynthesis unavailable' }
     const voice = opts.voiceURI
       ? (await loadVoices(s)).find((v) => v.voiceURI === opts.voiceURI)
       : undefined

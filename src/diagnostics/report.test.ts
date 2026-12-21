@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { CHECKS } from './checks'
-import { buildReport, formatClock, formatStamp, type ReportEnv } from './report'
+import { buildReport, formatClock, formatStamp, formatStampSeconds, type ReportEnv } from './report'
 import { emptyState, setDeviceNote, setFacts, setNote, setVerdict } from './store'
 
 const env: ReportEnv = {
@@ -62,4 +62,8 @@ test('the errors section', () => {
 
 test('formatClock gives local time with seconds', () => {
   expect(formatClock(new Date(2026, 11, 21, 9, 5, 7).getTime())).toBe('09:05:07')
+})
+
+test('formatStampSeconds gives the local date and time with seconds', () => {
+  expect(formatStampSeconds(new Date(2026, 11, 21, 9, 5, 7).getTime())).toBe('2026-12-21 09:05:07')
 })

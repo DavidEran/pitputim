@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { audio } from '../../audio/audio'
+import { formatPeak } from '../../audio/level'
 import { startRecording, WORD_MAX_MS, type Recording, type RecordingSession } from '../../audio/recorder'
 import { describeError } from '../../platform/errors'
 import { useCheck } from '../useDiagnostics'
@@ -84,6 +85,7 @@ export function MicCheck() {
         recordMs: String(rec.durationMs),
         micReleased: rec.tracksEnded ? 'yes' : 'no',
         decode: 'not played yet',
+        player: 'not played yet',
       })
     } catch (err) {
       setFacts({ error: describeError(err) })
@@ -98,11 +100,18 @@ export function MicCheck() {
     const before = audio.contextState()
     try {
       if (before !== 'running') await audio.unlock()
-      const { durationMs } = await audio.playBlob(recording.blob)
-      setFacts({ decode: `ok ${durationMs} ms${before === 'running' ? '' : ` (ctx was ${before})`}` })
+      const { durationMs, peakDb } = await audio.playBlob(recording.blob)
+      const ctxNote = before === 'running' ? '' : ` (ctx was ${before})`
+      setFacts({ decode: `ok ${durationMs} ms, peak ${formatPeak(peakDb)}${ctxNote}` })
     } catch (err) {
       setFacts({ decode: `error ${err instanceof Error ? err.name : String(err)}` })
     }
+  }
+
+  async function playWithPlayer() {
+    if (!recording) return
+    const r = await audio.playBlobWithElement(recording.blob)
+    setFacts({ player: `${r.outcome} ${r.ms} ms${r.error ? `, ${r.error}` : ''}` })
   }
 
   return (
@@ -119,6 +128,9 @@ export function MicCheck() {
       </button>
       <button type="button" className="button" disabled={!recording || phase !== 'idle'} onClick={play}>
         ▶ השמעה
+      </button>
+      <button type="button" className="button" disabled={!recording || phase !== 'idle'} onClick={playWithPlayer}>
+        ▶ השמעה בנגן רגיל
       </button>
       {hint && <p className="hint">{hint}</p>}
     </>
