@@ -4,6 +4,7 @@ import { clearErrors, getErrors } from '../platform/errors'
 import { browserStore } from '../platform/kv'
 import { UpdateBanner } from '../ui/UpdateBanner'
 import { CheckCard } from './CheckCard'
+import { CameraCheck } from './checks/CameraCheck'
 import { MicCheck } from './checks/MicCheck'
 import { ResumeCheck } from './checks/ResumeCheck'
 import { TtsCheck } from './checks/TtsCheck'
@@ -15,6 +16,7 @@ import { DiagnosticsProvider, useDiagnostics } from './useDiagnostics'
 const PANELS: Partial<Record<CheckId, ComponentType>> = {
   a: TtsCheck,
   b: MicCheck,
+  c: CameraCheck,
   i: ResumeCheck,
 }
 

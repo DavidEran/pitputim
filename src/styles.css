@@ -531,3 +531,49 @@ button {
   border-color: var(--red);
   color: #fff;
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pick-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 64px;
+  cursor: pointer;
+}
+
+.pick-button.busy {
+  opacity: 0.5;
+}
+
+.photo-compare {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.photo-compare figure {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+}
+
+.photo-compare img {
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #f6f2ea;
+}
+
+.photo-compare figcaption {
+  font-size: 13px;
+  color: var(--muted);
+}
