@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+dev-dist/
+coverage/
+
+# Private files: never commit real photos, recordings, names or backups
+*.vocabbackup
+fixtures/private/
+.env*
+*.local
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
