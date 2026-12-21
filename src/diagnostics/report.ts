@@ -25,6 +25,12 @@ export function formatStamp(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** Local time as 'HH:mm:ss', for labelling facts recorded during a check. */
+export function formatClock(ms: number): string {
+  const d = new Date(ms)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
 /** The plain-text report a parent copies and sends (spec §16). */
 export function buildReport(state: DiagState, env: ReportEnv, errors: CapturedError[]): string {
   const lines = [

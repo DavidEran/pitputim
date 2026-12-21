@@ -4,12 +4,17 @@ import { clearErrors, getErrors } from '../platform/errors'
 import { browserStore } from '../platform/kv'
 import { UpdateBanner } from '../ui/UpdateBanner'
 import { CheckCard } from './CheckCard'
+import { ResumeCheck } from './checks/ResumeCheck'
+import { TtsCheck } from './checks/TtsCheck'
 import { CHECKS, type CheckId } from './checks'
 import { buildReport, type ReportEnv } from './report'
 import { DiagnosticsProvider, useDiagnostics } from './useDiagnostics'
 
 /** Each check's own controls. Checks without a panel show only their steps and verdict. */
-const PANELS: Partial<Record<CheckId, ComponentType>> = {}
+const PANELS: Partial<Record<CheckId, ComponentType>> = {
+  a: TtsCheck,
+  i: ResumeCheck,
+}
 
 interface Props {
   onBack: () => void
