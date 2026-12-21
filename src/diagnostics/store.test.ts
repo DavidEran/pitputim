@@ -11,6 +11,7 @@ import {
   setFacts,
   setNote,
   setVerdict,
+  summarizeLaunches,
 } from './store'
 
 test('empty store gives ten untested checks', () => {
@@ -75,4 +76,15 @@ test('clearResults keeps launches and deviceNote', () => {
   expect(cleared.checks.b.verdict).toBe('untested')
   expect(cleared.launches).toEqual([{ ts: 2, standalone: true }])
   expect(cleared.deviceNote).toBe('iPad (test)')
+})
+
+test('summarizeLaunches counts home-screen and browser launches', () => {
+  expect(
+    summarizeLaunches([
+      { ts: 1, standalone: true },
+      { ts: 2, standalone: false },
+      { ts: 3, standalone: true },
+    ]),
+  ).toEqual({ standalone: 2, browser: 1 })
+  expect(summarizeLaunches([])).toEqual({ standalone: 0, browser: 0 })
 })

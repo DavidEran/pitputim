@@ -110,3 +110,9 @@ export function recordLaunch(state: DiagState, standalone: boolean, now: number)
 export function clearResults(state: DiagState): DiagState {
   return { ...emptyState(), launches: state.launches, deviceNote: state.deviceNote }
 }
+
+/** How many logged launches were from the home-screen app and how many from the browser. */
+export function summarizeLaunches(launches: Launch[]): { standalone: number; browser: number } {
+  const standalone = launches.filter((launch) => launch.standalone).length
+  return { standalone, browser: launches.length - standalone }
+}

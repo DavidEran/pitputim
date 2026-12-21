@@ -583,3 +583,62 @@ button {
   gap: 8px;
   justify-items: start;
 }
+
+.standalone-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.print-sample {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.print-sample h3 {
+  margin: 0 0 8px;
+}
+
+.print-sample table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.print-sample th,
+.print-sample td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: start;
+}
+
+/* Print only the sample: hide every element that neither is it, holds it, nor sits inside it. */
+@media print {
+  body {
+    background: #fff;
+  }
+
+  body *:not(.print-sample, .print-sample *, :has(.print-sample)) {
+    display: none !important;
+  }
+
+  body *:has(.print-sample) {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  .print-sample {
+    border: 0;
+    padding: 0;
+  }
+
+  .print-sample th,
+  .print-sample td {
+    border-color: #999;
+  }
+}

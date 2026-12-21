@@ -7,9 +7,11 @@ import { CheckCard } from './CheckCard'
 import { CameraCheck } from './checks/CameraCheck'
 import { IdbCheck } from './checks/IdbCheck'
 import { MicCheck } from './checks/MicCheck'
+import { PrintCheck } from './checks/PrintCheck'
 import { RestoreCheck } from './checks/RestoreCheck'
 import { ResumeCheck } from './checks/ResumeCheck'
 import { ShareCheck } from './checks/ShareCheck'
+import { StandaloneCheck } from './checks/StandaloneCheck'
 import { StorageCheck } from './checks/StorageCheck'
 import { TtsCheck } from './checks/TtsCheck'
 import { CHECKS, type CheckId } from './checks'
@@ -25,7 +27,9 @@ const PANELS: Partial<Record<CheckId, ComponentType>> = {
   e: StorageCheck,
   f: ShareCheck,
   g: RestoreCheck,
+  h: PrintCheck,
   i: ResumeCheck,
+  j: StandaloneCheck,
 }
 
 interface Props {
