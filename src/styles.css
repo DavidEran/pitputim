@@ -311,3 +311,181 @@ button {
   font-size: 14px;
   text-align: left;
 }
+
+/* ---------- Diagnostics ---------- */
+.diag-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.diag-header h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.diag-intro {
+  color: var(--muted);
+}
+
+.device-note {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 24px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.device-note input,
+.note-input {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.check-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-inline-start: 6px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+
+.check-card.verdict-pass {
+  border-inline-start-color: var(--green);
+}
+
+.check-card.verdict-fail {
+  border-inline-start-color: var(--red);
+}
+
+.check-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.check-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.check-id {
+  display: inline-block;
+  min-width: 28px;
+  color: var(--muted);
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+.verdict-badge {
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.verdict-pass .verdict-badge {
+  color: var(--green-dark);
+}
+
+.verdict-fail .verdict-badge {
+  color: var(--red);
+}
+
+.check-steps {
+  margin: 10px 0;
+  padding-inline-start: 22px;
+}
+
+.check-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.facts {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f6f2ea;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  text-align: left;
+}
+
+.facts div {
+  display: flex;
+  gap: 8px;
+}
+
+.facts dt {
+  color: var(--muted);
+  flex: none;
+}
+
+.facts dt::after {
+  content: ':';
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.verdict-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.verdict-row .note-input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.verdict-pass.selected {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.verdict-fail.selected {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.if-fails {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.report textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  background: var(--card);
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+}

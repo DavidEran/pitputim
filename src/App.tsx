@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { DiagnosticsScreen } from './diagnostics/DiagnosticsScreen'
 import { CONTINUE_KEY, readDevice, shouldShowInstallGuide } from './platform/device'
 import { usePwaUpdate } from './pwa/usePwaUpdate'
 import { InstallGuide } from './screens/InstallGuide'
@@ -7,7 +8,7 @@ import { ParentArea } from './screens/ParentArea'
 import { PortraitOverlay } from './screens/PortraitOverlay'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 
-type Screen = 'main' | 'parent'
+type Screen = 'main' | 'parent' | 'diagnostics'
 
 export default function App() {
   const device = useMemo(readDevice, [])
@@ -23,7 +24,16 @@ export default function App() {
       return (
         <ParentArea
           onBack={() => setScreen('main')}
-          onOpenDiagnostics={() => {}}
+          onOpenDiagnostics={() => setScreen('diagnostics')}
+          needRefresh={needRefresh}
+          update={update}
+        />
+      )
+    }
+    if (screen === 'diagnostics') {
+      return (
+        <DiagnosticsScreen
+          onBack={() => setScreen('parent')}
           needRefresh={needRefresh}
           update={update}
         />
