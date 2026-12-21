@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed background: iPadOS rounds the corners itself; the art stays inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#3A7D44"/>
+  <rect x="136" y="146" width="240" height="180" rx="64" fill="#FFFFFF"/>
+  <path d="M190 300 L160 372 L244 318 Z" fill="#FFFFFF"/>
+  <circle cx="196" cy="236" r="20" fill="#3A7D44"/>
+  <circle cx="256" cy="236" r="20" fill="#3A7D44"/>
+  <circle cx="316" cy="236" r="20" fill="#3A7D44"/>
+</svg>

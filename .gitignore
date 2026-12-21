@@ -10,6 +10,9 @@ fixtures/private/
 .env*
 *.local
 
+# Local tool settings
+.claude/
+
 # Editors and OS
 .DS_Store
 Thumbs.db
