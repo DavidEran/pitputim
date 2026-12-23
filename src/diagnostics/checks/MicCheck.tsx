@@ -96,13 +96,14 @@ export function MicCheck() {
 
   async function play() {
     if (!recording) return
-    // Recording can leave the audio context suspended on iOS; this tap may resume it.
+    // Recording drops the audio context; this tap makes a new one if the document's handler hasn't yet.
     const before = audio.contextState()
     try {
       if (before !== 'running') await audio.unlock()
       const { durationMs, peakDb } = await audio.playBlob(recording.blob)
-      const ctxNote = before === 'running' ? '' : ` (ctx was ${before})`
-      setFacts({ decode: `ok ${durationMs} ms, peak ${formatPeak(peakDb)}${ctxNote}` })
+      setFacts({
+        decode: `ok ${durationMs} ms, peak ${formatPeak(peakDb)} (ctx was ${before}; ${audio.describeContext()})`,
+      })
     } catch (err) {
       setFacts({ decode: `error ${err instanceof Error ? err.name : String(err)}` })
     }

@@ -1,3 +1,5 @@
+import { audio } from './audio'
+
 /**
  * Microphone recording for word clips (spec §4.1). iPad Safari records AAC in
  * mp4; desktop Chrome records Opus in webm. Both decode with decodeAudioData.
@@ -46,6 +48,7 @@ export async function startRecording(maxMs: number): Promise<RecordingSession> {
   const previousType = audioSession?.type
   const restoreSession = () => {
     if (audioSession && previousType !== undefined) audioSession.type = previousType
+    audio.resetContext()
   }
   if (audioSession) audioSession.type = 'play-and-record'
 

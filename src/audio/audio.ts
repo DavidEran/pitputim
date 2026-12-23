@@ -74,6 +74,29 @@ export const audio = {
   /** 'none' until the first unlock creates the context. iOS may report 'interrupted'. */
   contextState: (): string => (ctx ? ctx.state : 'none'),
 
+  /** State, sample rate and session type, for the diagnostics report. */
+  describeContext(): string {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    const rate = ctx ? ` ${ctx.sampleRate} Hz` : ''
+    return `ctx ${audio.contextState()}${rate}, session ${session?.type ?? 'unsupported'}`
+  },
+
+  /**
+   * Drops the context, so the next tap's unlock() makes a fresh one. The recorder
+   * calls this when it releases the microphone: on the iPad, a context that lived
+   * through a recording reported 'running' and played to the end, but in silence.
+   */
+  resetContext(): void {
+    const old = ctx
+    ctx = null
+    locked = true
+    if (old && old.state !== 'closed') {
+      old.close().catch(() => {
+        // Already unusable, and nothing refers to it any more.
+      })
+    }
+  },
+
   lastUnlockError: (): string => lastUnlockError,
 
   /** Must run inside a tap: resumes the context, plays a silent frame, and primes speech if it is idle. */

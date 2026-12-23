@@ -1,6 +1,6 @@
 # Phase 0: iPad check results
 
-**Status: in progress.** Round 1 is recorded below. Round 2 (a, b and d again, e–i for the first time) is still to run, on build `f602fe2` or later. The go/no-go decision waits for it.
+**Status: in progress.** Rounds 1 and 2 are recorded below. Still open: b again on a build with the fresh-context fix, d's restart step, and e–i, which have not run yet. The go/no-go decision waits for them.
 
 - Plan: [2026-12-21-phase0-ipad-check.md](superpowers/plans/2026-12-21-phase0-ipad-check.md), at Task 10, Step 4 (the iPad run).
 - Spec: [SPEC.md](SPEC.md), §16 lists what the app does if a check fails.
@@ -29,6 +29,26 @@
 - **Check b** reports the recording's peak level and has a second play button that uses a regular audio player. A normal peak with silent playback points at the output. A `silent` peak points at the recording.
 - **Check d** explains that the app writes the test data itself.
 - **Update button, `f602fe2`.** On a first launch it did nothing, because no service worker controlled the page and the reload never came. It now always reloads. Verified in desktop Edge, not yet on an iPad.
+
+## Round 2
+
+2026-12-23, build `f602fe2`, opened from the home screen. iPad Pro 12.9-inch (6th generation), 27.0.1.
+
+| Check | Result | What the report showed |
+|---|---|---|
+| a. Hebrew TTS | Passed | On this build, 21 attempts: 17 ended normally and 4 were interrupted by the next tap, as intended. None failed. The "play all" sequence played 9 of 9. The `canceled` errors in the report are left over from round 1. |
+| b. Record and play back | Half works | The recording is good: loud (peak 0.0 dB), and audible in the regular player. The same clip through the audio context was silent, although the context decoded it and played it to the end. |
+| d. Data survives closing and restarting | Closing: works. Restarting: not tested | Data written on 2026-12-21 was intact on 2026-12-23, both as a Blob and as an ArrayBuffer. |
+| e–i | Not tested | |
+
+c and j passed in round 1.
+
+Also seen: after a word ends, a quick tap on the next one sometimes still waited the 400 ms gap, as if speech were still playing. Games that chain phrases should allow for it.
+
+## Changed after round 2
+
+- **Recording (b).** The recorder now drops the audio context when it releases the microphone, and the next tap makes a fresh one. The likely cause is that the old context stays tied to the audio route used while recording. This is not proven: no tone was tested before and after a recording. Check i, run once before recording and once after, tells the cases apart. If a fresh context is still silent, play recordings through the regular player, which works, but first check that it can start without a tap.
+- **Check b** reports the context's state, sample rate and session type.
 
 ## Decisions made while building
 
