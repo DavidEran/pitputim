@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
+import { applyUpdate } from './applyUpdate'
 
 /**
  * Registers the service worker (call once, at the top of the app) and reports
@@ -8,12 +10,13 @@ import { browserStore } from '../platform/kv'
  * to the foreground, since a home-screen app may stay open for days.
  */
 export function usePwaUpdate(): { needRefresh: boolean; update: () => void } {
+  const registered = useRef<ServiceWorkerRegistration | null>(null)
   const {
     needRefresh: [needRefresh],
-    updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (!registration) return
+      registered.current = registration
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           registration.update().catch(() => {
@@ -27,5 +30,5 @@ export function usePwaUpdate(): { needRefresh: boolean; update: () => void } {
     },
   })
 
-  return { needRefresh, update: () => void updateServiceWorker(true) }
+  return { needRefresh, update: () => applyUpdate(registered.current, () => window.location.reload()) }
 }
