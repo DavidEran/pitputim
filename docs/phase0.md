@@ -1,0 +1,59 @@
+# Phase 0: iPad check results
+
+**Status: in progress.** Round 1 is recorded below. Round 2 (a, b and d again, e–i for the first time) is still to run, on build `f602fe2` or later. The go/no-go decision waits for it.
+
+- Plan: [2026-12-21-phase0-ipad-check.md](superpowers/plans/2026-12-21-phase0-ipad-check.md), at Task 10, Step 4 (the iPad run).
+- Spec: [SPEC.md](SPEC.md), §16 lists what the app does if a check fails.
+
+## Round 1
+
+2026-12-21, build `c1d41e3`, opened from the home screen. iPad with a 1024×1366 point screen, Safari 27.0.1. The exact model and iPadOS version are still to be filled in.
+
+| Check | Result | What the report showed |
+|---|---|---|
+| a. Hebrew TTS | Works, with a problem | One Hebrew voice, Carmit (local). Pointed text sounds better than unpointed, which sounds robotic or wrong. Some words were not heard. |
+| b. Record and play back | Marked failed, reason unknown | The recording (AAC in mp4, 2.3 s) was decoded and played to the end with no error. Whether the recording or the output was silent is not known. |
+| c. Camera and photo library | Passed | A 1200×1600 JPEG was scaled to 768×1024 and stood upright. |
+| d. Data survives closing and restarting | No result | The app was not closed or restarted between the steps. The wording of the first button was unclear. |
+| e. Persistent storage | Not tested | Not persistent by default. Quota about 39 GB. |
+| f. Share a large file | Not tested | |
+| g. Restore from a file | Not tested | |
+| h. Print | Not tested | |
+| i. Sound after returning from the background | Not tested | |
+| j. Home-screen detection, separate storage | Passed | Standalone detected. The app does not see launches made in Safari. |
+
+## Changed after round 1
+
+- **Speech (a), `e907438`.** The code canceled speech before every word. On iOS, `speak()` right after `cancel()` can drop the new word or give it the old word's events. Now it cancels only when something is playing, and then waits 400 ms. This is the likely cause, not a proven one: round 2 decides. If words still drop, first try a longer wait (`INTERRUPT_GAP_MS` in `src/audio/speech.ts`).
+- **Check a** numbers every attempt and can play all the words in a row.
+- **Check b** reports the recording's peak level and has a second play button that uses a regular audio player. A normal peak with silent playback points at the output. A `silent` peak points at the recording.
+- **Check d** explains that the app writes the test data itself.
+- **Update button, `f602fe2`.** On a first launch it did nothing, because no service worker controlled the page and the reload never came. It now always reloads. Verified in desktop Edge, not yet on an iPad.
+
+## Decisions made while building
+
+These went beyond the plan or settled something it left open. Each one says what it costs if it turns out wrong.
+
+- Work happens on `main`, which is also what deploys. Cost: commits move to a branch later.
+- The final code review was done by the author of the code, not by a fresh reviewer. Cost: a weaker review.
+- Icons are built by `npm run icons` with a full-bleed background. Cost: one extra dev dependency.
+- The status bar color is the cream background, not the theme green. Cost: cosmetic.
+- A long press is canceled when the finger moves more than 12 px. Cost: a shaky finger has to try again.
+- "איפוס תוצאות" also clears captured errors. Cost: older errors disappear from the report.
+- While recording, the audio session switches to `play-and-record`, and back afterwards. Cost: a bad switch would show up in checks b and i.
+- Letting go before the microphone is ready discards the clip and shows a hint. Cost: the first press after the permission prompt records nothing.
+- Deleting the test data empties the test database but keeps it. Cost: an empty database stays on the device.
+- Printing hides everything else with `:has()`, which needs iPadOS 15.4. Cost: an older iPad prints the whole page.
+- The real microphone, share sheet, download and print dialog were replaced by stand-ins on the computer. Cost: only the iPad run tests them.
+- The update button reloads by itself, after at most 3 seconds. Cost: a slow update can load the old version once more and show the banner again.
+- `npm audit` reports 4 moderate advisories in build-only packages. Left as they are, because nothing from them ships.
+- Hold controls have no keyboard path, and pinch zoom is off, as the spec asks.
+
+## Known small issues, not fixed
+
+- A saved result with damaged fields would crash the report.
+- `audio.unlock` waits for the audio context with no time limit, so playback in check b can hang while iOS keeps the context interrupted.
+- Check d's database calls have no time limit. If the database never opens, the card stays silent with its buttons disabled.
+- Check g reads the whole picked file into memory, so a very large video could be too much for the iPad.
+- With Safari's "Block All Cookies" on, the app shows its error screen, because `sessionStorage` is not guarded.
+- `StandaloneCheck` repeats `isStandalone()`, the report reads captured errors only when it renders, and `PortraitOverlay` keeps `role="alert"` while hidden.
