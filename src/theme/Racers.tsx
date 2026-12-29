@@ -125,7 +125,7 @@ export const Lion = (props: RacerProps) => (
         <path d="M196 180L166 222H146M292 176L330 214L320 230" fill="none" stroke="#cf8b30" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="140" y="98" width="190" height="94" rx="46" fill="#f0b451" />
         <path d="M172 178V226H152M276 176L268 226H248" fill="none" stroke="#e8a847" strokeWidth="29" strokeLinecap="round" strokeLinejoin="round" />
-        {/* In a special sticker the mane has the colors, and not only the scarf. */}
+        {/* On the special sticker the mane is gold too, and not only the scarf. */}
         <circle cx="116" cy="102" r="80" fill={c.stops ? fill : '#a85f24'} />
         <circle cx="116" cy="102" r="80" fill="none" stroke={c.stops ? c.dark : '#8a4a18'} strokeWidth="12" strokeDasharray="16 19" strokeLinecap="round" />
         <path d="M62 156Q116 196 178 152L186 172Q120 214 58 178Z" fill={fill} />

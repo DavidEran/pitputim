@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Avatar } from '../theme/Avatar'
 import { Sticker } from '../theme/Sticker'
-import { drawingOf } from '../theme/stickers'
+import { isSpecial } from '../theme/stickers'
 import { RacerArt, RACERS, WORLDS } from '../theme/worlds'
 import { CheckIcon, CrossIcon, HomeIcon, RotateIcon } from '../ui/icons'
 import { ParentSticker } from '../ui/ParentSticker'
@@ -55,9 +55,9 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
         )}
         {stickers.map((s, i) => (
           <div key={i} className={`end-sticker ${s.reason === 'parent' ? 'given' : ''}`} style={{ '--i': i } as CSSProperties}>
-            <Sticker sticker={s.sticker} gold={s.reason === 'set'} play />
+            <Sticker sticker={s.sticker} gold={isSpecial(s)} />
             <p>
-              <b>{drawingOf(s.sticker)?.level ? 'מדבקה מיוחדת!' : 'מדבקה חדשה!'}</b> {why(s)}
+              <b>{isSpecial(s) ? 'מדבקה מיוחדת!' : 'מדבקה חדשה!'}</b> {why(s)}
             </p>
           </div>
         ))}

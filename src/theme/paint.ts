@@ -22,22 +22,13 @@ export const PAINT: Record<Paint, Colors & { name: string }> = {
 
 export const PAINTS = Object.keys(PAINT) as Paint[]
 
-/** The special stickers (spec §12), each one cooler than the one before. */
-export const LEVELS = ['silver', 'flames', 'rainbow', 'glow', 'royal'] as const
-export type Level = (typeof LEVELS)[number]
+/** Only for the special sticker (spec §12). */
+const GOLD: Colors = { light: '#ffe9a0', mid: '#eab130', dark: '#a87410', stops: ['#fff6cf', '#f3c64c', '#d99a1b', '#ffe07d'] }
 
-export const LEVEL: Record<Level, Colors & { name: string }> = {
-  silver: { name: 'כסף', light: '#ffffff', mid: '#aab6c2', dark: '#6f7c89', stops: ['#ffffff', '#c3ccd5', '#f4f7fa', '#8f9caa'] },
-  flames: { name: 'להבות', light: '#4a4f58', mid: '#23272d', dark: '#e8391d', stops: ['#3a3f47', '#23272d', '#c62a1a', '#ff8a24', '#ffd23f'] },
-  rainbow: { name: 'קשת', light: '#ffd23f', mid: '#4cb8e6', dark: '#7b4fc4', stops: ['#f2574b', '#ff9f38', '#ffd93d', '#5cc768', '#3b9fe3', '#9363cf'] },
-  glow: { name: 'זוהרת', light: '#c8ffd9', mid: '#3dfc8b', dark: '#0fae62', stops: ['#c8ffd9', '#3dfc8b'] },
-  royal: { name: 'מלכותית', light: '#a884e8', mid: '#6c3fb8', dark: '#43217f', stops: ['#b592f2', '#6c3fb8', '#4b2590'] },
-}
+/** A racer in one of its colors, or in gold as the special sticker. */
+export type Look = Paint | 'gold'
 
-/** A racer in one of its colors, or as a special sticker. */
-export type Look = Paint | Level
-
-export const colorsOf = (look: Look): Colors => (look in PAINT ? PAINT[look as Paint] : LEVEL[look as Level])
+export const colorsOf = (look: Look): Colors => (look === 'gold' ? GOLD : PAINT[look])
 
 export type RacerProps = {
   paint: Look

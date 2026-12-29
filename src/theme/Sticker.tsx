@@ -1,19 +1,8 @@
-import { Special } from './Special'
 import { drawingOf } from './stickers'
 import { RacerArt } from './worlds'
 
-/** A sticker from the album: an emoji, a drawn racer or a special one. The one for a completed set has a gold edge. `play`: a special one shows what it can do. */
-export function Sticker({ sticker, gold = false, play }: { sticker: string; gold?: boolean; play?: boolean }) {
+/** A sticker from the album: an emoji, or a drawn racer. A special one has a gold edge. */
+export function Sticker({ sticker, gold = false }: { sticker: string; gold?: boolean }) {
   const drawing = drawingOf(sticker)
-  return (
-    <span className={`sticker ${gold ? 'gold' : ''}`}>
-      {drawing?.level ? (
-        <Special racer={drawing.racer} level={drawing.level} play={play} />
-      ) : drawing ? (
-        <RacerArt racer={drawing.racer} paint={drawing.look} />
-      ) : (
-        sticker
-      )}
-    </span>
-  )
+  return <span className={`sticker ${gold ? 'gold' : ''}`}>{drawing ? <RacerArt racer={drawing.racer} paint={drawing.look} /> : sticker}</span>
 }

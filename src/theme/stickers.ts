@@ -1,8 +1,8 @@
-import type { RacerId, WorldId } from '../db/types'
-import { LEVELS, PAINT, PAINTS, type Level, type Look } from './paint'
+import type { RacerId, StickerAward, WorldId } from '../db/types'
+import { PAINT, PAINTS, type Look } from './paint'
 import { RACERS, racersIn, WORLDS } from './worlds'
 
-/** Which sticker comes next (spec §12). A sticker is an emoji, or a racer in a color or as a special one: 'art:space-blue', 'art:space-silver'. */
+/** Which sticker comes next (spec §12). An ordinary one is an emoji or a racer in a color, 'art:space-blue'. The special one is a racer in gold, 'art:space-gold'. */
 
 const drawn = (racer: RacerId, look: Look) => `art:${racer}-${look}`
 
@@ -12,36 +12,31 @@ export const stickersOf = (world: WorldId): string[] => [
   ...WORLDS[world].stickers,
 ]
 
-const levelOf = (look: string): Level | undefined => LEVELS.find((level) => level === look)
-
-/** The racer on a drawn sticker, or undefined for an emoji. A special one has a level. */
-export function drawingOf(sticker: string): { racer: RacerId; look: Look; level?: Level } | undefined {
+/** The racer on a drawn sticker, or undefined for an emoji. */
+export function drawingOf(sticker: string): { racer: RacerId; look: Look } | undefined {
   const [racer, look] = sticker.startsWith('art:') ? sticker.slice(4).split('-') : []
-  return racer in RACERS && (look in PAINT || levelOf(look)) ? { racer: racer as RacerId, look: look as Look, level: levelOf(look) } : undefined
+  return racer in RACERS && (look in PAINT || look === 'gold') ? { racer: racer as RacerId, look: look as Look } : undefined
 }
 
-/** Every fifth sticker is a special one, whatever it was given for. No luck: a child can see it coming. */
-export const SPECIAL_EVERY = 5
+const isGold = (sticker: string) => drawingOf(sticker)?.look === 'gold'
 
-/** The stickers since the last special one, oldest first, and at most as many as are needed. */
-export function towardsSpecial(collected: string[]): string[] {
-  const last = collected.findLastIndex((s) => drawingOf(s)?.level)
-  return collected.slice(last + 1).slice(1 - SPECIAL_EVERY)
-}
+/** Until 1.4 the sticker for a completed set was any sticker, with a gold edge. */
+export const isSpecial = ({ sticker, reason }: Pick<StickerAward, 'sticker' | 'reason'>): boolean => reason === 'set' || isGold(sticker)
 
-/**
- * The next special sticker: the first racer in all the versions, each cooler than the
- * one before, and then the next racer. After all of them it starts again.
- */
-export function nextSpecial(collected: string[], racers: RacerId[]): string {
-  const all = racers.flatMap((racer) => LEVELS.map((level) => drawn(racer, level)))
+/** Every fifth sticker is a special one: no luck, and nothing that announces it. */
+const SPECIAL_EVERY = 5
+
+/** The racer that has the fewest special stickers, in this order. */
+function nextSpecial(collected: string[], racers: RacerId[]): string {
+  const all = racers.map((racer) => drawn(racer, 'gold'))
   const counts = all.map((special) => collected.filter((s) => s === special).length)
   return all[counts.indexOf(Math.min(...counts))]
 }
 
-/** `racers`: the child's own ones first. `collected`: oldest first. */
-export function nextSticker(collected: string[], racers: RacerId[], worlds: WorldId[], rng: () => number): string {
-  if (towardsSpecial(collected).length === SPECIAL_EVERY - 1) return nextSpecial(collected, racers)
+/** `collected`: oldest first. `racers`: the child's own ones first. `special`: it is one in any case. */
+export function nextSticker(collected: string[], racers: RacerId[], worlds: WorldId[], rng: () => number, special = false): string {
+  const since = collected.length - 1 - collected.findLastIndex(isGold)
+  if (special || since >= SPECIAL_EVERY - 1) return nextSpecial(collected, racers)
   const all = worlds.flatMap(stickersOf)
   const missing = all.filter((s) => !collected.includes(s))
   const from = missing.length ? missing : all

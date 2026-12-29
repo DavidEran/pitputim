@@ -64,10 +64,10 @@ function keep(work: Promise<unknown>): void {
 export const playAnyway = ({ child }: Kit, game: GameId): void =>
   keep(updateSettings(child.id, { playAnyway: [...child.settings.playAnyway, game] }))
 
-/** Gives the next sticker of the child's worlds, and stores it. */
+/** Gives the next sticker of the child's worlds, and stores it. A completed set brings a special one. */
 export function giveSticker(kit: Kit, reason: StickerReason, about: Pick<StickerAward, 'sessionId' | 'setId'> = {}): StickerAward {
   const { child, stickers } = kit
-  const sticker = nextSticker(stickers.map((s) => s.sticker), racersInOrder(child), child.worlds, Math.random)
+  const sticker = nextSticker(stickers.map((s) => s.sticker), racersInOrder(child), child.worlds, Math.random, reason === 'set')
   const award: StickerAward = { id: newId(), childId: child.id, sticker, reason, ts: Date.now(), ...about }
   kit.stickers = [...stickers, award]
   keep(db.stickers.add(award))

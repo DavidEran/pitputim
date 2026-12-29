@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v14, 2026-12-29. Describes version 1.5.0: more vehicles and a choice of who appears, a figure of the child's own, and special stickers in five levels (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v14, 2026-12-29. Describes version 1.5.0: more vehicles and a choice of who appears, a figure of the child's own, and a special sticker (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -90,7 +90,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 
 - **Card library:** 82 original SVG drawings (each of the 20 verbs as a boy and as a girl), listed in `art/cards.json` and drawn by the scripts in `art/`. A picture has to be understood at a glance: one object or one action, natural proportions, a plain background, no cartoon faces. An adjective is drawn as a pair of opposites with the same object in both. The drawings ship inside the app and work offline.
 - Racers, backgrounds and the child's figure are original SVG made for this project, with separately animatable parts (for example the garbage truck's wheels). Motion uses CSS. A racer is drawn from the side, and one that drives (or has wings) also from above, for the way up in Race.
-- Stickers are the iPad's built-in emoji, listed per world, and the world's racers in six colors and in five special versions (§12). They are shown large with a white sticker outline and a shadow. No image files are shipped for them.
+- Stickers are the iPad's built-in emoji, listed per world, and the world's racers in six colors, and in gold for the special sticker (§12). They are shown large with a white sticker outline and a shadow. No image files are shipped for them.
 - Sounds (right, wrong, whoosh, celebration) are synthesized in code. No audio files.
 
 ## 5. App structure
@@ -269,7 +269,7 @@ Trial {                         // child actions only; the parent's taps in Race
 Said { id, childId, wordId, dayKey, ts, sessionId?, outside?: boolean, note?,     // optional, §10.3; sessionId until 1.3
        how?: 'alone' | 'hint' | 'repeat' }             // missing in marks from before 1.3
 StickerAward { id, childId, sessionId, sticker, reason: 'perfect' | 'race' | 'set' | 'gift' | 'parent', setId?, ts }
-                                // sticker: an emoji, 'art:space-blue' for a drawn racer, 'art:space-silver' for a special one
+                                // sticker: an emoji, 'art:space-blue' for a drawn racer, 'art:space-gold' for a special one
                                 // 'parent': given by a parent (§12); 'gift' is from before stickers had to be earned
 
 Meta { key: 'lastBackupAt' | 'activeChild' | 'parentLock', value }
@@ -541,12 +541,12 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 - **Stickers are earned,** and the end screen says for what:
   - a game without mistakes: Find, Flashlight, Bubbles, True/False, What's missing or What belongs where, played to its end with at least 5 answers (4, when that is the length the parent chose);
   - winning the race;
-  - a completed set, with a big golden sticker: every word of the set that is in play became known, at least 3 of them, and the last one in a game rather than by a parent's mark. Once per set.
+  - a completed set, with a special sticker: every word of the set that is in play became known, at least 3 of them, and the last one in a game rather than by a parent's mark. Once per set.
 - The other games end with a celebration and no sticker.
 - **"מדבקה מההורה":** a parent can give a sticker at the end of any game, once, and in the album at any time. The button has to be held for a second, so that a child doesn't take one. It asks nothing: the parent says aloud what the sticker is for. Rewards that are promised in advance can lower a child's own interest, and surprising ones don't seem to, so the tips advise against promising.
 - An ordinary sticker is drawn from the child's worlds, preferring ones not collected yet. The album on the main screen shows them all with their reasons.
-- **Every fifth sticker is a special one:** the child's racer in five versions, each cooler than the one before: silver, flames, rainbow, glowing in the dark, royal. A frame with one to five stars shows the level, and each version has an effect of its own when it is earned and when it is tapped in the album. After the fifth comes the next racer: first the ones that are ticked, and then the others of the child's worlds. The album shows the next one as a silhouette and how many stickers are missing.
-- **No luck in what is rare.** What comes and when is known in advance and depends only on going on. Surprise boxes work by chance, and for a young child that means disappointment and asking for more.
+- **Two kinds only.** Every fifth sticker is a special one, whatever it was given for: a racer of the child in gold, first the ones that are ticked and then the others of the child's worlds. A completed set brings a special one too. There are no levels and no effects.
+- **Nothing announces the special one:** no countdown and no picture of what comes next. A reward that is expected can lower a child's own interest, and collecting shouldn't become the point of playing. It doesn't depend on luck either.
 - **Right tap:** a sound and a small dance (§8.4). The celebration at the end of a run is the biggest one, and the confetti ends by itself after a few seconds.
 
 ## 13. Backup and restore (MVP)
@@ -744,6 +744,6 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Asked by the family:
   - More to love than one truck: a fire engine, a helicopter, a plane and a tractor. The parent ticks which racers appear, instead of choosing one or "a surprise in every game".
   - A figure of the child's own, which also gives something to talk about: clothes, hair, colors (§12).
-  - Stickers that get cooler: every fifth one is special, in five levels.
+  - Some stickers that are cooler than others: every fifth one is special. It was built with five levels, effects, a countdown and a silhouette of the next one, and reduced to one golden sticker before it went live. The family asked whether it was too much, and it was: the countdown promised a reward in advance.
 - Calls made while building (review these): a sixth color, red, since a fire engine is red; a child who collected at least four stickers before this version gets a special one next; the figure appears next to the name once someone opened its screen, and until then the racer stands there.
 - New worlds wait: it is better to deepen what a child already likes.
