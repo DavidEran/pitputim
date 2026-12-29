@@ -54,9 +54,27 @@ export function wordResults(trials: Trial[]): WordResult[] {
   return [...results.values()]
 }
 
+/** A longer break between two answers means that the iPad was put down. */
+const LONGEST_ANSWER_MS = 2 * 60_000
+
+/**
+ * How long a game was played. A game that was cut off has no clock of its own: it lasted
+ * as long as its answers took, without the long breaks. `answers` are oldest first.
+ */
+export function playedMs(session: Pick<Session, 'startedAt' | 'activeMs' | 'endedReason'>, answers: Trial[]): number {
+  if (session.activeMs !== undefined && session.endedReason !== 'abandoned') return session.activeMs
+  let last = session.startedAt
+  let ms = 0
+  for (const { ts } of answers) {
+    ms += Math.min(ts - last, LONGEST_ANSWER_MS)
+    last = ts
+  }
+  return ms
+}
+
 export interface DayLog {
   dayKey: string
-  sessions: { session: Session; results: WordResult[] }[]
+  sessions: { session: Session; results: WordResult[]; ms: number }[]
   said: Said[]
 }
 
@@ -71,7 +89,8 @@ export function journal(s: Snapshot, said: Said[]): DayLog[] {
   const bySession = new Map<string, Trial[]>()
   for (const t of s.trials) bySession.set(t.sessionId, [...(bySession.get(t.sessionId) ?? []), t])
   for (const session of [...s.sessions].sort((a, b) => b.startedAt - a.startedAt)) {
-    day(session.dayKey).sessions.push({ session, results: wordResults(bySession.get(session.id) ?? []) })
+    const answers = bySession.get(session.id) ?? []
+    day(session.dayKey).sessions.push({ session, results: wordResults(answers), ms: playedMs(session, answers) })
   }
   for (const x of [...said].sort((a, b) => a.ts - b.ts)) day(x.dayKey).said.push(x)
   return [...days.values()].sort((a, b) => (a.dayKey < b.dayKey ? 1 : -1))

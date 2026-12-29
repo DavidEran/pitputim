@@ -1130,7 +1130,7 @@
   color: var(--muted);
 }
 
-.figure.learned span::before {
+.figure.recognized span::before {
   content: '';
   display: inline-block;
   width: 11px;
@@ -1198,45 +1198,6 @@
 
 .practise .tiles {
   grid-template-columns: repeat(5, minmax(0, 170px));
-}
-
-.practise h3 {
-  margin: 6px 0 0;
-  font-size: 17px;
-}
-
-.pairs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pairs li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pairs .picture {
-  flex: none;
-  width: 76px;
-  height: 76px;
-  border-radius: 12px;
-}
-
-.pairs li > .icon {
-  color: var(--muted);
-}
-
-.pairs li > span:last-child {
-  margin-inline-start: 6px;
-}
-
-.pairs small {
-  display: block;
 }
 
 .progress-group .count {

@@ -5,14 +5,14 @@ import { journal, progressRows, type DayLog, type ProgressRow } from '../engine/
 import { THRESHOLDS, type Stage } from '../engine/stages'
 import { summary, type Played, type Summary as Sums } from '../engine/summary'
 import { GAME_NAMES } from '../ui/GameArt'
-import { CheckIcon, CrossIcon, PlusIcon, SpeechIcon, SwapIcon, TrashIcon } from '../ui/icons'
+import { CheckIcon, CrossIcon, PlusIcon, SpeechIcon, TrashIcon } from '../ui/icons'
 import { howText } from '../ui/saidHow'
 import { countWords, dayText, labelOf, ofChild } from './data'
 import type { PageProps, ProgressTab } from './nav'
-import { Choice, ConfirmButton, PageFrame, WordPicture, WordTile } from './parts'
+import { Choice, ConfirmButton, PageFrame, WordTile } from './parts'
 
 const ABOUT: Record<ProgressTab, string> = {
-  summary: 'במבט אחד: כמה שיחקתם, מה כבר נלמד, ומה כדאי לתרגל עכשיו.',
+  summary: 'במבט אחד: כמה שיחקתם, כמה מילים כבר מזוהות היטב, ומה כדאי לתרגל עכשיו.',
   words: 'כאן רואים אילו מילים עוד חדשות ואילו כבר מוכרות. הקשה על מילה פותחת את כל הפרטים שלה.',
   journal: 'כאן נשמר כל מה שקרה: במה שיחקתם, מה היה נכון, ואילו מילים נאמרו בקול. משחק שמישהו אחר שיחק אפשר למחוק.',
 }
@@ -50,32 +50,36 @@ const playedText = ({ days, minutes }: Played) => (days ? `${countDays(days)}, $
 
 function Summary({ data, nav }: PageProps) {
   const s = summary(data.snapshot, data.said, Date.now())
-  if (!data.snapshot.sessions.length && !s.learned && !s.marked) {
+  if (!data.snapshot.sessions.length && !s.recognized && !s.said && !s.marked) {
     return <p className="empty-note">עוד אין מה לסכם. אחרי המשחק הראשון רואים כאן איך הולך.</p>
   }
-  const { accuracy, window, minDays, recapDays } = THRESHOLDS
   return (
     <>
       <div className="summary-top">
         <section className="panel">
-          <h2>השבוע</h2>
+          <h2>7 הימים האחרונים</h2>
           <div className="figures">
-            <Figure value={s.thisWeek.days} label={s.thisWeek.days === 1 ? 'יום' : 'ימים'} />
-            <Figure value={s.thisWeek.minutes} label={s.thisWeek.minutes === 1 ? 'דקה' : 'דקות'} />
+            <Figure value={s.lately.days} label={['יום', 'ימים']} />
+            <Figure value={s.lately.minutes} label={['דקה', 'דקות']} />
           </div>
-          <p className="note">בשבוע שעבר: {playedText(s.lastWeek)}.</p>
+          <p className="note">ב-7 הימים שלפניהם: {playedText(s.before)}.</p>
         </section>
         <section className="panel">
           <h2>מילים</h2>
           <div className="figures">
-            <Figure value={s.learned} label="נלמדו" tint="learned" />
-            <Figure value={s.learning} label="עוד לומדים" />
-            <Figure value={s.marked} label="סומנו מראש כמוכרות" />
+            <Figure value={s.recognized} label={['מזוהה היטב', 'מזוהות היטב']} tint="recognized" />
+            {s.said > 0 && <Figure value={s.said} label={['נאמרת בקול', 'נאמרות בקול']} />}
+            <Figure value={s.learning} label={['עוד לומדים', 'עוד לומדים']} />
+            {s.marked > 0 && <Figure value={s.marked} label={['סימנתם כמוכרת', 'סימנתם כמוכרות']} />}
           </div>
-          {s.waiting > 0 && <p className="note">עוד {countWords(s.waiting)} במשחק, שעוד לא הופיעו.</p>}
-          <Weeks weeks={s.weeks} />
+          {(s.hardAtFirst > 0 || s.waiting > 0) && (
+            <p className="note">
+              {hardText(s)} {waitingText(s)}
+            </p>
+          )}
+          <Points points={s.points} />
           <p className="note">
-            נלמדו: {accuracy * window} נכונות מתוך {window}, ב-{minDays} ימים שונים לפחות, או נאמרו בקול ב-{recapDays} ימים.
+            מזוהות היטב: 8 נכונות מתוך 10, ביומיים שונים לפחות. ייתכן שחלקן היו מוכרות עוד לפני המשחק.
           </p>
         </section>
       </div>
@@ -87,29 +91,39 @@ function Summary({ data, nav }: PageProps) {
   )
 }
 
-const Figure = ({ value, label, tint = '' }: { value: number; label: string; tint?: string }) => (
+const Figure = ({ value, label: [one, many], tint = '' }: { value: number; label: [one: string, many: string]; tint?: string }) => (
   <p className={`figure ${tint}`}>
-    <b>{value}</b> <span>{label}</span>
+    <b>{value}</b> <span>{value === 1 ? one : many}</span>
   </p>
 )
 
+/** What the games can show about learning: words that were hard and aren't any more. */
+const hardText = ({ recognized, hardAtFirst }: Sums) =>
+  hardAtFirst > 1
+    ? `${hardAtFirst} מהמילים שמזוהות היטב היו קשות בהתחלה.`
+    : hardAtFirst === 1 &&
+      (recognized > 1 ? 'אחת מהמילים שמזוהות היטב הייתה קשה בהתחלה.' : 'המילה שמזוהה היטב הייתה קשה בהתחלה.')
+
+const waitingText = ({ waiting }: Sums) =>
+  waiting > 1 ? `עוד ${waiting} מילים במשחק עוד לא הופיעו.` : waiting === 1 && 'עוד מילה אחת במשחק עוד לא הופיעה.'
+
 const shortDate = (ts: number) => new Date(ts).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })
 
-/** The learned words at the end of every week. One week, or weeks without a learned word, are no chart yet. */
-function Weeks({ weeks }: Pick<Sums, 'weeks'>) {
-  const most = Math.max(...weeks.map((w) => w.learned))
-  if (weeks.length < 2 || !most) return null
+/** How many words were recognized, week by week. A first week, or nothing but zeros, is no chart yet. */
+function Points({ points }: Pick<Sums, 'points'>) {
+  const most = Math.max(...points.map((p) => p.recognized))
+  if (points.length < 2 || !most) return null
   return (
     <figure className="weeks">
-      <figcaption>כמה מילים נלמדו עד סוף כל שבוע</figcaption>
+      <figcaption>כמה מילים היו מזוהות היטב, משבוע לשבוע</figcaption>
       <ol>
-        {weeks.map(({ start, learned }, i) => {
-          const now = i === weeks.length - 1
+        {points.map(({ day, recognized }, i) => {
+          const label = i === points.length - 1 ? 'היום' : shortDate(day)
           return (
-            <li key={start} aria-label={`${now ? 'השבוע' : `השבוע של ${shortDate(start)}`}: ${countWords(learned)}`}>
-              <span>{learned}</span>
-              <i style={{ height: `${(learned / most) * 100}%` }} />
-              <small>{now ? 'השבוע' : shortDate(start)}</small>
+            <li key={day} aria-label={`${label}: ${countWords(recognized)}`}>
+              <span>{recognized}</span>
+              <i style={{ height: `${(recognized / most) * 100}%` }} />
+              <small>{label}</small>
             </li>
           )
         })}
@@ -133,7 +147,7 @@ function Practise({ s, data, nav }: PageProps & { s: Sums }) {
   }
   return (
     <>
-      <p className="note">הקשות ביותר ראשונות, והמשחקים כבר מביאים אותן יותר. כדאי לומר אותן גם באמצע היום.</p>
+      <p className="note">קודם הקשות, ואחריהן מילים שעוד אין עליהן מספיק תשובות. כדאי לומר אותן גם באמצע היום.</p>
       <div className="tiles">
         {s.practise.map((info) => (
           <WordTile
@@ -144,27 +158,6 @@ function Practise({ s, data, nav }: PageProps & { s: Sums }) {
           />
         ))}
       </div>
-      {s.pairs.length > 0 && (
-        <>
-          <h3>מתבלבלות זו בזו</h3>
-          <ul className="pairs">
-            {s.pairs.map(({ words: [a, b], count }) => (
-              <li key={a.word.id + b.word.id}>
-                <WordPicture info={a} />
-                <SwapIcon />
-                <WordPicture info={b} />
-                <span>
-                  <b>
-                    {labelOf(a)} / {labelOf(b)}
-                  </b>
-                  <small>{count} פעמים בחודש האחרון</small>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="note">אפשר לשים את שתי התמונות זו ליד זו, ולדבר על מה ששונה ביניהן.</p>
-        </>
-      )}
     </>
   )
 }
@@ -270,9 +263,9 @@ function Day({ log, data, nav }: PageProps & { log: DayLog }) {
           <PlusIcon /> מילה שנאמרה בקול
         </button>
       </div>
-      {log.sessions.map(({ session, results }) => {
+      {log.sessions.map(({ session, results, ms }) => {
         const judged = results.filter((r) => r.right !== undefined)
-        const minutes = Math.max(1, Math.round((session.activeMs ?? 0) / 60_000))
+        const minutes = Math.max(1, Math.round(ms / 60_000))
         return (
           <div key={session.id} className="day-game">
             <div className="day-game-head">

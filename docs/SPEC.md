@@ -518,10 +518,10 @@ General rule: **no percentage is shown on fewer than 5 trials** ("אין מספ�
 
 ### 11.1 What there is
 
-- **At a glance** (`src/engine/summary.ts`), in three parts:
-  - **This week:** days and minutes, and those of the week before. A week starts on Sunday.
-  - **Words:** how many were **learned** (known by the rules of §7, without a parent's mark), how many are still being learned (met in a game), and how many a parent **marked** as known. The marked ones are apart and never count as learned, because they say nothing about learning. A small chart shows how many words were learned by the end of each of the last eight weeks, worked out from the stored trials. It appears from the second week on, once there is a learned word.
-  - **What to practise now:** up to five words in play that were met and aren't known: first the hard ones (at least 5 answers, under 80%), then those with few answers, then those that are nearly there. Below them, up to three pairs that were taken for each other at least 3 times in the last 28 days, in either direction, unless both words are known by now.
+- **At a glance** (`src/engine/summary.ts`), in three parts. It says what was seen in the games, and no more than that:
+  - **The last seven days:** days and minutes, and those of the seven days before. Not a calendar week, which would show zero every Sunday. A game that was cut off lasts as long as its answers took, with at most two minutes for each, since the iPad may have been put down in between.
+  - **Words:** how many are **recognized well** (8 of 10 on two days, §7), how many are said aloud (from stage 2 on, only if there are any, and also when a parent had marked them), how many are still being learned (in play and met), and how many a parent **marked** as known. The page doesn't call the first ones "learned": the child may have known some of them all along, and a chart of them rises anyway while the answers add up. What does show learning is said in words: how many of them were hard at first (under 4 of the first 5 answers right). A word that was deleted later still counts. The chart shows how many were recognized a week ago, two weeks ago and so on, for up to eight weeks, once there is something to show.
+  - **What to practise now:** up to five words in play that were met and aren't known: first the hard ones (at least 5 answers, under 80%), then those with few answers, then those that are nearly there.
 - **Words,** weakest first, in the three groups of §10.3. Each shows its picture, its name, and an arrow when it is getting better or worse (the last 10 selection trials against the 10 before, when both have ≥ 5).
 - **A word's page:** first-try accuracy over the last 10 selection trials (with n), when it was last seen, and the days it was said aloud.
 - **Journal** (§10.3).
@@ -530,7 +530,7 @@ General rule: **no percentage is shown on fewer than 5 trials** ("אין מספ�
 
 - **Top:** words the child knows (stage ≥ 1) and, if words are marked as said, words the child says (stage ≥ 2), each with a weekly trend line. Plus the distribution of all words across stages.
 - **Word table:** the MVP columns plus a "קרוב לניחוש" flag (within 15 points of chance with n ≥ 10, where chance comes from each trial's option count), probe result, and the days a word was said.
-- **Confusions:** only pairs that occurred ≥ 3 times, each shown with both images and a count. Sources: first-try errors in Find, Race and What's missing (target → chosen), and false ✓ answers in True/False (card A shown, word B played, answered ✓ → B confused with A).
+- **Confusions:** pairs that were mixed up more often than guessing explains, each shown with both images and a count. A plain count isn't enough: with 6–12 words in play, guessing alone gives pairs with 3 and more. The other wrong cards that were shown (`options`) say what to expect from guessing, and a card the child already knows is no candidate. Sources: first-try errors in Find, Race and What's missing (target → chosen), and false ✓ answers in True/False (card A shown, word B played, answered ✓ → B confused with A).
 - **Mini-games:** first-try accuracy and abandonment rate per game, puzzle level history, and how often the child picks each game (a preference signal).
 - **Bias flags** (shown only when n ≥ 20): more than 70% ✓ answers in True/False; any position chosen more than 50% of the time in 4-option Find.
 - **Sittings:** play days with minutes, runs, trials and stickers; play days per week.
@@ -760,6 +760,7 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 
 **Changed in v15 (2026-12-29), version 1.6:**
 
-- Asked by the family: one simple page that shows how it is going. It is now the first tab of the progress page (§11.1). Words that were learned and words that a parent marked are counted apart, so the page never shows a mark as progress.
+- Asked by the family: one simple page that shows how it is going. It is now the first tab of the progress page (§11.1). Words that a parent marked are counted apart, so the page never shows a mark as progress.
 - Also asked for: deleting a game from the journal (§10.3).
-- Calls made while building (review these): a word that was said on three days counts as learned, as in §7; the chart shows the words that were known at the end of each week, so it can also go down; pairs count only the last 28 days; there is one chart and no percentages.
+- Changed after a critical review, before it went live. In simulations of children whose knowledge never changes, a chart of "learned" words climbed from 0 to 20, so the page now speaks of words that are recognized well. A list of pairs that are mixed up came out: it showed pairs for children who only guess, in 40 of 40 simulations with 6–12 words. Told apart from guessing, it may come back with the full analytics (§11.2). A game that was left open for ten hours counted as ten hours.
+- Calls made while building (review these): seven days instead of a calendar week; at most two minutes for an answer in a game that was cut off; one chart and no percentages.

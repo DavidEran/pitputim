@@ -1,87 +1,130 @@
 import { describe, expect, test } from 'vitest'
 import type { Session } from '../db/types'
-import { summary, weekStart } from './summary'
+import { journal, playedMs } from './progress'
+import { dayStart, summary } from './summary'
 import { cardSet, child, DAY, ids, NOW, said, session, snapshot, trial, trials, word } from './testData'
 
-/** NOW is a Tuesday. */
-const SUNDAY = new Date(2026, 0, 18).getTime()
+const MINUTE = 60_000
 const WEEK = 7 * DAY
 
-/** Learned by the rule on the second of two days. */
-const learnedOn = (id: string, ts: number) => [...trials(id, '+++++', ts - DAY), ...trials(id, '+++++', ts)]
-const game = (startedAt: number, minutes: number): Session => ({ ...session('find', startedAt), activeMs: minutes * 60_000 })
+/** Recognized by the rule on the second of two days. */
+const rightOn = (id: string, ts: number) => [...trials(id, '+++++', ts - DAY), ...trials(id, '+++++', ts)]
+/** The same, after a hard start. */
+const learnedOn = (id: string, ts: number) => [...trials(id, '-+--+', ts - 2 * DAY), ...rightOn(id, ts)]
+const game = (startedAt: number, minutes: number): Session => ({ ...session('find', startedAt), activeMs: minutes * MINUTE })
 
-test('a week starts on Sunday, also over the end of a year and a change of the clock', () => {
-  expect(weekStart(NOW)).toBe(SUNDAY)
-  expect(weekStart(SUNDAY)).toBe(SUNDAY)
-  expect(weekStart(SUNDAY - 1)).toBe(new Date(2026, 0, 11).getTime())
-  expect(weekStart(NOW, 3)).toBe(new Date(2025, 11, 28).getTime())
-  expect(new Date(weekStart(new Date(2026, 3, 8, 12).getTime(), 3)).getHours()).toBe(0)
+test('a day starts at midnight, also over the end of a year and a change of the clock', () => {
+  expect(dayStart(NOW)).toBe(new Date(2026, 0, 20).getTime())
+  expect(dayStart(NOW, 20)).toBe(new Date(2025, 11, 31).getTime())
+  expect(new Date(dayStart(new Date(2026, 3, 8, 12).getTime(), 21)).getHours()).toBe(0)
 })
 
-test('counts days and minutes of this week and of the last one', () => {
-  const sessions = [game(NOW, 3), game(NOW - 60_000, 2.6), game(SUNDAY, 4), game(SUNDAY - 1, 7), game(SUNDAY - WEEK - 1, 9)]
-  const s = summary(snapshot({ sessions }), [], NOW)
-  expect(s.thisWeek).toEqual({ days: 2, minutes: 10 })
-  expect(s.lastWeek).toEqual({ days: 1, minutes: 7 })
-  expect(summary(snapshot({}), [], NOW).thisWeek).toEqual({ days: 0, minutes: 0 })
-  expect(summary(snapshot({ sessions: [game(NOW, 0.1)] }), [], NOW).thisWeek).toEqual({ days: 1, minutes: 1 })
+describe('how much was played', () => {
+  test('counts days and minutes of the last seven days, and of the seven before', () => {
+    const sessions = [game(NOW, 3), game(NOW - MINUTE, 2.6), game(dayStart(NOW, 6), 4), game(dayStart(NOW, 6) - 1, 7), game(dayStart(NOW, 13) - 1, 9)]
+    const s = summary(snapshot({ sessions }), [], NOW)
+    expect(s.lately).toEqual({ days: 2, minutes: 10 })
+    expect(s.before).toEqual({ days: 1, minutes: 7 })
+  })
+
+  test('is nothing without a game, and a minute for a very short one', () => {
+    expect(summary(snapshot({}), [], NOW).lately).toEqual({ days: 0, minutes: 0 })
+    expect(summary(snapshot({ sessions: [game(NOW, 0.1)] }), [], NOW).lately).toEqual({ days: 1, minutes: 1 })
+  })
+
+  test('a game that was cut off lasted as long as its answers, without the hours in between', () => {
+    const start = NOW - 11 * 60 * MINUTE
+    const answers = [1, 2, 3, 10 * 60].map((m) => trial('w', { sessionId: 'cut', ts: start + m * MINUTE }))
+    // The time that an earlier version stored for it.
+    const cut: Session = { ...session('find', start), id: 'cut', activeMs: 10 * 60 * MINUTE, endedReason: 'abandoned' }
+    expect(playedMs(cut, answers)).toBe(5 * MINUTE)
+    const s = snapshot({ words: [word('w')], trials: answers, sessions: [cut] })
+    expect(summary(s, [], NOW).lately).toEqual({ days: 1, minutes: 5 })
+    expect(journal(s, [])[0].sessions[0].ms).toBe(5 * MINUTE)
+    expect(playedMs({ ...cut, endedReason: 'completed' }, answers)).toBe(10 * 60 * MINUTE)
+  })
 })
 
 describe('words', () => {
-  test('learned in the games, marked by a parent, still learning and not met yet are apart', () => {
-    const words = ['learned', 'marked', 'both', 'learning', 'seen', 'waiting'].map((id) =>
+  test('recognized in the games, marked by a parent, still learning and not met yet are apart', () => {
+    const words = ['right', 'marked', 'both', 'learning', 'seen', 'waiting'].map((id) =>
       word(id, id === 'marked' || id === 'both' ? { knownSince: NOW - WEEK } : {}),
     )
-    const all = [...learnedOn('learned', NOW), ...learnedOn('both', NOW), ...trials('learning', '+-'), trial('seen', { kind: 'activity' })]
-    const s = summary(snapshot({ words, trials: all }), [], NOW)
-    expect(s).toMatchObject({ learned: 1, marked: 2, learning: 2, waiting: 1 })
+    const all = [...rightOn('right', NOW), ...rightOn('both', NOW), ...trials('learning', '+-'), trial('seen', { kind: 'activity' })]
+    expect(summary(snapshot({ words, trials: all }), [], NOW)).toMatchObject({ recognized: 1, marked: 2, learning: 2, waiting: 1 })
   })
 
-  test('a word that was said on enough days is learned, and repeating it is not saying it', () => {
-    const words = [word('said'), word('repeated')]
-    const log = [0, 1, 2].flatMap((d) => [said('said', NOW - d * DAY), said('repeated', NOW - d * DAY, { how: 'repeat' })])
-    const s = summary(snapshot({ words, said: log }), log, NOW)
-    expect(s).toMatchObject({ learned: 1, learning: 0, waiting: 1 })
+  test('only a word that was hard at first shows learning: the child may have known the others all along', () => {
+    const words = ['known', 'learned', 'hard'].map((id) => word(id))
+    const all = [...rightOn('known', NOW), ...learnedOn('learned', NOW), ...trials('hard', '-+--+-')]
+    expect(summary(snapshot({ words, trials: all }), [], NOW)).toMatchObject({ recognized: 2, hardAtFirst: 1, learning: 1 })
+  })
+
+  test('a word that is said counts as said, also when it was marked before', () => {
+    const words = [word('marked', { knownSince: NOW - 5 * WEEK }), word('new'), word('repeated')]
+    const log = [0, 1, 2].flatMap((d) => [
+      said('marked', NOW - d * DAY),
+      said('new', NOW - d * DAY, { how: 'hint' }),
+      said('repeated', NOW - d * DAY, { how: 'repeat' }),
+    ])
+    expect(summary(snapshot({ words, said: log }), log, NOW)).toMatchObject({ said: 2, recognized: 0, marked: 1, learning: 1 })
+  })
+
+  test('a hard word whose set is out of play is not something to learn now', () => {
+    const words = ['easy', 'hard'].map((id) => word(id))
+    const sets = [cardSet('on', ['easy']), cardSet('off', ['hard'])]
+    const s = summary(snapshot({ words, sets, trials: [...rightOn('easy', NOW), ...trials('hard', '-----+')] }, child({ setsOff: ['off'] })), [], NOW)
+    expect(s).toMatchObject({ recognized: 1, learning: 0, waiting: 0, practise: [] })
+  })
+
+  test('a word that was recognized still counts after its set was deleted', () => {
+    const all = [...rightOn('a', NOW - WEEK), ...rightOn('b', NOW)]
+    const data = { trials: all, sessions: [game(NOW - 2 * WEEK, 3)], sets: [cardSet('left', ['b'])] }
+    const s = summary(snapshot({ words: [word('a', { hidden: true }), word('b')], ...data }), [], NOW)
+    expect(s.recognized).toBe(2)
+    expect(s.points.map((p) => p.recognized)).toEqual([0, 1, 2])
   })
 })
 
-describe('the weeks', () => {
-  test('show how many words were learned by the end of each, from the first game on', () => {
+describe('week by week', () => {
+  test('how many words were recognized then, from the first game on', () => {
     const words = [word('a'), word('b'), word('c'), word('lost'), word('marked', { knownSince: NOW - 3 * WEEK })]
     const all = [
-      ...learnedOn('a', NOW - 2 * WEEK),
-      ...learnedOn('b', NOW - WEEK),
-      ...learnedOn('c', NOW),
-      ...learnedOn('lost', NOW - 2 * WEEK),
+      ...rightOn('a', NOW - 2 * WEEK),
+      ...rightOn('b', NOW - WEEK),
+      ...rightOn('c', NOW),
+      ...rightOn('lost', NOW - 2 * WEEK),
       ...trials('lost', '-----', NOW - WEEK),
     ]
     const s = summary(snapshot({ words, trials: all, sessions: [game(NOW - 2 * WEEK - DAY, 3)] }), [], NOW)
-    expect(s.weeks).toEqual([
-      { start: weekStart(NOW, 2), learned: 2 },
-      { start: weekStart(NOW, 1), learned: 2 },
-      { start: SUNDAY, learned: 3 },
+    expect(s.points).toEqual([
+      { day: dayStart(NOW, 14), recognized: 2 },
+      { day: dayStart(NOW, 7), recognized: 2 },
+      { day: dayStart(NOW), recognized: 3 },
     ])
-    expect(s.weeks.at(-1)!.learned).toBe(s.learned)
+    expect(s.points.at(-1)!.recognized).toBe(s.recognized)
   })
 
-  test('a word that was said counts from the day it was said, whenever it was written down', () => {
-    const log = [8, 9, 10].map((d) => ({ ...said('a', NOW - d * DAY), ts: NOW }))
-    const s = summary(snapshot({ words: [word('a')], said: log, sessions: [game(NOW - 2 * WEEK, 3)] }), log, NOW)
-    expect(s.weeks.map((w) => w.learned)).toEqual([0, 1, 1])
-  })
-
-  test('are eight at most', () => {
-    expect(summary(snapshot({ sessions: [game(NOW - 30 * WEEK, 3)] }), [], NOW).weeks).toHaveLength(8)
-    expect(summary(snapshot({}), [], NOW).weeks).toHaveLength(1)
+  test('eight at most, and one in the first week', () => {
+    expect(summary(snapshot({ sessions: [game(NOW - 30 * WEEK, 3)] }), [], NOW).points).toHaveLength(8)
+    expect(summary(snapshot({ sessions: [game(NOW - 6 * DAY, 3)] }), [], NOW).points).toHaveLength(1)
+    expect(summary(snapshot({ sessions: [game(NOW - WEEK, 3)] }), [], NOW).points).toHaveLength(2)
+    expect(summary(snapshot({}), [], NOW).points).toHaveLength(1)
   })
 })
 
 describe('what to practise', () => {
-  test('the hard words first, then those with few answers, then those that are nearly there', () => {
-    const words = ['near', 'few', 'hard', 'harder', 'new', 'known'].map((id) => word(id, id === 'known' ? { knownSince: 0 } : {}))
-    const all = [...trials('near', '++++++'), ...trials('few', '-'), ...trials('hard', '+-+-+-'), ...trials('harder', '-----+')]
-    expect(ids(summary(snapshot({ words, trials: all }), [], NOW).practise)).toEqual(['harder', 'hard', 'few', 'near'])
+  test('the hard words first, then those with few answers, mistakes before right ones, then those that are nearly there', () => {
+    const words = ['near', 'fine', 'missed', 'shown', 'hard', 'harder', 'new', 'known'].map((id) => word(id, id === 'known' ? { knownSince: 0 } : {}))
+    const all = [
+      ...trials('near', '++++++'),
+      ...trials('fine', '++'),
+      ...trials('missed', '-'),
+      trial('shown', { kind: 'activity' }),
+      ...trials('hard', '+-+-+-'),
+      ...trials('harder', '-----+'),
+    ]
+    expect(ids(summary(snapshot({ words, trials: all }), [], NOW).practise)).toEqual(['harder', 'hard', 'missed', 'shown', 'fine'])
   })
 
   test('five at most, and only words in play', () => {
@@ -91,23 +134,5 @@ describe('what to practise', () => {
     const { practise } = summary(s, [], NOW)
     expect(practise).toHaveLength(5)
     expect(ids(practise)).not.toContain('out')
-  })
-})
-
-describe('pairs that are mixed up', () => {
-  const mix = (a: string, b: string, ts = NOW) => trial(a, { firstTryCorrect: false, chosenWordId: b, ts })
-
-  test('count in both directions, from three times on', () => {
-    const words = ['dog', 'cat', 'cow'].map((id) => word(id))
-    const all = [mix('dog', 'cat'), mix('cat', 'dog'), mix('dog', 'cat'), mix('cow', 'dog'), mix('cow', 'dog')]
-    const { pairs } = summary(snapshot({ words, trials: all }), [], NOW)
-    expect(pairs.map((p) => [ids(p.words).sort(), p.count])).toEqual([[['cat', 'dog'], 3]])
-  })
-
-  test('leave out what was long ago, and two words that are known by now', () => {
-    const words = [word('dog'), word('cat'), word('sun', { knownSince: NOW }), word('moon', { knownSince: NOW })]
-    const old = NOW - 30 * DAY
-    const all = [mix('dog', 'cat', old), mix('dog', 'cat', old), mix('dog', 'cat'), ...[1, 2, 3].map((i) => mix('sun', 'moon', NOW - i * DAY))]
-    expect(summary(snapshot({ words, trials: all }), [], NOW).pairs).toEqual([])
   })
 })

@@ -1,5 +1,6 @@
 import { sameLabel } from '../engine/label'
 import { dayKey } from '../engine/days'
+import { playedMs } from '../engine/progress'
 import type { GameData } from '../engine/snapshot'
 import { LIBRARY, type LibraryCard } from '../library/library'
 import { db, newId } from './db'
@@ -392,7 +393,7 @@ export async function closeAbandonedRuns(): Promise<void> {
     const trials = await db.trials.where('sessionId').equals(s.id).sortBy('ts')
     const endedAt = trials.at(-1)?.ts
     if (endedAt === undefined) await db.sessions.delete(s.id)
-    else await db.sessions.update(s.id, { endedAt, activeMs: endedAt - s.startedAt, endedReason: 'abandoned' })
+    else await db.sessions.update(s.id, { endedAt, activeMs: playedMs(s, trials), endedReason: 'abandoned' })
   }
 }
 

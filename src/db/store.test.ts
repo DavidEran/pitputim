@@ -215,7 +215,11 @@ test('runs cut off by closing the app are closed, and empty ones are dropped', a
     { id: 'done', startedAt: 1, endedAt: 2, endedReason: 'completed', ...base },
   ])
   await db.trials.bulkAdd([trial('w', { sessionId: 'cut', ts: 5000 }), trial('w', { sessionId: 'cut', ts: 3000 })])
+  // The iPad was put down for ten hours, and picked up for one more answer.
+  await db.sessions.add({ id: 'long', startedAt: 1000, ...base })
+  await db.trials.bulkAdd([trial('w', { sessionId: 'long', ts: 61_000 }), trial('w', { sessionId: 'long', ts: 36_061_000 })])
   await store.closeAbandonedRuns()
+  expect(await db.sessions.get('long')).toMatchObject({ endedAt: 36_061_000, activeMs: 180_000 })
   expect(await db.sessions.get('cut')).toMatchObject({ endedAt: 5000, activeMs: 4000, endedReason: 'abandoned' })
   expect(await db.sessions.get('empty')).toBeUndefined()
   expect(await db.sessions.get('done')).toMatchObject({ endedReason: 'completed' })
