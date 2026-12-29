@@ -1,3 +1,4 @@
+import { apart } from './label'
 import { shuffle, sortByKeys, type Rng } from './random'
 import type { WordInfo } from './snapshot'
 import { THRESHOLDS } from './stages'
@@ -23,4 +24,17 @@ export function pickWords(from: { current: WordInfo[]; review: WordInfo[] }, cou
   const fromReview = Math.min(review.length, total - fromCurrent)
   fromCurrent = total - fromReview
   return shuffle([...current.slice(0, fromCurrent), ...review.slice(0, fromReview)], rng)
+}
+
+/** Words that are on the screen together, so none is too close to another. Those in `skip` come only if there are no others. */
+export function pickBoard(
+  from: { current: WordInfo[]; review: WordInfo[]; inPlay: WordInfo[] },
+  count: number,
+  rng: Rng,
+  skip = new Set<string>(),
+): WordInfo[] {
+  const fresh = (words: WordInfo[]) => words.filter((w) => !skip.has(w.word.id))
+  const first = pickWords({ current: fresh(from.current), review: fresh(from.review) }, count, rng)
+  const rest = from.inPlay.filter((w) => !first.includes(w))
+  return apart([...first, ...sortByKeys(rest, (w) => [skip.has(w.word.id) ? 1 : 0], rng)]).slice(0, count)
 }

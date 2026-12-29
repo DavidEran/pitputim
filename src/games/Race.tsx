@@ -1,19 +1,17 @@
 import type { CSSProperties } from 'react'
 import { ChoiceRow, EarButton } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
+import { PLAYER_PAINT, playerNames } from '../game/players'
 import type { Player, Run } from '../game/run'
 import { useStore } from '../game/store'
-import type { Paint } from '../theme/paint'
 import { WORLDS, WorldRacer } from '../theme/worlds'
 import { SwapIcon } from '../ui/icons'
 import { createRace } from './raceScript'
 
-const PAINT: Record<Player, Paint> = { child: 'green', parent: 'orange' }
-
 export function raceGame(run: Run): Game {
   const { view, taps, play, swap, squares } = createRace(run)
   const { world } = run.deps
-  const names: Record<Player, string> = { child: run.child.name || 'אני', parent: 'הורה' }
+  const names = playerNames(run)
 
   return {
     run,
@@ -52,7 +50,7 @@ export function raceGame(run: Run): Game {
                   className={`racer moves-${WORLDS[world].moves} ${moving === who ? 'moving' : ''}`}
                   style={{ '--at': state[who] / squares } as CSSProperties}
                 >
-                  <WorldRacer world={world} paint={PAINT[who]} />
+                  <WorldRacer world={world} paint={PLAYER_PAINT[who]} />
                 </div>
               </div>
             ))}

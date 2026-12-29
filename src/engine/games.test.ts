@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest'
+import { nextBubble, nextTarget } from './bubbles'
 import { nextPosition, pickDistractors } from './cards'
 import { OptionCount, secondRound } from './find'
+import { darkWall } from './light'
 import { missingRound } from './missing'
-import { pickWords } from './pick'
-import { pickRewardWords, trayOrder } from './puzzle'
-import { ScratchGrid } from './scratch'
+import { pickBoard, pickWords } from './pick'
+import { pickPuzzleWord, trayOrder } from './puzzle'
+import { basketPairs, sortRun } from './sort'
 import { cardSet, child, DAY, ids, NOW, seeded, snapshot, trial, trials, word, type TestWord } from './testData'
 import { answerSequence, trueFalseTrials } from './trueFalse'
 
@@ -182,18 +184,72 @@ describe('Puzzle', () => {
       words: wordsOf(['shown', 'today', 'idle']),
       trials: [trial('shown'), trial('shown', { game: 'puzzle', kind: 'activity' }), trial('today')],
     })
-    expect(ids(pickRewardWords(s, 'puzzle', 1, s.today, seeded()))).toEqual(['today'])
+    expect(pickPuzzleWord(s, seeded()).word.id).toBe('today')
   })
 })
 
-test('rubbing clears what the finger passed over, once', () => {
-  const g = new ScratchGrid(20, 20)
-  g.rub(0, 0.5, 1, 0.5, 0.1, 0.1)
-  const stripe = g.share
-  expect(stripe).toBeGreaterThan(0.15)
-  expect(stripe).toBeLessThan(0.25)
-  g.rub(0, 0.5, 1, 0.5, 0.1, 0.1)
-  expect(g.share).toBe(stripe)
-  for (let y = 0; y <= 1; y += 0.1) g.rub(0, y, 1, y, 0.1, 0.1)
-  expect(g.share).toBe(1)
+describe('pictures that are on the screen together', () => {
+  test('are never two forms of one verb, and come from the words not used yet', () => {
+    const s = snapshot({
+      words: [word('he', { verb: 'sleep' }), word('she', { verb: 'sleep' }), ...wordsOf(names(6))],
+    })
+    for (const rng of rngs) {
+      const board = ids(pickBoard(s, 8, rng))
+      expect(board).toHaveLength(7)
+      expect(board.filter((id) => id === 'he' || id === 'she')).toHaveLength(1)
+      const next = ids(pickBoard(s, 4, rng, new Set(['w0', 'w1', 'w2', 'he', 'she'])))
+      expect(next).toHaveLength(4)
+      expect(next).toEqual(expect.arrayContaining(['w3', 'w4', 'w5']))
+    }
+  })
+
+  test('in the dark, three are left to look among when the last word is said', () => {
+    const wall = (n: number, asked = new Set<string>()) => darkWall(snapshot({ words: wordsOf(names(n)) }), asked, seeded())
+    expect(wall(9)).toMatchObject({ words: { length: 6 }, ask: 4 })
+    expect(wall(5)).toMatchObject({ words: { length: 5 }, ask: 3 })
+    // Words that were not asked come first, so they are the ones to look for.
+    expect(ids(wall(9, new Set(names(5))).words.slice(0, 4)).sort()).toEqual(['w5', 'w6', 'w7', 'w8'])
+  })
+
+  test('a bubble that has only just come up is not the next word', () => {
+    const s = snapshot({ words: [word('he', { verb: 'sleep' }), word('she', { verb: 'sleep' }), ...wordsOf(names(3))] })
+    const [he, she, a, b, c] = ['he', 'she', 'w0', 'w1', 'w2'].map((id) => s.info.get(id)!)
+    for (const rng of rngs) {
+      expect(nextTarget([a, b, c], a, new Set(['w1']), rng)).toBe(c)
+      expect(nextTarget([a, b], a, new Set(['w1']), rng)).toBe(b)
+      expect(nextBubble(s, [he, a, b], new Set(), rng)).toBe(c)
+      // Everything else is in the air, or too close to what is.
+      expect([a, b]).toContain(nextBubble(s, [she, c], new Set(['w0', 'w1']), rng))
+    }
+  })
+})
+
+describe('the baskets', () => {
+  const words = [
+    ...wordsOf(names(5, 'food'), { kind: 'food' }),
+    ...wordsOf(names(3, 'clothes'), { kind: 'clothes' }),
+    ...wordsOf(names(4, 'dishes'), { kind: 'dishes' }),
+    ...wordsOf(names(2, 'toys'), { kind: 'toys' }),
+    // Not a thing any more, so its kind doesn't count.
+    word('eat', { category: 'verb', kind: 'food' }),
+  ]
+
+  test('hold as many cards each, and never two kinds that share things', () => {
+    const s = snapshot({ words })
+    expect(basketPairs(s.inPlay)).toHaveLength(2)
+    for (const rng of rngs) {
+      const { kinds, cards } = sortRun(s, rng)
+      expect(kinds).toContain('clothes')
+      expect(cards).toHaveLength(6)
+      expect(new Set(cards.map((c) => c.word)).size).toBe(6)
+      for (const kind of kinds) expect(cards.filter((c) => c.kind === kind)).toHaveLength(3)
+      for (const c of cards) expect(c.word.word).toMatchObject({ kind: c.kind, category: 'noun' })
+    }
+  })
+
+  test('are other ones than last time', () => {
+    const last = trial('food0', { game: 'sort', kind: 'judgment', sort: { kinds: ['clothes', 'food'], chosen: 'food' } })
+    const s = snapshot({ words, trials: [last] })
+    for (const rng of rngs) expect(sortRun(s, rng).kinds).toContain('dishes')
+  })
 })

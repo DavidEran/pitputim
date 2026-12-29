@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { GameId, WorldId } from '../db/types'
 import { GAMES, lockOf, type GameLock } from '../engine/menu'
+import { FEWEST } from '../engine/sort'
 import type { Kit } from '../game/kit'
 import type { ParentStart } from '../parent/ParentArea'
 import { WORLDS, WorldRacer } from '../theme/worlds'
@@ -136,17 +137,18 @@ function LockBubble({
   onClose: () => void
   onOpenParent: (start: ParentStart) => void
 }) {
-  const known = need === 'known'
   return (
     <Bubble title={`"${GAME_NAMES[game]}" עוד נעול`} from="middle" onClose={onClose}>
       <p>
-        {known
+        {need === 'known'
           ? `במשחק הזה צריך ${count} מילים מוכרות שונות, ויש עכשיו ${have}. מילה נחשבת מוכרת כשמסמנים אותה, או אחרי שזוהתה נכון פעמיים ברצף במשחקים.`
-          : `במשחק הזה צריך ${count} מילים שונות, ויש עכשיו ${have}.`}
+          : need === 'kinds'
+            ? `במשחק הזה ממיינים לשני סלים, וצריך לפחות ${FEWEST} מילים לכל סל, למשל ${FEWEST} חיות ו-${FEWEST} בגדים. לתמונות שצילמתם בוחרים במסך של המילה לאן היא שייכת.`
+            : `במשחק הזה צריך ${count} מילים שונות, ויש עכשיו ${have}.`}
       </p>
       <div className="bubble-buttons">
-        <button type="button" className="button primary" onClick={() => onOpenParent(known ? 'known' : 'add-cards')}>
-          {known ? 'לסמן מילים מוכרות' : 'להוסיף כרטיסיות'}
+        <button type="button" className="button primary" onClick={() => onOpenParent(need === 'known' ? 'known' : 'add-cards')}>
+          {need === 'known' ? 'לסמן מילים מוכרות' : 'להוסיף כרטיסיות'}
         </button>
       </div>
     </Bubble>

@@ -12,6 +12,10 @@ test('every library card has a drawing, a label, and an opposite that points bac
   }
 })
 
+test('every thing has a kind, for the baskets', () => {
+  for (const { id, category, kind } of LIBRARY) expect(kind !== undefined, id).toBe(category === 'noun')
+})
+
 test('every verb has both forms', () => {
   const verbs = LIBRARY.filter((c) => c.category === 'verb')
   for (const { verb } of verbs) expect(verbs.filter((c) => c.verb === verb).map((c) => c.form).sort()).toEqual(['f', 'm'])

@@ -1,13 +1,18 @@
 import type { ReactNode } from 'react'
-import type { GameId, WorldId } from '../db/types'
+import type { GameId, PlayedGame, WorldId } from '../db/types'
 import { libraryUrl } from '../library/library'
 import { WorldRacer } from '../theme/worlds'
 
 /** The names, for the parents. */
-export const GAME_NAMES: Record<GameId, string> = {
+export const GAME_NAMES: Record<PlayedGame, string> = {
   teach: 'הכרות',
   find: 'מצא',
   race: 'מירוץ',
+  memory: 'זיכרון',
+  light: 'פנס בחושך',
+  bubbles: 'בועות',
+  peek: 'מי מסתתר?',
+  sort: 'מה שייך לאן?',
   puzzle: 'פאזל',
   reveal: 'גרד וגלה',
   truefalse: 'נכון / לא נכון',
@@ -30,6 +35,25 @@ function Mini({ x, y, size, turn = 0, card, children }: { x: number; y: number; 
     </g>
   )
 }
+
+/** A card that lies face down. */
+const CardBack = ({ x, y, turn }: { x: number; y: number; turn: number }) => (
+  <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+    <rect x="-26" y="-26" width="52" height="52" rx="8" fill="#8a5bc4" stroke="#fff" strokeWidth="4" />
+    <text y="11" fill="#fff" fontSize="32" fontWeight="700" textAnchor="middle">
+      ?
+    </text>
+  </g>
+)
+
+/** A picture in a soap bubble. */
+const Soap = ({ x, y, size, card }: { x: number; y: number; size: number; card: string }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <circle r={size / 2} fill="#ffffff55" stroke="#fff" strokeWidth="3" />
+    <Mini x={0} y={0} size={size * 0.68} card={card} />
+    <path d={`M${-size * 0.4} ${-size * 0.13}A${size * 0.42} ${size * 0.42} 0 0 1 ${-size * 0.13} ${-size * 0.4}`} fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+  </g>
+)
 
 const Svg = ({ children }: { children: ReactNode }) => (
   <svg className="art" viewBox="0 0 160 110" aria-hidden="true">
@@ -91,19 +115,73 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
           </g>
         </Svg>
       )
-    case 'reveal':
+    case 'memory':
       return (
         <Svg>
-          <Mini x={72} y={56} size={92} card="car" />
-          <path d="M26 20Q24 10 36 11H108Q120 10 118 22L117 44Q106 40 102 50Q96 58 88 50Q78 42 72 54Q64 66 58 78Q50 92 56 101H36Q25 101 26 90Z" fill="#8a5a34" />
-          <path d="M36 24Q50 18 62 26M38 44Q46 40 52 46M36 70Q42 66 46 72" stroke="#6c4323" strokeWidth="5" strokeLinecap="round" fill="none" />
-          <g transform="translate(112 72) rotate(24)">
-            <rect x="-22" y="-14" width="44" height="28" rx="8" fill="#ffd75e" />
-            <rect x="-22" y="4" width="44" height="12" rx="6" fill="#4fa351" />
-            <circle cx="-9" cy="-4" r="3" fill="#e8b430" />
-            <circle cx="6" cy="-7" r="2.500" fill="#e8b430" />
-            <circle cx="13" cy="0" r="3" fill="#e8b430" />
+          <Mini x={52} y={36} size={52} turn={-5} card="cat" />
+          <CardBack x={110} y={34} turn={4} />
+          <CardBack x={50} y={82} turn={5} />
+          <Mini x={110} y={80} size={52} turn={-4} card="cat" />
+        </Svg>
+      )
+    case 'light':
+      return (
+        <Svg>
+          <clipPath id="light-spot">
+            <circle cx="62" cy="48" r="39" />
+          </clipPath>
+          <rect x="8" y="3" width="144" height="102" rx="16" fill="#1d2350" />
+          <g clipPath="url(#light-spot)">
+            <rect width="160" height="110" fill="#fff0b8" />
+            <Mini x={62} y={48} size={62} turn={-5} card="fish" />
           </g>
+          <circle cx="62" cy="48" r="39" fill="none" stroke="#ffe27a" strokeWidth="4" />
+          <g transform="translate(116 80) rotate(33)">
+            <path d="M-24 -13L-8 -8V8L-24 13Z" fill="#ffd75e" />
+            <rect x="-9" y="-8" width="36" height="16" rx="5" fill="#e2503f" />
+            <circle cx="6" cy="0" r="3.400" fill="#fff" />
+          </g>
+        </Svg>
+      )
+    case 'bubbles':
+      return (
+        <Svg>
+          <Soap x={44} y={62} size={74} card="car" />
+          <Soap x={112} y={38} size={62} card="banana" />
+          <circle cx="98" cy="90" r="11" fill="#ffffff40" stroke="#fff" strokeWidth="3" />
+          <circle cx="132" cy="90" r="7" fill="#ffffff40" stroke="#fff" strokeWidth="2.500" />
+          <circle cx="76" cy="16" r="7" fill="#ffffff40" stroke="#fff" strokeWidth="2.500" />
+        </Svg>
+      )
+    case 'peek':
+      return (
+        <Svg>
+          <Mini x={80} y={55} size={100} card="dog" />
+          {[0, 1, 2, 5, 6, 7, 8].map((i) => {
+            const [x, y] = [38 + (i % 3) * 28.4, 13 + Math.floor(i / 3) * 28.4]
+            return (
+              <g key={i} transform={`translate(${x} ${y})`}>
+                <rect width="27" height="27" rx="6" fill={i % 2 ? '#ffc53d' : '#f29a2e'} stroke="#fff" strokeWidth="2" />
+                <text x="13.500" y="20" fill="#fff" fontSize="18" fontWeight="700" textAnchor="middle">
+                  ?
+                </text>
+              </g>
+            )
+          })}
+        </Svg>
+      )
+    case 'sort':
+      return (
+        <Svg>
+          <Mini x={44} y={30} size={48} turn={-8} card="apple" />
+          <Mini x={116} y={30} size={48} turn={8} card="shirt" />
+          {[44, 116].map((x) => (
+            <g key={x} transform={`translate(${x} 0)`}>
+              <path d="M-29 62H29L23 98Q22 104 16 104H-16Q-22 104 -23 98Z" fill="#e0a55c" />
+              <path d="M-26 74H26M-24 87H24M-12 64L-9 102M12 64L9 102" stroke="#b97c37" strokeWidth="3" strokeLinecap="round" />
+              <rect x="-33" y="55" width="66" height="12" rx="6" fill="#c98a42" />
+            </g>
+          ))}
         </Svg>
       )
     case 'truefalse':

@@ -4,7 +4,7 @@ import type { Snapshot } from './snapshot'
 /** Stickers are earned (spec §12): for a game without mistakes, a won race, or a completed set. */
 
 /** Games with right and wrong answers. The race has its own prize. */
-const JUDGED: GameId[] = ['find', 'truefalse', 'missing']
+const JUDGED: GameId[] = ['find', 'light', 'bubbles', 'truefalse', 'missing', 'sort']
 const MIN_ANSWERS = 5
 const MIN_SET = 3
 

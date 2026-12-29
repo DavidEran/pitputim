@@ -77,7 +77,7 @@ export function startRun(kit: Kit, game: GameId): Run {
       stickers(session, trials, ended, winner) {
         const awards: Award[] = []
         if (isPerfect(game, trials, ended)) awards.push({ reason: 'perfect' })
-        if (winner === 'child') awards.push({ reason: 'race' })
+        if (game === 'race' && winner === 'child') awards.push({ reason: 'race' })
         const after = buildSnapshot({ ...data, trials: [...data.trials, ...trials] }, child, Date.now())
         const rewarded = new Set(kit.stickers.flatMap((s) => (s.setId ? [s.setId] : [])))
         for (const set of completedSets(data.sets, snapshot, after, rewarded)) awards.push({ reason: 'set', set })

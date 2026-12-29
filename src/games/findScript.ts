@@ -20,7 +20,7 @@ export function createFind(run: Run) {
     async function trial(target: WordInfo, round: 1 | 2) {
       const { card, cards } = deal(target, pool, count.value, places, run.rng)
       view.set({ trial: view.get().trial + 1 })
-      const right = await choose(run, taps, (choices) => view.set({ choices }), cards, card, { round })
+      const right = await choose(run, taps, (choices) => view.set({ choices }), cards, card, { details: () => ({ round }) })
       count.answered(right)
       if (!right) missed.add(target.word.id)
     }

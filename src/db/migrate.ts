@@ -1,16 +1,17 @@
 import { dayKey } from '../engine/days'
 import { LIBRARY } from '../library/library'
-import type {
-  CardSet,
-  Child,
-  Said,
-  Session,
-  Settings,
-  StickerAward,
-  Trial,
-  Word,
-  WordImage,
-  WordMark,
+import {
+  DEFAULT_SETTINGS,
+  type CardSet,
+  type Child,
+  type Said,
+  type Session,
+  type Settings,
+  type StickerAward,
+  type Trial,
+  type Word,
+  type WordImage,
+  type WordMark,
 } from './types'
 
 /**
@@ -73,12 +74,12 @@ export function migrateV1(old: TablesV1): TablesV2 {
         worlds: ['vehicles'],
         setsOff: old.sets.filter(isOff).map((s) => s.id),
         settings: {
+          ...DEFAULT_SETTINGS,
           // Recorded words must not disappear until the parent chooses.
           verbForms: 'both',
           findWordsPerRun,
           findOptions,
           raceSquares,
-          raceSide: 'right',
           puzzlePieces: puzzlePieces === 9 || puzzlePieces === 6 ? 9 : 4,
           puzzleGhost,
         },

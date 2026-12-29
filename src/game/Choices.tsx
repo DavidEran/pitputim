@@ -9,6 +9,37 @@ export function CardImage({ run, card }: { run: Run; card: Card }) {
   return <Picture image={run.word(card.wordId).images.find((i) => i.id === card.imageId)} />
 }
 
+/** How a card looks now: a wrong one, the right one, one that no longer matters, or a hint. */
+export function stateOf({ dimmed, picked, targetId, hintTarget }: Choices, { wordId }: Card) {
+  if (dimmed.includes(wordId)) return 'dimmed'
+  if (picked) return wordId === targetId ? 'picked' : 'faded'
+  return hintTarget && wordId === targetId ? 'wiggle' : ''
+}
+
+/** A card's picture, with its V or X. */
+export function CardFace({ run, card, choices }: { run: Run; card: Card; choices: Choices }) {
+  const state = stateOf(choices, card)
+  return (
+    <>
+      {/* The wiggle restarts after every mistake. */}
+      <span className="card-face" key={state === 'wiggle' ? `w${choices.dimmed.length}` : 'face'}>
+        <CardImage run={run} card={card} />
+      </span>
+      <Verdict right={state === 'picked' ? true : state === 'dimmed' ? false : undefined} />
+    </>
+  )
+}
+
+/** A green V or a red X. */
+export function Verdict({ right }: { right?: boolean }) {
+  if (right === undefined) return null
+  return (
+    <span className={`verdict ${right ? 'right' : 'wrong'}`} aria-hidden="true">
+      {right ? <CheckIcon /> : <CrossIcon />}
+    </span>
+  )
+}
+
 /** The cards the child picks from. */
 export function ChoiceRow({
   run,
@@ -24,17 +55,7 @@ export function ChoiceRow({
   return (
     <div className={`choices ${className}`} style={{ '--n': choices.cards.length } as CSSProperties}>
       {choices.cards.map((card, i) => {
-        const target = card.wordId === choices.targetId
-        const dimmed = choices.dimmed.includes(card.wordId)
-        const state = dimmed
-          ? 'dimmed'
-          : choices.picked
-            ? target
-              ? 'picked'
-              : 'faded'
-            : target && choices.hintTarget
-              ? 'wiggle'
-              : ''
+        const state = stateOf(choices, card)
         return (
           <button
             key={card.wordId}
@@ -43,18 +64,10 @@ export function ChoiceRow({
             style={{ '--i': i } as CSSProperties}
             aria-label={`כרטיסייה ${i + 1}`}
             data-word={card.wordId}
-            disabled={dimmed || choices.picked}
+            disabled={state === 'dimmed' || choices.picked}
             onPointerDown={() => onPick(card.wordId)}
           >
-            {/* The wiggle restarts after every mistake. */}
-            <span className="card-face" key={state === 'wiggle' ? `w${choices.dimmed.length}` : 'face'}>
-              <CardImage run={run} card={card} />
-            </span>
-            {(state === 'picked' || state === 'dimmed') && (
-              <span className={`verdict ${state === 'picked' ? 'right' : 'wrong'}`} aria-hidden="true">
-                {state === 'picked' ? <CheckIcon /> : <CrossIcon />}
-              </span>
-            )}
+            <CardFace run={run} card={card} choices={choices} />
           </button>
         )
       })}

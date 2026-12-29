@@ -1,14 +1,17 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { Card } from '../engine/cards'
-import { PIECES, snaps, type Pieces } from '../engine/puzzle'
+import { PIECES, snaps } from '../engine/puzzle'
 import type { Game } from '../game/GameScreen'
 import { imageUrl } from '../game/media'
 import type { Run } from '../game/run'
+import { SizeChoice } from '../game/SizeChoice'
 import { useStore } from '../game/store'
 import { createPuzzle } from './puzzleScript'
 
 /** Pieces lie in the tray a little smaller than on the board. */
 const TRAY_SCALE = 0.72
+
+const SIZES = PIECES.map((value) => ({ value, squares: value, columns: Math.sqrt(value) }))
 
 export function puzzleGame(run: Run): Game {
   const urlOf = (card: Card) => imageUrl(run.word(card.wordId).images.find((i) => i.id === card.imageId))
@@ -29,7 +32,7 @@ export function puzzleGame(run: Run): Game {
       const { card, aspect, size, tray, placed, solved } = useStore(view)
       const screen = useScreenSize()
       const [drag, setDrag] = useState<Drag | null>(null)
-      if (!card) return <PieceChoice last={run.settings.puzzlePieces} onChoose={chosen.send} />
+      if (!card) return <SizeChoice title="כמה חלקים?" sizes={SIZES} last={run.settings.puzzlePieces} onChoose={chosen.send} />
       const url = `url("${urlOf(card)}")`
 
       // The board is on the right and the tray on the left.
@@ -119,27 +122,6 @@ export function puzzleGame(run: Run): Game {
       )
     },
   }
-}
-
-/** Four, nine or sixteen pieces. The last choice is marked. */
-function PieceChoice({ last, onChoose }: { last: Pieces; onChoose: (pieces: Pieces) => void }) {
-  return (
-    <div className="stage">
-      <h1 className="piece-title">כמה חלקים?</h1>
-      <div className="piece-choices">
-        {PIECES.map((n) => (
-          <button key={n} type="button" className={`piece-choice ${n === last ? 'last' : ''}`} onClick={() => onChoose(n)}>
-            <span className="piece-grid" style={{ '--n': Math.sqrt(n) } as CSSProperties} aria-hidden="true">
-              {Array.from({ length: n }, (_, i) => (
-                <i key={i} />
-              ))}
-            </span>
-            <b>{n}</b>
-          </button>
-        ))}
-      </div>
-    </div>
-  )
 }
 
 interface Drag {

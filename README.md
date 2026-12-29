@@ -1,6 +1,6 @@
 # פטפוטים
 
-אפליקציה לאייפד לתרגול מילים בעברית, לילדים בגיל 3 עד 6 שעובדים עם קלינאי/ת תקשורת. בוחרים או מצלמים כרטיסיות, מקליטים את המילים בקול שלכם, ומשחקים יחד בשבעה משחקים קצרים.
+אפליקציה לאייפד לתרגול מילים בעברית, לילדים בגיל 3 עד 6 שעובדים עם קלינאי/ת תקשורת. בוחרים או מצלמים כרטיסיות, מקליטים את המילים בקול שלכם, ומשחקים יחד ב-11 משחקים קצרים: למצוא, מירוץ, זיכרון, פנס בחושך, בועות, פאזל ועוד.
 
 הכול נשמר רק באייפד: אין חשבון, אין פרסומות, ושום דבר לא נשלח לאף אחד. אחרי הפתיחה הראשונה האפליקציה עובדת גם בלי אינטרנט.
 
@@ -14,7 +14,7 @@
 
 1. כותבים שם (לא חובה) ובוחרים מה הילד או הילדה אוהבים: רכבים, חלל, חיות, דינוזאורים ועוד. מכאן באות המדבקות והדמויות.
 2. בוחרים 5 עד 10 ציורים מתוך 80, או מצלמים כרטיסיות שיש לכם. אפשר להעלות תמונה אחת או כמה יחד.
-3. מסמנים מילים שכבר מוכרות. מ-3 מילים מוכרות נפתחים גם "נכון / לא נכון" ו"מה חסר?".
+3. מסמנים מילים שכבר מוכרות. מ-3 מילים מוכרות נפתחים גם "נכון / לא נכון" ו"מה חסר?". משחק נעול מסביר מה חסר לו כשמקישים עליו.
 4. מקליטים כל מילה: מחזיקים את הכפתור, אומרים, ומשחררים. בפעם הראשונה האייפד מבקש רשות למיקרופון. אפשר לדלג, ואז אתם אומרים את המילה במשחק.
 
 ## משחקים יחד
@@ -41,7 +41,7 @@
 
 ## In English
 
-A Hebrew picture-card vocabulary app for iPad, for children of about 3 to 6 who work with a speech-language pathologist. Parents pick from 80 drawings or photograph their own cards, record the words in their own voice, and play seven short mini-games together with the child. Several children can share one iPad. It is a home-screen web app with no account and no analytics: all data stays on the iPad, and it works offline.
+A Hebrew picture-card vocabulary app for iPad, for children of about 3 to 6 who work with a speech-language pathologist. Parents pick from 80 drawings or photograph their own cards, record the words in their own voice, and play eleven short mini-games together with the child. Several children can share one iPad. It is a home-screen web app with no account and no analytics: all data stays on the iPad, and it works offline.
 
 The design is in [docs/SPEC.md](docs/SPEC.md).
 

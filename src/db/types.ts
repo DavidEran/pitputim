@@ -1,7 +1,24 @@
 /** The stored data (spec §6). IDs are UUIDs, times are epoch milliseconds, and days are local dates. */
 
 export type Category = 'verb' | 'noun' | 'adjective' | 'other'
-export type GameId = 'teach' | 'find' | 'race' | 'puzzle' | 'reveal' | 'truefalse' | 'missing'
+/** What a noun belongs to, for "what belongs where?". */
+export type WordKind = 'animals' | 'food' | 'dishes' | 'clothes' | 'home' | 'toys' | 'vehicles' | 'nature' | 'body'
+
+export type GameId =
+  | 'teach'
+  | 'find'
+  | 'race'
+  | 'light'
+  | 'bubbles'
+  | 'truefalse'
+  | 'missing'
+  | 'peek'
+  | 'memory'
+  | 'sort'
+  | 'puzzle'
+
+/** Scratch and reveal ended with version 1.2. What was played stays in the journal. */
+export type PlayedGame = GameId | 'reveal'
 
 /** Hebrew verbs come as "he does" and "she does". */
 export type VerbForm = 'm' | 'f'
@@ -19,6 +36,8 @@ export interface Settings {
   /** The last choice. */
   puzzlePieces: 4 | 9 | 16
   puzzleGhost: boolean
+  /** The last choice. */
+  memoryPairs: 3 | 6 | 8
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   raceSide: 'right',
   puzzlePieces: 4,
   puzzleGhost: true,
+  memoryPairs: 3,
 }
 
 /** A child who plays. The cards are shared, and everything else belongs to one child. */
@@ -60,6 +80,8 @@ export interface Word {
   form?: VerbForm
   /** The two forms of one verb share this, and never appear in one question. */
   verb?: string
+  /** Nouns. A drawing brings its own (art/cards.json), and for a photo the parent chooses. */
+  kind?: WordKind
   /** Deleted, but kept for its history. */
   hidden: boolean
   createdAt: number
@@ -100,7 +122,7 @@ export interface Session {
   id: string
   childId: string
   dayKey: string
-  game: GameId
+  game: PlayedGame
   startedAt: number
   endedAt?: number
   activeMs?: number
@@ -120,7 +142,8 @@ export interface Trial {
   childId: string
   sessionId: string
   dayKey: string
-  game: GameId
+  game: PlayedGame
+  /** Only a selection, a word that was heard and found, shows that the word is understood. */
   kind: 'selection' | 'judgment' | 'activity'
   round?: 1 | 2
   /** The target. */
@@ -139,6 +162,11 @@ export interface Trial {
   tf?: { cardWordId: string; audioWordId: string; expected: boolean; answered: boolean }
   puzzle?: { pieces: number; durationMs: number; helpsUsed: number; completed: boolean }
   reveal?: { durationMs: number; completed: boolean }
+  /** How many of the covers were off at the first guess. */
+  peek?: { uncovered: number }
+  /** The baskets, and the one that was tried first. */
+  sort?: { kinds: WordKind[]; chosen: WordKind }
+  memory?: { pairs: number; by: 'child' | 'parent' }
   ts: number
 }
 

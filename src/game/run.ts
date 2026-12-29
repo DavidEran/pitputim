@@ -14,6 +14,7 @@ const SILENT_WORD_MS = 1500
 export type SoundName = 'chime' | 'oops' | 'pop' | 'whoosh' | 'fanfare' | 'tick'
 
 export type Player = 'child' | 'parent'
+export type Winner = Player | 'tie'
 
 export interface EarnedSticker {
   sticker: string
@@ -29,7 +30,7 @@ export interface Ended {
   completed: boolean
   results: WordResult[]
   stickers: EarnedSticker[]
-  winner?: Player
+  winner?: Winner
 }
 
 /** What a run needs from the outside. Tests pass stand-ins. */
@@ -51,7 +52,7 @@ export interface RunDeps {
     dropSession(id: string): void
     trial(trial: Trial): void
     /** The stickers that were earned, already stored. */
-    stickers(session: Session, trials: Trial[], ended: EndReason, winner?: Player): EarnedSticker[]
+    stickers(session: Session, trials: Trial[], ended: EndReason, winner?: Winner): EarnedSticker[]
     settings(change: Partial<Settings>): void
     said(said: Said): void
     unsaid(id: string): void
@@ -68,7 +69,7 @@ export interface RunView {
   said: string[]
 }
 
-type TrialDetails = Omit<Trial, 'id' | 'childId' | 'sessionId' | 'dayKey' | 'game' | 'ts' | 'probe'>
+export type TrialDetails = Omit<Trial, 'id' | 'childId' | 'sessionId' | 'dayKey' | 'game' | 'ts' | 'probe'>
 
 const timer = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -267,7 +268,7 @@ export class Run {
 
   // ---------- The end ----------
 
-  finish(reason: Exclude<EndReason, 'abandoned'>, winner?: Player): void {
+  finish(reason: Exclude<EndReason, 'abandoned'>, winner?: Winner): void {
     if (this.view.get().ended) return
     const activeMs = Math.round(this.activeMs())
     this.activeBefore = activeMs

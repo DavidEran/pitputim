@@ -1,7 +1,7 @@
 import { sameLabel } from '../engine/label'
 import { dayKey } from '../engine/days'
 import type { GameData } from '../engine/snapshot'
-import type { LibraryCard } from '../library/library'
+import { LIBRARY, type LibraryCard } from '../library/library'
 import { db, newId } from './db'
 import {
   DEFAULT_SETTINGS,
@@ -11,6 +11,7 @@ import {
   type Settings,
   type VerbForm,
   type Word,
+  type WordImage,
   type WordMark,
   type WorldId,
 } from './types'
@@ -82,7 +83,15 @@ export async function loadGameData(childId: string): Promise<GameData> {
     db.sessions.where('childId').equals(childId).toArray(),
     db.said.where('childId').equals(childId).toArray(),
   ])
-  return { sets, words, images, marks, trials, sessions, said }
+  return { sets, words: withKinds(words, images), images, marks, trials, sessions, said }
+}
+
+const LIBRARY_KINDS = new Map(LIBRARY.map((c) => [c.id, c.kind]))
+
+/** A drawing knows what it belongs to. */
+function withKinds(words: Word[], images: WordImage[]): Word[] {
+  const kinds = new Map(images.flatMap((i) => (i.libraryId ? [[i.wordId, LIBRARY_KINDS.get(i.libraryId)] as const] : [])))
+  return words.map((w) => (kinds.get(w.id) ? { ...w, kind: kinds.get(w.id) } : w))
 }
 
 // ---------- Sets ----------
@@ -246,11 +255,12 @@ export async function joinWord(photoWordId: string, wordId: string): Promise<voi
       if (into.audioClipId) await db.blobs.delete(from.audioClipId)
       else await db.words.update(into.id, { audioClipId: from.audioClipId })
     }
+    if (from.kind && !into.kind) await db.words.update(into.id, { kind: from.kind })
     await db.words.delete(from.id)
   })
 }
 
-export async function updateWord(id: string, change: Partial<Pick<Word, 'label' | 'category' | 'form'>>): Promise<void> {
+export async function updateWord(id: string, change: Partial<Pick<Word, 'label' | 'category' | 'form' | 'kind'>>): Promise<void> {
   await db.words.update(id, change)
 }
 

@@ -79,6 +79,7 @@ async function check(db: PitputimDb) {
       findOptions: 4,
       raceSquares: 8,
       raceSide: 'right',
+      memoryPairs: 3,
       puzzlePieces: 4,
       puzzleGhost: true,
     },

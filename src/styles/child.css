@@ -223,9 +223,25 @@
   --tint-light: #b993e6;
   --tint: #8a5bc4;
 }
-.tint-reveal {
-  --tint-light: #d3a57a;
-  --tint: #a87347;
+.tint-memory {
+  --tint-light: #dc93d3;
+  --tint: #ac4f9f;
+}
+.tint-light {
+  --tint-light: #7c89d8;
+  --tint: #4450a4;
+}
+.tint-bubbles {
+  --tint-light: #74d6ee;
+  --tint: #2a9fc2;
+}
+.tint-peek {
+  --tint-light: #9bd484;
+  --tint: #57a34a;
+}
+.tint-sort {
+  --tint-light: #dba877;
+  --tint: #ae7340;
 }
 .tint-truefalse {
   --tint-light: #ffd45e;
@@ -456,8 +472,17 @@
 .game-puzzle {
   --ground: #ebe2f7;
 }
-.game-reveal {
-  --ground: #f2e5d6;
+.game-memory {
+  --ground: #f5e2f2;
+}
+.game-bubbles {
+  --ground: #c4ebf7;
+}
+.game-peek {
+  --ground: #e1f2d9;
+}
+.game-sort {
+  --ground: #f5e6d5;
 }
 .game-truefalse {
   --ground: #fdf0c8;

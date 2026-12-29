@@ -1,14 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { DEFAULT_SETTINGS, type GameId, type Said, type Session, type Settings, type Trial } from '../db/types'
+import { DEFAULT_SETTINGS, type GameId, type Said, type Session, type Settings, type Trial, type WordKind } from '../db/types'
 import { cardSet, NOW, seeded, snapshot, word } from '../engine/testData'
+import { createBubbles } from '../games/bubblesScript'
 import { createFind } from '../games/findScript'
+import { createLight } from '../games/lightScript'
+import { createMemory, type Pairs } from '../games/memoryScript'
 import { createMissing } from '../games/missingScript'
 import { createPuzzle } from '../games/puzzleScript'
 import { createRace, LOCK_MS } from '../games/raceScript'
-import { createReveal } from '../games/revealScript'
+import { createPeek } from '../games/peekScript'
+import { createSort } from '../games/sortScript'
 import { createTeach } from '../games/teachScript'
 import { createTrueFalse } from '../games/trueFalseScript'
-import { Run, TIME_CAP_MS, type Player, type SoundName } from './run'
+import { Run, TIME_CAP_MS, type Player, type SoundName, type Winner } from './run'
 
 /** Plays whole games with a made-up clock, voice and player. */
 
@@ -21,14 +25,14 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent?: string[]; words?: number } = {}) {
+function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent?: string[]; words?: number; kinds?: WordKind[] } = {}) {
   const names = Array.from({ length: options.words ?? 8 }, (_, i) => `w${i}`)
-  const words = names.map((id, i) => word(id, i < 5 ? { knownSince: 1 } : {}))
+  const words = names.map((id, i) => word(id, { ...(i < 5 && { knownSince: 1 }), kind: options.kinds?.[i % 2] }))
   const saved = {
     sessions: [] as Session[],
     dropped: [] as string[],
     trials: [] as Trial[],
-    stickers: [] as (Player | undefined)[],
+    stickers: [] as (Winner | undefined)[],
     marked: [] as Said[],
     settings: {} as Partial<Settings>,
     sounds: [] as SoundName[],
@@ -240,18 +244,145 @@ describe('whole runs', () => {
     expect(end().activeMs).toBeLessThan(300_000)
   })
 
-  test('Reveal: three cards', async () => {
-    const { run, saved, playOut } = setup('reveal')
-    const game = createReveal(run)
+  test('The flashlight: two walls, and pictures that were found are not in question any more', async () => {
+    const { run, saved, playOut, end } = setup('light')
+    const game = createLight(run)
     void game.play()
-    let share = 0
-    let step = 0
+    let missed = false
     await playOut(() => {
-      if (game.view.get().step !== step) [share, step] = [0, game.view.get().step]
-      game.rubbed.send((share += 0.2))
+      const { choices: c, places, found } = game.view.get()
+      if (!c || c.picked) return
+      expect(places).toHaveLength(6)
+      expect(c.cards.map((x) => x.wordId)).toEqual(places.map((x) => x.wordId).filter((id) => !found.includes(id)))
+      if (!missed && !c.dimmed.length) return game.taps.send(c.cards.find((x) => x.wordId !== c.targetId)!.wordId)
+      missed = true
+      game.taps.send(c.targetId)
     })
-    expect(saved.trials.map((t) => t.reveal!.completed)).toEqual([true, true, true])
-    expect(new Set(saved.trials.map((t) => t.wordId)).size).toBe(3)
+    expect(end()).toMatchObject({ endedReason: 'completed' })
+    expect(saved.trials.map((t) => t.options!.length)).toEqual([6, 5, 4, 3, 6, 5, 4, 3])
+    expect(new Set(saved.trials.map((t) => t.wordId)).size).toBe(8)
+    expect(saved.trials.filter((t) => !t.firstTryCorrect)).toHaveLength(1)
+    expect(saved.trials.every((t) => t.kind === 'selection')).toBe(true)
+  })
+
+  test('Bubbles: eight words, each one among four different pictures', async () => {
+    for (const words of [8, 3]) {
+      const { run, saved, playOut } = setup('bubbles', {}, { words })
+      const game = createBubbles(run)
+      void game.play()
+      await playOut(() => {
+        const { choices: c, bubbles } = game.view.get()
+        if (!c || c.picked) return
+        // It takes a while to come up, so the newest bubble is never the answer.
+        const newest = Math.max(...bubbles.map((b) => b.id))
+        if (newest >= bubbles.length) expect(bubbles.find((b) => b.card.wordId === c.targetId)!.id).toBeLessThan(newest)
+        game.taps.send(c.targetId)
+      })
+      expect(saved.trials).toHaveLength(8)
+      expect(new Set(saved.trials.map((t) => t.wordId)).size).toBe(words)
+      for (const t of saved.trials) {
+        expect(t).toMatchObject({ kind: 'selection', firstTryCorrect: true })
+        expect(new Set(t.options!.map((o) => o.wordId)).size).toBe(Math.min(4, words))
+      }
+      expect(saved.sounds.filter((s) => s === 'pop')).toHaveLength(8)
+    }
+  })
+
+  test('Who is hiding: no guess before something is seen, and no word before it is found', async () => {
+    const { run, saved, playOut } = setup('peek')
+    const game = createPeek(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(1000)
+    const { targetId, cards } = game.view.get().choices!
+    game.guess(targetId)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(game.view.get().choices!.picked).toBe(false)
+    game.uncover(4)
+    game.uncover(4)
+    game.uncover(0)
+    expect(game.view.get().open).toEqual([4, 0])
+    game.guess(cards.find((c) => c.wordId !== targetId)!.wordId)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(saved.said).toEqual([])
+    game.uncover(1)
+    await playOut(() => {
+      const { open, choices } = game.view.get()
+      if (!open.length) game.uncover(2)
+      else game.guess(choices!.targetId)
+    })
+    expect(saved.trials).toHaveLength(6)
+    // Not a sign that the word is understood.
+    expect(saved.trials.every((t) => t.kind === 'judgment')).toBe(true)
+    expect(saved.trials.map((t) => t.peek!.uncovered)).toEqual([2, 1, 1, 1, 1, 1])
+    expect(saved.trials.map((t) => t.firstTryCorrect)).toEqual([false, true, true, true, true, true])
+    expect(saved.said).toEqual(saved.trials.map((t) => t.wordId))
+  })
+
+  test('What belongs where: a wrong basket is wrong until the card is in the right one', async () => {
+    const { run, saved, playOut } = setup('sort', {}, { kinds: ['food', 'clothes'] })
+    const game = createSort(run)
+    void game.play()
+    const kindOf = (id: string): WordKind => (Number(id.slice(1)) % 2 ? 'clothes' : 'food')
+    await playOut(() => {
+      const { card, kinds, trial, wrong, placed } = game.view.get()
+      if (!card || placed) return
+      const right = kindOf(card.wordId)
+      game.drops.send(trial === 2 && !wrong ? kinds!.find((k) => k !== right)! : right)
+    })
+    expect(saved.trials).toHaveLength(8)
+    expect(saved.trials.map((t) => t.attempts)).toEqual([1, 2, 1, 1, 1, 1, 1, 1])
+    expect(saved.trials[1]).toMatchObject({ kind: 'judgment', firstTryCorrect: false })
+    expect(saved.trials[1].sort!.chosen).not.toBe(kindOf(saved.trials[1].wordId))
+    const { inside } = game.view.get()
+    expect(inside.food!.map((c) => kindOf(c.wordId))).toEqual(Array(4).fill('food'))
+    expect(inside.clothes).toHaveLength(4)
+  })
+
+  /** Plays memory. `knows` says whether the one whose turn it is finds the pair. */
+  async function playMemory(pairs: Pairs, knows: (turn: Player) => boolean) {
+    const all = setup('memory')
+    const game = createMemory(all.run)
+    void game.play()
+    const turns: Player[] = []
+    await all.playOut(() => {
+      const { deck, open, taken, turn } = game.view.get()
+      if (!deck.length) return game.chosen.send(pairs)
+      if (open.length === 2) return
+      const closed = deck.map((_, i) => i).filter((i) => !taken[i] && !open.includes(i))
+      if (!open.length) return game.taps.send(closed[0])
+      turns.push(turn)
+      const same = closed.find((i) => deck[i].wordId === deck[open[0]].wordId)!
+      game.taps.send(knows(turn) ? same : (closed.find((i) => i !== same) ?? same))
+    })
+    return { ...all, game, turns }
+  }
+
+  test('Memory: a pair goes to whoever found it, who then goes on', async () => {
+    const { run, saved, end, game } = await playMemory(6, (turn) => turn === 'child')
+    expect(end()).toMatchObject({ endedReason: 'completed' })
+    expect(run.view.get().ended).toMatchObject({ winner: 'child' })
+    expect(game.view.get().deck).toHaveLength(12)
+    expect(saved.settings).toEqual({ memoryPairs: 6 })
+    expect(saved.trials).toHaveLength(6)
+    expect(saved.trials.every((t) => t.kind === 'activity' && t.memory!.by === 'child')).toBe(true)
+    expect(new Set(saved.trials.map((t) => t.wordId)).size).toBe(6)
+    // Every card that is turned over says its word.
+    expect(saved.said).toHaveLength(12)
+  })
+
+  test('Memory: two different cards turn back, and the turn goes to the other', async () => {
+    let turns = 0
+    const { run, saved, turns: order } = await playMemory(6, () => ++turns % 2 === 0)
+    expect(order.slice(0, 5)).toEqual(['child', 'parent', 'parent', 'child', 'child'])
+    // The last two cards are a pair in any case.
+    expect(saved.trials.map((t) => t.memory!.by)).toEqual(['parent', 'child', 'parent', 'child', 'parent', 'parent'])
+    expect(run.view.get().ended).toMatchObject({ winner: 'parent', completed: true })
+  })
+
+  test('Memory: as many pairs each is a tie', async () => {
+    let found = 0
+    const { run } = await playMemory(6, (turn) => turn === 'parent' || ++found <= 3)
+    expect(run.view.get().ended).toMatchObject({ winner: 'tie' })
   })
 
   test('True/False: eight answers about known words, kept apart from choosing', async () => {

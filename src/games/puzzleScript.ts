@@ -1,5 +1,5 @@
 import { cardFor, type Card } from '../engine/cards'
-import { pickRewardWords, trayOrder, type Pieces } from '../engine/puzzle'
+import { pickPuzzleWord, trayOrder, type Pieces } from '../engine/puzzle'
 import { pickOne } from '../engine/random'
 import { TIME_CAP_MS, type Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
@@ -44,7 +44,7 @@ export function createPuzzle(run: Run, aspectOf: (card: Card) => Promise<number>
   }
 
   async function play(): Promise<void> {
-    const [w] = pickRewardWords(run.snapshot, 'puzzle', 1, run.snapshot.today, run.rng)
+    const w = pickPuzzleWord(run.snapshot, run.rng)
     const card = cardFor(w, run.rng)
     const aspect = await aspectOf(card)
     const pieces = await run.tap(chosen)

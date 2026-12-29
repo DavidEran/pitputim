@@ -1,5 +1,5 @@
 import list from '../../art/cards.json'
-import type { Category, VerbForm } from '../db/types'
+import type { Category, VerbForm, WordKind } from '../db/types'
 
 /** The ready-made drawings that ship with the app (spec §10.1). */
 export interface LibraryCard {
@@ -11,6 +11,8 @@ export interface LibraryCard {
   /** Verbs come in two forms, which share `verb`. */
   verb?: string
   form?: VerbForm
+  /** Nouns. */
+  kind?: WordKind
 }
 
 export const LIBRARY = list as LibraryCard[]

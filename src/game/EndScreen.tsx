@@ -11,7 +11,7 @@ const why = ({ reason, setName }: EarnedSticker): string =>
   reason === 'set' ? `כל המילים של "${setName}" מוכרות!` : reason === 'race' ? 'ניצחון במירוץ!' : 'בלי אף טעות!'
 
 const title = ({ completed, winner }: Ended): string =>
-  !completed ? 'עצרנו באמצע' : winner === 'child' ? 'ניצחון!' : winner === 'parent' ? 'ההורה ניצח הפעם' : 'סיימנו!'
+  !completed ? 'עצרנו באמצע' : winner === 'child' ? 'ניצחון!' : winner === 'parent' ? 'ההורה ניצח הפעם' : winner === 'tie' ? 'תיקו!' : 'סיימנו!'
 
 /** A child who was still tapping when the game ended must not press anything here. */
 const CALM_MS = 1000

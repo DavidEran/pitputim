@@ -205,72 +205,23 @@
   font-size: 16px;
 }
 
-/* ---------- Scratch and reveal ---------- */
-.mud {
-  position: absolute;
-  inset: 0;
-  border-radius: 30px;
-  touch-action: none;
-}
-
-.mud canvas {
-  width: 100%;
-  height: 100%;
-  border-radius: 30px;
-  transition: opacity 0.5s;
-}
-
-.mud.clean {
-  pointer-events: none;
-}
-
-.mud.clean canvas,
-.mud.clean .sponge {
-  opacity: 0;
-}
-
-.sponge {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 27%;
-  translate: -50% -50%;
-  pointer-events: none;
-  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.35));
-  transition: opacity 0.4s;
-  animation: wipe 2.2s ease-in-out infinite;
-}
-
-.sponge.held {
-  animation: none;
-}
-
-@keyframes wipe {
-  0%,
-  100% {
-    transform: translate(-70%, -30%) rotate(-10deg);
-  }
-  50% {
-    transform: translate(70%, 30%) rotate(10deg);
-  }
-}
-
-/* ---------- Puzzle ---------- */
-.piece-title {
+/* ---------- Choosing how big ---------- */
+.size-title {
   margin: 0;
   font-size: 40px;
 }
 
-.piece-choices {
+.size-choices {
   display: flex;
   justify-content: center;
   gap: min(3vw, 34px);
   width: 100%;
 }
 
-.piece-choice {
+.size-choice {
   width: min(28%, 38vh);
   display: grid;
+  align-content: center;
   gap: 12px;
   padding: 22px;
   border: 0;
@@ -280,32 +231,645 @@
   font-size: 40px;
 }
 
-.piece-choice.last {
+.size-choice small {
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.size-choice:disabled .size-grid,
+.size-choice:disabled b {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.size-choice.last {
   box-shadow:
     0 0 0 7px #a47ad8,
     var(--shadow);
 }
 
-.piece-grid {
+.size-grid {
   aspect-ratio: 1;
   display: grid;
+  align-content: center;
   grid-template-columns: repeat(var(--n), 1fr);
   gap: 6px;
 }
 
-.piece-grid i {
+.size-grid i {
+  aspect-ratio: 1;
   border-radius: 10px;
   background: #b993e6;
 }
 
-.piece-grid i:nth-child(3n + 1) {
+.size-grid i:nth-child(3n + 1) {
   background: #ffc53d;
 }
 
-.piece-grid i:nth-child(4n + 2) {
+.size-grid i:nth-child(4n + 2) {
   background: #5bb8e8;
 }
 
+/* ---------- A flashlight in the dark ---------- */
+.dark-room {
+  position: absolute;
+  inset: 0;
+  --r: min(25vh, 18vw);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #fff6d8, #f2ddab);
+  touch-action: none;
+}
+
+.dark-wall {
+  position: absolute;
+  inset: 84px 150px 24px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  align-content: space-evenly;
+}
+
+.dark-card {
+  position: relative;
+  width: min(27%, 33vh);
+  margin-inline: 2%;
+}
+
+.darkness {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(
+    circle at var(--x) var(--y),
+    transparent calc(var(--r) * 0.86),
+    rgb(17 21 54 / 0.6) calc(var(--r) * 0.95),
+    #11152f var(--r)
+  );
+  pointer-events: none;
+}
+
+.light-ring {
+  position: absolute;
+  left: calc(var(--x) - var(--r));
+  top: calc(var(--y) - var(--r));
+  z-index: 2;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 40px rgb(255 220 120 / 0.55),
+    0 0 30px 4px rgb(255 226 130 / 0.35);
+  pointer-events: none;
+}
+
+/* Until the first touch, the light shows that it is alive. */
+.untouched .light-ring {
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.07);
+    box-shadow:
+      inset 0 0 50px rgb(255 220 120 / 0.75),
+      0 0 60px 18px rgb(255 226 130 / 0.55);
+  }
+}
+
+/* Found pictures, and the one that was just found, shine in the dark. */
+.dark-card.picked,
+.dark-card.found {
+  z-index: 3;
+}
+
+.dark-card.found {
+  opacity: 0.92;
+}
+
+.dark-card.faded {
+  opacity: 1;
+  transform: none;
+}
+
+/* The hint is a glow through the dark. */
+.dark-card.wiggle {
+  z-index: 3;
+  animation: glimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes glimmer {
+  0%,
+  100% {
+    opacity: 0.08;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.dark-room .ear-button,
+.dark-room .ear-space,
+.bubbles .ear-button,
+.bubbles .ear-space {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  z-index: 4;
+}
+
+.game-light .say-now {
+  color: #fff;
+}
+
+/* ---------- Bubbles ---------- */
+.bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.columns {
+  position: absolute;
+  inset: 0 142px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+}
+
+.column {
+  position: relative;
+  /* The bubbles in front of the corner buttons would hide them. */
+  z-index: 1;
+}
+
+.float {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: min(94%, 36vh);
+  margin-left: calc(min(94%, 36vh) / -2);
+  animation: rise linear infinite;
+}
+
+.float.still {
+  animation-play-state: paused;
+}
+
+@keyframes rise {
+  to {
+    transform: translateY(calc(-100vh - 100%));
+  }
+}
+
+.soap {
+  position: relative;
+  width: 100%;
+  padding: 13%;
+  border-radius: 50%;
+  touch-action: none;
+}
+
+.soap .card-face {
+  padding: 3%;
+  border-radius: 24%;
+  box-shadow: none;
+}
+
+.soap .card-face .picture {
+  border-radius: 23%;
+}
+
+/* The bubble itself lies over the picture, and does not take the tap. */
+.soap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid rgb(255 255 255 / 0.85);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 19% 23%, rgb(255 255 255 / 0.95) 0 3.500%, transparent 5%),
+    radial-gradient(circle at 50% 50%, transparent 57%, rgb(120 205 240 / 0.45) 66%, rgb(196 160 245 / 0.4) 71%);
+  box-shadow: 0 8px 22px rgb(40 120 160 / 0.22);
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+  pointer-events: none;
+}
+
+.soap.picked::after {
+  transform: scale(1.35);
+  opacity: 0;
+}
+
+.soap.faded {
+  opacity: 0.55;
+  transform: none;
+}
+
+.soap.leaving {
+  transform: scale(0.2);
+  opacity: 0;
+  transition: 0.2s;
+}
+
+.specks i {
+  position: absolute;
+  top: 100%;
+  left: calc(4% + var(--i) * 10.500%);
+  width: calc(14px + var(--i) * 7px - var(--i) * var(--i) * 0.6px);
+  aspect-ratio: 1;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.3);
+  animation: rise calc(11s + var(--i) * 1.3s) calc(var(--i) * -2.700s) linear infinite;
+}
+
+/* ---------- Who is hiding? ---------- */
+.peek {
+  position: absolute;
+  inset: 76px 28px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(7vw, 90px);
+}
+
+.peek-card {
+  position: relative;
+  flex: none;
+  width: min(100vh - 110px, 58vw);
+}
+
+/* It is too big to dance. */
+.peek-card.picked .card-face {
+  animation: none;
+}
+
+.peek-card .verdict {
+  bottom: -2%;
+  width: 24%;
+  height: 24%;
+}
+
+.covers {
+  position: absolute;
+  inset: 2%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  overflow: hidden;
+  border-radius: 24px;
+}
+
+/* Side by side without gaps, so nothing shows between them. */
+.peek-cover {
+  border: 2.500px solid #fff;
+  background: linear-gradient(#ffd45e, #f3b02c);
+  color: #fff;
+  font-size: min(11vh, 92px);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: inset 0 -6px 0 rgb(0 0 0 / 0.1);
+  transition:
+    transform 0.35s cubic-bezier(0.5, -0.4, 0.8, 0.6),
+    opacity 0.35s;
+}
+
+.peek-cover:nth-child(even) {
+  background: linear-gradient(#ffb067, #ee8433);
+}
+
+.peek-cover.off {
+  transform: scale(0.4) rotate(35deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.peek-card.untouched .peek-cover:nth-child(5) {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.peek-side {
+  --card: min((100vh - 150px) / 3, 22vw);
+  flex: none;
+  width: var(--card);
+}
+
+/* ---------- Memory ---------- */
+.memory {
+  position: absolute;
+  inset: 0;
+  --side: 176px;
+  display: grid;
+  grid-template-columns: var(--side) 1fr var(--side);
+}
+
+.memory-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 78px 10px 12px;
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+
+.memory-side.turn {
+  opacity: 1;
+}
+
+.memory-side .racer-art {
+  width: 104px;
+}
+
+.memory-side.turn .racer-art {
+  animation: pulse-small 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse-small {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.memory-side h2 {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-size: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memory-turn {
+  min-height: 25px;
+  margin: 0;
+  font-size: 17px;
+}
+
+.memory-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.memory-pair {
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  animation: deal 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+.memory-pair .picture {
+  border-radius: 11px;
+}
+
+.memory-table {
+  --gap: 14px;
+  --size: min(
+    (100vw - 2 * var(--side) - 40px) / var(--cols) - var(--gap),
+    (100vh - 32px) / var(--rows) - var(--gap),
+    270px
+  );
+  place-self: center;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--size));
+  gap: var(--gap);
+}
+
+.memory-card {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  aspect-ratio: 1;
+  perspective: 900px;
+  animation: deal 0.42s calc(var(--i) * 0.04s) cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+.memory-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.4s;
+}
+
+.memory-card.up .memory-inner {
+  transform: rotateY(180deg);
+}
+
+.memory-back,
+.memory-front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.memory-back {
+  display: grid;
+  place-items: center;
+  border: 6px solid #fff;
+  background: linear-gradient(135deg, #dc93d3, #ac4f9f);
+}
+
+.memory-back .racer-art {
+  width: 66%;
+  opacity: 0.9;
+}
+
+.memory-front {
+  padding: 4%;
+  background: #fff;
+  transform: rotateY(180deg);
+}
+
+.memory-front .picture {
+  border-radius: 17px;
+}
+
+.memory-card.match .memory-front {
+  box-shadow:
+    0 0 0 7px #62bb5d,
+    0 0 34px 8px rgb(124 220 118 / 0.75);
+}
+
+.memory-card.gone {
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+
+/* ---------- What belongs where? ---------- */
+.sort {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.sort-home {
+  position: absolute;
+  top: 7vh;
+  left: 50%;
+  z-index: 3;
+  --size: 42vh;
+  width: var(--size);
+  margin-left: calc(var(--size) / -2);
+}
+
+.sort-card {
+  position: relative;
+  width: 100%;
+  touch-action: none;
+  transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+  animation: none;
+}
+
+.sort-card.held {
+  z-index: 5;
+  transition: none;
+}
+
+.sort-card .card-face {
+  animation: appear 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.sort .ear-button,
+.sort .ear-space {
+  position: absolute;
+  bottom: 26px;
+  left: calc(50% - 56px);
+}
+
+.baskets {
+  position: absolute;
+  inset: auto 3vw 24px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.basket {
+  position: relative;
+  width: 38vw;
+  height: 43vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-radius: 40px;
+  transition: background 0.2s;
+}
+
+.basket-inside {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: -16px;
+}
+
+.basket-inside span {
+  width: 21%;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.basket-inside span:nth-child(odd) {
+  rotate: -5deg;
+}
+.basket-inside span:nth-child(even) {
+  rotate: 4deg;
+}
+
+.basket-inside .picture {
+  border-radius: 11px;
+}
+
+.basket-body {
+  position: relative;
+  height: 25vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 18px 18px 74px 74px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 34px, rgb(140 86 34 / 0.28) 34px 39px),
+    repeating-linear-gradient(0deg, #e5ae69 0 26px, #cf9147 26px 31px);
+  box-shadow: 0 10px 22px rgb(90 60 20 / 0.25);
+  font-size: 24px;
+}
+
+.basket-body::before {
+  content: '';
+  position: absolute;
+  inset: -4px -12px auto;
+  height: 26px;
+  border-radius: 13px;
+  background: linear-gradient(#d99b52, #b97a35);
+}
+
+.basket-sign,
+.basket-body b {
+  position: relative;
+  margin-top: 16px;
+}
+
+.basket-sign {
+  width: 14vh;
+  height: 14vh;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 9vh;
+  line-height: 1;
+}
+
+.basket-body b {
+  padding: 4px 16px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.85);
+}
+
+.basket.right .basket-body {
+  box-shadow:
+    0 0 0 8px #62bb5d,
+    0 0 44px 12px rgb(124 220 118 / 0.75);
+}
+
+.basket.wrong {
+  animation: shake 0.45s ease-in-out;
+}
+
+.basket.wrong .basket-body {
+  box-shadow: 0 0 0 7px #e0604f;
+  opacity: 0.6;
+}
+
+.basket .verdict.wrong {
+  top: auto;
+  bottom: 3vh;
+  width: 19vh;
+  height: 19vh;
+}
+
+/* ---------- Puzzle ---------- */
 .puzzle {
   position: absolute;
   inset: 0;

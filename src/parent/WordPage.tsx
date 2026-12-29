@@ -1,6 +1,7 @@
 import { deleteWord, setHidden, setKnown, setOpposite, updateWord } from '../db/store'
-import type { Category, VerbForm } from '../db/types'
+import type { Category, VerbForm, WordKind } from '../db/types'
 import { CropIcon, MicIcon, TrashIcon } from '../ui/icons'
+import { KINDS } from '../ui/kinds'
 import { Picture } from '../ui/Picture'
 import { agoText, allWords, CATEGORY_NAMES, FORM_NAMES, labelOf, ofChild, outOfPlay, stageName } from './data'
 import type { PageProps } from './nav'
@@ -60,6 +61,23 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
                 onChange={(category) => nav.attempt(() => updateWord(id, { category }))}
               />
             </div>
+            {word.category === 'noun' && !drawn && (
+              <label className="field">
+                <span>לאן זה שייך? (למשחק "מה שייך לאן?")</span>
+                <select
+                  className="text-field"
+                  value={word.kind ?? ''}
+                  onChange={(e) => nav.attempt(() => updateWord(id, { kind: (e.target.value || undefined) as WordKind | undefined }))}
+                >
+                  <option value="">לא נבחר</option>
+                  {Object.entries(KINDS).map(([kind, { name, sign }]) => (
+                    <option key={kind} value={kind}>
+                      {sign} {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {word.category === 'verb' && !drawn && (
               <div className="field">
                 <span>צורה</span>

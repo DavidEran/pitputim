@@ -80,7 +80,7 @@ export function createMissing(run: Run) {
       const place = nextPosition(places, 3, run.rng)
       places.push(place)
       const options = layOut(targetCard, others.map((w) => cardFor(w, run.rng)), place)
-      const first = await choose(run, taps, (choices) => view.set({ choices }), options, targetCard, { say: false })
+      const first = await choose(run, taps, (choices) => view.set({ choices }), options, targetCard, { speak: 'mistake' })
       if (first) right++
       view.set({ coveredId: null, asking: false })
       await run.wait(900)
