@@ -8,8 +8,8 @@ export default defineConfig({
     // The preset cuts the palette to save a few KB, which leaves dots in the soft shades.
     png: { compressionLevel: 9 },
     transparent: { ...minimal2023Preset.transparent, padding: 0 },
-    maskable: { ...minimal2023Preset.maskable, padding: 0, resizeOptions: { background: '#F0604F' } },
-    apple: { ...minimal2023Preset.apple, padding: 0, resizeOptions: { background: '#F0604F' } },
+    maskable: { ...minimal2023Preset.maskable, padding: 0, resizeOptions: { background: '#F4705F' } },
+    apple: { ...minimal2023Preset.apple, padding: 0, resizeOptions: { background: '#F4705F' } },
   },
   images: ['public/icon.svg'],
 })
