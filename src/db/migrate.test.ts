@@ -5,8 +5,9 @@ import { expect, test } from 'vitest'
 import { readBackup, restoreBackup } from '../backup/backup'
 import { buildSnapshot } from '../engine/snapshot'
 import { PitputimDb } from './db'
-import type { TablesV1 } from './migrate'
+import { settingsOf, type TablesV1 } from './migrate'
 import * as store from './store'
+import { WORLD_IDS } from './types'
 
 /** Data as version 1.0 stored it. */
 const DAY1 = new Date(2026, 0, 19, 12).getTime()
@@ -81,6 +82,7 @@ async function check(db: PitputimDb) {
       raceSide: 'right',
       memoryPairs: 3,
       playAnyway: [],
+      racers: [],
       puzzlePieces: 4,
       puzzleGhost: true,
     },
@@ -146,4 +148,14 @@ test('a backup of version 1 is restored in the new shape', async () => {
   const child = (await store.getChild())!
   const s = buildSnapshot(await store.loadGameData(child.id), child, DAY1)
   expect(s.inPlay.map((w) => w.word.id)).toEqual(['dog2', 'eat', 'photo'])
+})
+
+test('the racer of version 1.4 becomes a list', () => {
+  expect(settingsOf({}).racers).toEqual([])
+  expect(settingsOf({ racer: 'space' }).racers).toEqual(['space'])
+  // A surprise in every game: the racers of all the worlds that the child likes.
+  expect(settingsOf({ racer: 'surprise' }).racers).toEqual(WORLD_IDS)
+  // What was chosen since then counts.
+  expect(settingsOf({ racer: 'space', racers: ['plane'] }).racers).toEqual(['plane'])
+  expect(settingsOf({ racer: 'space' })).not.toHaveProperty('racer')
 })

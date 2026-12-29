@@ -1,7 +1,7 @@
 import { audio } from '../audio/audio'
 import { db, newId } from '../db/db'
 import { getChild, getChildren, getParentLock, loadGameData, updateSettings } from '../db/store'
-import type { Child, GameId, StickerAward, StickerReason, WorldId } from '../db/types'
+import type { Child, GameId, RacerId, StickerAward, StickerReason } from '../db/types'
 import { completedSets, isPerfect, type Award } from '../engine/awards'
 import { lengthOf } from '../engine/length'
 import { recommendGame } from '../engine/menu'
@@ -9,17 +9,17 @@ import { buildSnapshot, type GameData, type Snapshot } from '../engine/snapshot'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
 import { sound } from '../theme/sounds'
-import { nextSticker } from '../theme/worlds'
+import { nextSticker } from '../theme/stickers'
 import { loadClips, loadPhotos } from './media'
-import { racerOf } from './players'
+import { racerOf, racersInOrder } from './players'
 import { Run, type EarnedSticker } from './run'
 
 /** Everything the main screen and the games need, loaded together so a game starts at once. */
 export interface Kit {
   child: Child
   children: Child[]
-  /** The world of the child's racer. */
-  world: WorldId
+  /** The child's racer, on the main screen and in the next game. */
+  racer: RacerId
   data: GameData
   snapshot: Snapshot
   clips: Map<string, Blob>
@@ -45,7 +45,7 @@ export async function loadKit(): Promise<Kit | undefined> {
   return {
     child,
     children,
-    world: racerOf(child, Math.random),
+    racer: racerOf(child, Math.random),
     data,
     snapshot,
     clips,
@@ -64,10 +64,10 @@ function keep(work: Promise<unknown>): void {
 export const playAnyway = ({ child }: Kit, game: GameId): void =>
   keep(updateSettings(child.id, { playAnyway: [...child.settings.playAnyway, game] }))
 
-/** Gives a sticker of the child's worlds that was not collected yet, and stores it. */
+/** Gives the next sticker of the child's worlds, and stores it. */
 export function giveSticker(kit: Kit, reason: StickerReason, about: Pick<StickerAward, 'sessionId' | 'setId'> = {}): StickerAward {
   const { child, stickers } = kit
-  const sticker = nextSticker(stickers.map((s) => s.sticker), child.worlds, Math.random)
+  const sticker = nextSticker(stickers.map((s) => s.sticker), racersInOrder(child), child.worlds, Math.random)
   const award: StickerAward = { id: newId(), childId: child.id, sticker, reason, ts: Date.now(), ...about }
   kit.stickers = [...stickers, award]
   keep(db.stickers.add(award))
@@ -86,7 +86,7 @@ export function startRun(kit: Kit, game: GameId): Run {
     newId,
     rng: Math.random,
     appVersion: `${__APP_VERSION__} (${__BUILD_SHA__})`,
-    world: kit.world,
+    racer: kit.racer,
     play: async (clip) => ({ interrupted: (await audio.playClip(clip)).outcome === 'interrupted' }),
     stopAudio: audio.stop,
     sound,

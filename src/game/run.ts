@@ -1,4 +1,4 @@
-import type { Child, EndReason, GameId, Paint, Session, Settings, StickerReason, Trial, WorldId } from '../db/types'
+import type { Child, EndReason, GameId, Paint, RacerId, Session, Settings, StickerReason, Trial } from '../db/types'
 import { dayKey } from '../engine/days'
 import { wordResults, type WordResult } from '../engine/progress'
 import type { Rng } from '../engine/random'
@@ -47,8 +47,8 @@ export interface RunDeps {
   newId(): string
   rng: Rng
   appVersion: string
-  /** The world of this run: the child's racer and its celebration. */
-  world: WorldId
+  /** The child's racer in this run. The celebration comes from its world. */
+  racer: RacerId
   /** Plays to the end. Says whether something cut it off. */
   play(clip: Blob): Promise<{ interrupted: boolean }>
   stopAudio(): void
@@ -109,7 +109,7 @@ export class Run {
   constructor(
     readonly game: GameId,
     readonly snapshot: Snapshot,
-    readonly child: Pick<Child, 'id' | 'name' | 'settings'>,
+    readonly child: Pick<Child, 'id' | 'name' | 'settings' | 'avatar'>,
     readonly deps: RunDeps,
   ) {
     this.view = createStore<RunView>({

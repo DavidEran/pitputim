@@ -3,6 +3,7 @@ import { LENGTHS } from '../engine/length'
 import { LIBRARY } from '../library/library'
 import {
   DEFAULT_SETTINGS,
+  WORLD_IDS,
   type CardSet,
   type Child,
   type Said,
@@ -13,17 +14,26 @@ import {
   type Word,
   type WordImage,
   type WordMark,
+  type WorldId,
 } from './types'
 
-/** Settings that ended with version 1.4: the length of Find in words, and of the race in steps. */
-interface OldLengths {
+/** Settings that ended. */
+interface OldSettings {
+  /** Until 1.4: the length of Find in words, and of the race in steps. */
   findWordsPerRun?: number
   raceSquares?: number
+  /** In 1.4: one racer, by its world. */
+  racer?: WorldId | 'surprise'
 }
 
 /** The settings as any version stored them. What was added later gets its default. */
-export function settingsOf({ findWordsPerRun = 0, raceSquares: _, ...stored }: Partial<Settings> & OldLengths = {}): Settings {
-  return { ...DEFAULT_SETTINGS, length: findWordsPerRun >= 12 ? LENGTHS.medium : LENGTHS.short, ...stored }
+export function settingsOf({ findWordsPerRun = 0, raceSquares: _, racer, ...stored }: Partial<Settings> & OldSettings = {}): Settings {
+  return {
+    ...DEFAULT_SETTINGS,
+    length: findWordsPerRun >= 12 ? LENGTHS.medium : LENGTHS.short,
+    racers: racer === 'surprise' ? [...WORLD_IDS] : racer ? [racer] : [],
+    ...stored,
+  }
 }
 
 /**
@@ -36,7 +46,7 @@ interface ChildV1 {
   name: string
   createdAt: number
   settings?: Partial<Omit<Settings, 'puzzlePieces'>> &
-    OldLengths & {
+    OldSettings & {
       puzzlePieces?: number | 'auto'
       practiceScope?: { mode: 'auto' } | { mode: 'custom'; setIds: string[] }
     }

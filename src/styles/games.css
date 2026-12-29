@@ -171,6 +171,16 @@
   white-space: nowrap;
 }
 
+.race-side h2:has(.face) {
+  padding-inline-start: 6px;
+}
+
+.race-side h2 .face {
+  width: 1.35em;
+  height: 1.35em;
+  margin-block: 2px;
+}
+
 /* The buttons for pausing and for help are in the middle: at the side they would lie on somebody's cards. */
 .game-race .corner {
   left: 50%;
@@ -298,12 +308,14 @@
   --foot: 22px;
 }
 
-/* These go up nose first. */
+/* These go up nose first: a drawing from above, or the racer itself, turned. */
 .race-middle.moves-fly,
 .race-middle.moves-swim,
 .race-middle.moves-roll {
   --w: min(23vh, 15vw);
   --tall: var(--w);
+}
+.race-middle.turned {
   --lift: calc(var(--w) * 0.19);
 }
 
@@ -316,9 +328,7 @@
   background: linear-gradient(90deg, #fff 0 5px, transparent 5px calc(100% - 5px), #fff 0) 50% 0 / calc(100% - 28px) 100% no-repeat, #69737d;
 }
 
-.moves-fly .racer,
-.moves-swim .racer,
-.moves-roll .racer {
+.turned .racer {
   rotate: 90deg;
 }
 
@@ -383,6 +393,9 @@
 .racer.moving .wheel {
   animation: roll 0.95s ease-in-out;
 }
+.racer.moving .rotor {
+  animation: rotor 0.12s linear 8 alternate;
+}
 
 /* A floor to stand on, or a mark in the sky. It lights up when it is passed. */
 .step {
@@ -397,6 +410,7 @@
 }
 
 .moves-fly .step,
+.moves-hover .step,
 .moves-swim .step,
 .moves-roll .step {
   left: 36%;

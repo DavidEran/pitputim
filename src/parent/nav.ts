@@ -31,6 +31,7 @@ export type Page =
   | { name: 'children' }
   /** Without an id: a new child. */
   | { name: 'child'; id?: string }
+  | { name: 'avatar'; id: string }
   | { name: 'settings' }
   | { name: 'backup' }
 

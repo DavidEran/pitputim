@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { Avatar } from '../theme/Avatar'
 import { Sticker } from '../theme/Sticker'
-import { WORLDS, WorldRacer } from '../theme/worlds'
+import { drawingOf } from '../theme/stickers'
+import { RacerArt, RACERS, WORLDS } from '../theme/worlds'
 import { CheckIcon, CrossIcon, HomeIcon, RotateIcon } from '../ui/icons'
 import { ParentSticker } from '../ui/ParentSticker'
 import { Picture } from '../ui/Picture'
@@ -32,7 +34,8 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
     return () => clearTimeout(timer)
   }, [])
   if (!ended) return null
-  const { world } = run.deps
+  const { racer } = run.deps
+  const { world, moves } = RACERS[racer]
   const { results, stickers, completed, winner } = ended
   const judged = results.filter((r) => r.right !== undefined)
   const right = judged.filter((r) => r.right).length
@@ -40,16 +43,21 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
     <main className={`end-screen world-${world} ${completed ? 'party' : ''}`}>
       {completed && <div className="end-rays" aria-hidden="true" />}
       {completed && (
-        <div className={`end-racer moves-${WORLDS[world].moves}`} aria-hidden="true">
-          <WorldRacer world={world} paint={winner === 'parent' ? paints.parent : paints.child} />
+        <div className={`end-racer moves-${moves}`} aria-hidden="true">
+          <RacerArt racer={racer} {...(winner === 'parent' ? { paint: paints.parent } : { paint: paints.child, driver: run.child.avatar })} />
         </div>
       )}
       <div className="end-top">
+        {completed && run.child.avatar && (
+          <span className="end-avatar">
+            <Avatar look={run.child.avatar} happy={winner !== 'parent'} />
+          </span>
+        )}
         {stickers.map((s, i) => (
           <div key={i} className={`end-sticker ${s.reason === 'parent' ? 'given' : ''}`} style={{ '--i': i } as CSSProperties}>
-            <Sticker sticker={s.sticker} gold={s.reason === 'set'} />
+            <Sticker sticker={s.sticker} gold={s.reason === 'set'} play />
             <p>
-              <b>מדבקה חדשה!</b> {why(s)}
+              <b>{drawingOf(s.sticker)?.level ? 'מדבקה מיוחדת!' : 'מדבקה חדשה!'}</b> {why(s)}
             </p>
           </div>
         ))}

@@ -24,10 +24,28 @@ export type PlayedGame = GameId | 'reveal'
 export type VerbForm = 'm' | 'f'
 
 /** What a child is into: stickers, racers and celebrations come from here (src/theme/worlds.tsx). */
-export type WorldId = 'vehicles' | 'space' | 'heroes' | 'animals' | 'dinosaurs' | 'fairy' | 'sea' | 'sport'
+export const WORLD_IDS = ['vehicles', 'space', 'heroes', 'animals', 'dinosaurs', 'fairy', 'sea', 'sport'] as const
+export type WorldId = (typeof WORLD_IDS)[number]
+
+/** Who moves along with the child (src/theme/worlds.tsx). The first racer of a world has the name of the world. */
+export type RacerId = WorldId | 'helicopter' | 'plane' | 'fire' | 'tractor'
 
 /** The colors of the racers (src/theme/paint.ts). */
-export type Paint = 'green' | 'orange' | 'blue' | 'pink' | 'purple'
+export type Paint = 'green' | 'orange' | 'blue' | 'pink' | 'purple' | 'red'
+
+/** The figure of the child (src/theme/Avatar.tsx). The colors stay when a hat or glasses are taken off. */
+export interface AvatarLook {
+  skin: 'light' | 'tan' | 'brown' | 'dark'
+  hair: 'short' | 'spiky' | 'curls' | 'long' | 'pony' | 'buns'
+  hairColor: 'black' | 'brown' | 'blond' | 'red'
+  glasses: 'none' | 'round' | 'square' | 'sun'
+  glassesColor: Cloth
+  hat: 'none' | 'cap' | 'beanie' | 'helmet' | 'crown' | 'bow'
+  hatColor: Cloth
+  shirt: 'plain' | 'stripes' | 'star'
+  shirtColor: Cloth
+}
+export type Cloth = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink'
 
 export interface Settings {
   verbForms: VerbForm | 'both'
@@ -36,8 +54,8 @@ export interface Settings {
   /** How many questions a quick game has. The other games follow it: see src/engine/length.ts. */
   length: number
   findOptions: 2 | 3 | 4
-  /** The child's own racer, the one of this world, or another one in every game. Without a choice: of the first world. */
-  racer?: WorldId | 'surprise'
+  /** The child's own racers. With more than one it is another one in every game, and without a choice the first of the first world. */
+  racers: RacerId[]
   /** The colors of the child and of the parent. The first race asks for them. */
   paint?: Paint
   rivalPaint?: Paint
@@ -62,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   puzzleGhost: true,
   memoryPairs: 3,
   playAnyway: [],
+  racers: [],
 }
 
 /** A child who plays. The cards are shared, and everything else belongs to one child. */
@@ -73,6 +92,8 @@ export interface Child {
   setsOff: string[]
   createdAt: number
   settings: Settings
+  /** Until there is one, the racer stands for the child. */
+  avatar?: AvatarLook
 }
 
 export interface CardSet {

@@ -6,7 +6,8 @@ import { playerNames, seats } from '../game/players'
 import type { Player, Run } from '../game/run'
 import { SizeChoice, type Size } from '../game/SizeChoice'
 import { useStore } from '../game/store'
-import { WorldRacer } from '../theme/worlds'
+import { RacerArt } from '../theme/worlds'
+import { Face } from '../ui/Face'
 import { createMemory, pairsOf, type Pairs } from './memoryScript'
 
 /** Cards in a row. */
@@ -14,7 +15,7 @@ const columnsFor = (pairs: number) => (pairs > 3 ? 4 : pairs)
 
 export function memoryGame(run: Run): Game {
   const { view, chosen, taps, play } = createMemory(run)
-  const { world } = run.deps
+  const { racer } = run.deps
   const names = playerNames(run)
   const words = apart(run.snapshot.inPlay).length
   const pairs: Pairs[] = words < 3 ? [2, 3, 6] : [3, 6, 8]
@@ -42,8 +43,11 @@ export function memoryGame(run: Run): Game {
         const pairs = pairsOf(state, who)
         return (
           <section key={who} className={`memory-side side-${who} ${turn === who ? 'turn' : ''}`}>
-            <WorldRacer world={world} paint={paints[who]} />
-            <h2>{names[who]}</h2>
+            <RacerArt racer={racer} paint={paints[who]} driver={who === 'child' ? run.child.avatar : undefined} />
+            <h2>
+              {who === 'child' && <Face look={run.child.avatar} />}
+              {names[who]}
+            </h2>
             <p className="memory-turn">{turn === who ? 'עכשיו התור!' : ''}</p>
             <div className="memory-pairs">
               {pairs.map((card) => (
@@ -76,7 +80,7 @@ export function memoryGame(run: Run): Game {
                 >
                   <span className="memory-inner">
                     <span className="memory-back">
-                      <WorldRacer world={world} paint="purple" />
+                      <RacerArt racer={racer} paint="purple" />
                     </span>
                     <span className="memory-front">
                       <CardImage run={run} card={card} />

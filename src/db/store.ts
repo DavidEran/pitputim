@@ -56,7 +56,7 @@ export async function createChild(about: { name: string; worlds: WorldId[] }): P
   return child
 }
 
-export async function updateChild(id: string, change: Partial<Pick<Child, 'name' | 'worlds'>>): Promise<void> {
+export async function updateChild(id: string, change: Partial<Pick<Child, 'name' | 'worlds' | 'avatar'>>): Promise<void> {
   await db.children.update(id, change)
 }
 

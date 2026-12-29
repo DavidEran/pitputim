@@ -3,7 +3,7 @@ import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
 import { ExistingPage, KnownPage, LibraryPage, NewSetPage, ReadyPage } from './AddPages'
 import { BackupPage } from './BackupPage'
-import { ChildPage, ChildrenPage } from './ChildrenPages'
+import { AvatarPage, ChildPage, ChildrenPage } from './ChildrenPages'
 import { useParentData } from './data'
 import { MenuPage } from './MenuPage'
 import type { Nav, Page } from './nav'
@@ -114,6 +114,8 @@ export function ParentArea({
         return <ChildrenPage {...props} />
       case 'child':
         return <ChildPage {...props} key={page.id} id={page.id} />
+      case 'avatar':
+        return <AvatarPage {...props} id={page.id} />
       case 'settings':
         return <SettingsPage {...props} />
       case 'backup':

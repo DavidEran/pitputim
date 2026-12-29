@@ -147,6 +147,35 @@
   width: 46px;
 }
 
+.child-button .icon {
+  width: 22px;
+  color: var(--muted);
+}
+
+/* The child's figure, next to the name. */
+.face {
+  flex: none;
+  display: inline-block;
+  width: 1.7em;
+  height: 1.7em;
+  margin-inline-end: 0.25em;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #dcebf9;
+  vertical-align: middle;
+}
+
+.avatar {
+  display: block;
+  width: 100%;
+}
+
+.child-button .face {
+  width: 44px;
+  height: 44px;
+  margin: -4px 0;
+}
+
 .pulse {
   animation: pulse 2.4s ease-in-out infinite;
 }
@@ -441,6 +470,12 @@
 
 .child-choice .racer-art {
   width: 86px;
+}
+
+.child-choice .face {
+  width: 72px;
+  height: 72px;
+  margin: 0;
 }
 
 .child-choice.on {
@@ -980,16 +1015,27 @@
 }
 
 /* ---------- Racers: how each world moves ---------- */
-.wheel {
+.wheel,
+.rotor {
   transform-box: fill-box;
   transform-origin: center;
+}
+
+@keyframes rotor {
+  to {
+    transform: scaleX(0.35);
+  }
 }
 
 .moves-drive .racer-art {
   animation: rattle 0.5s ease-in-out infinite;
 }
-.moves-fly .racer-art {
+.moves-fly .racer-art,
+.moves-hover .racer-art {
   animation: float 2.2s ease-in-out infinite;
+}
+.moves-hover .rotor {
+  animation: rotor 0.14s linear infinite alternate;
 }
 .moves-hop .racer-art {
   animation: hop 1.3s ease-in-out infinite;
@@ -1107,6 +1153,11 @@
   width: 1.45em;
 }
 
+.sticker .special-art {
+  display: block;
+  width: 1.75em;
+}
+
 .sticker.gold {
   filter: drop-shadow(4px 0 0 #ffc53d) drop-shadow(-4px 0 0 #ffc53d) drop-shadow(0 4px 0 #ffc53d) drop-shadow(0 -4px 0 #ffc53d)
     drop-shadow(0 0 16px rgb(255 197 61 / 0.9));
@@ -1190,7 +1241,8 @@
   }
 }
 
-.end-racer.moves-fly {
+.end-racer.moves-fly,
+.end-racer.moves-hover {
   animation-name: take-off;
 }
 
@@ -1212,6 +1264,7 @@
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 4vw;
 }
@@ -1229,9 +1282,28 @@
   animation: pop-in 0.7s calc(0.9s + var(--i) * 0.5s) cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
 }
 
+/* A special one shows what it can do after it has landed. */
+.end-sticker .special-art {
+  --wait: calc(1.6s + var(--i) * 0.5s);
+}
+
 /* A sticker from the parent comes the moment it is given. */
 .end-sticker.given {
   animation-delay: 0.05s;
+}
+.end-sticker.given .special-art {
+  --wait: 0.7s;
+}
+
+.end-avatar {
+  align-self: center;
+  width: 25vh;
+  height: 25vh;
+  overflow: hidden;
+  border: 7px solid #fff;
+  border-radius: 50%;
+  background: #bfe0f5;
+  animation: pop-in 0.6s 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
 }
 
 .end-sticker .sticker {
@@ -1379,6 +1451,150 @@
   pointer-events: none;
 }
 
+/* ---------- The child's own figure ---------- */
+.avatar-screen {
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px 28px;
+  background: radial-gradient(circle at 50% 38%, #fffdf8, #dcebf9);
+}
+
+.avatar-picker {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-areas: 'figure parts' 'figure options';
+  gap: 16px 32px;
+  width: min(1200px, 100%);
+  height: 100%;
+}
+
+.avatar-figure {
+  grid-area: figure;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 66vh);
+  overflow: hidden;
+  border: 10px solid #fff;
+  border-radius: 50%;
+  background: #bfe0f5;
+  box-shadow: var(--shadow);
+}
+
+.avatar-figure .avatar {
+  animation: dressed 0.35s ease-out;
+}
+
+@keyframes dressed {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+.avatar-parts {
+  grid-area: parts;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.avatar-parts button {
+  display: grid;
+  grid-template-rows: 52px auto;
+  place-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  border: 4px solid transparent;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.75);
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.avatar-parts button.on {
+  border-color: var(--green);
+  background: #fff;
+  color: var(--ink);
+}
+
+.avatar-part {
+  max-width: 74px;
+  height: 100%;
+}
+
+.avatar-skin {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+
+.avatar-options {
+  grid-area: options;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.avatar-picker h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+
+.avatar-picker .avatar-kinds + h2 {
+  margin-top: 12px;
+}
+
+.avatar-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.avatar-kinds button {
+  display: grid;
+  justify-items: center;
+  padding: 4px 4px 6px;
+  border: 4px solid transparent;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(40 50 70 / 0.1);
+}
+
+.avatar-kinds button.on {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.avatar-kinds .avatar {
+  width: min(100%, 15vh);
+}
+
+.avatar-kinds small {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.avatar-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.avatar-colors button {
+  width: 56px;
+  height: 56px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 0 2px rgb(40 50 70 / 0.14);
+}
+
+.avatar-colors button.on {
+  box-shadow: 0 0 0 5px var(--green);
+}
+
 /* ---------- Sticker album ---------- */
 .album-screen {
   --ground: #ffd9e6;
@@ -1403,6 +1619,254 @@
   margin: 0 auto 24px;
   font-size: 21px;
   text-align: center;
+}
+
+/* The special stickers, and the next one in the shade. */
+.album-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  max-width: 1100px;
+  margin: 0 auto 26px;
+  padding: 16px 20px;
+  border-radius: 32px;
+  background: rgb(255 255 255 / 0.6);
+}
+
+.album-next {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-inline-end: 6px;
+}
+
+.album-next .special-art {
+  width: 150px;
+}
+
+.album-next p {
+  margin: 0 0 12px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.album-steps {
+  display: flex;
+  gap: 8px;
+}
+
+.album-steps span {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.album-steps > span {
+  border: 3px dashed rgb(229 104 154 / 0.5);
+}
+
+.album-steps > .have {
+  border: 0;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.album-steps .sticker {
+  font-size: 24px;
+  filter: none;
+}
+
+.album-steps > .star {
+  border-color: #f0b429;
+  color: #f0b429;
+}
+
+.album-special {
+  position: relative;
+  width: 150px;
+  padding: 0 0 22px;
+  border: 0;
+  background: none;
+}
+
+.album-special .special-art {
+  display: block;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
+}
+
+.album-special.given {
+  animation: pop-in 0.7s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+}
+
+.album-special small {
+  position: absolute;
+  inset: auto 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A special sticker, large. A tap on it plays again, and a tap next to it closes it. */
+.special-show {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgb(30 20 50 / 0.72);
+  animation: fade-in 0.2s;
+}
+
+.special-show button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.special-show .special-art {
+  width: 72vh;
+}
+
+/* What each version can do. */
+.special-art {
+  --wait: 0s;
+}
+
+.special-rays {
+  transform-origin: 150px 140px;
+}
+
+.special-fire,
+.special-arc,
+.special-sparks > *,
+.special-crown {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.special-fire {
+  transform-origin: 50% 100%;
+}
+
+.play.level-silver .special-shine,
+.play.level-royal .special-shine {
+  animation: special-shine 0.9s var(--wait) ease-in-out 2;
+}
+
+.play .special-rays {
+  animation: special-rays 2.4s var(--wait) ease-in-out;
+}
+
+.play.level-silver .special-racer,
+.play.level-royal .special-racer {
+  animation: special-hop 0.6s calc(var(--wait) + 0.2s) ease-in-out 2;
+}
+
+.play.level-flames .special-racer {
+  animation: special-through 1.3s var(--wait) ease-in-out;
+}
+
+.play .special-fire {
+  animation: special-burn 0.26s var(--wait) ease-in-out 8 alternate;
+}
+.play .special-fire:nth-of-type(2) {
+  animation-duration: 0.2s;
+  animation-iteration-count: 10;
+}
+
+.play .special-arc {
+  animation: special-arc 0.5s var(--wait) ease-out backwards;
+}
+.play .special-arc:nth-of-type(2) {
+  animation-delay: calc(var(--wait) + 0.12s);
+}
+.play .special-arc:nth-of-type(3) {
+  animation-delay: calc(var(--wait) + 0.24s);
+}
+.play .special-arc:nth-of-type(4) {
+  animation-delay: calc(var(--wait) + 0.36s);
+}
+.play .special-arc:nth-of-type(5) {
+  animation-delay: calc(var(--wait) + 0.48s);
+}
+.play .special-arc:nth-of-type(6) {
+  animation-delay: calc(var(--wait) + 0.6s);
+}
+.play.level-rainbow .special-racer {
+  animation: special-hop 0.6s calc(var(--wait) + 0.9s) ease-in-out 2;
+}
+
+/* Like a neon sign that goes on. Slow enough not to flicker. */
+.play.level-glow .special-racer {
+  animation: special-neon 1.9s var(--wait) ease-in-out;
+}
+
+.play .special-crown {
+  animation: special-crown 1s var(--wait) ease-in backwards;
+}
+
+@keyframes special-shine {
+  to {
+    transform: translateX(560px);
+  }
+}
+@keyframes special-rays {
+  to {
+    transform: rotate(120deg);
+  }
+}
+@keyframes special-hop {
+  40% {
+    transform: translateY(-20px);
+  }
+}
+@keyframes special-through {
+  45% {
+    transform: translateX(-310px);
+  }
+  45.1% {
+    transform: translateX(310px);
+  }
+}
+@keyframes special-burn {
+  to {
+    transform: scaleY(1.22);
+  }
+}
+@keyframes special-arc {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes special-neon {
+  0%,
+  60% {
+    opacity: 0.12;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes special-crown {
+  0% {
+    transform: translateY(-140px);
+  }
+  55% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(-14px) rotate(8deg);
+  }
+  86% {
+    transform: none;
+  }
 }
 
 .album-page {
@@ -1470,7 +1934,8 @@
   .recommended::after,
   .pulse,
   .end-rays,
-  .racer-art {
+  .racer-art,
+  .special-art * {
     animation: none;
   }
 }

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { PAINT } from '../theme/paint'
-import { WorldRacer } from '../theme/worlds'
+import { RacerArt } from '../theme/worlds'
 import type { Run } from './run'
 import { useStore } from './store'
 
@@ -21,7 +21,7 @@ export function Road({ run }: { run: Run }) {
       ))}
       <span className="way-flag" />
       <span className="way-racer">
-        <WorldRacer world={run.deps.world} paint={paints.child} />
+        <RacerArt racer={run.deps.racer} paint={paints.child} driver={run.child.avatar} />
       </span>
     </div>
   )

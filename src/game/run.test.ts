@@ -55,7 +55,7 @@ function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent
       newId: () => `id${serial++}`,
       rng: seeded(options.seed ?? 5),
       appVersion: 'test',
-      world: 'vehicles',
+      racer: 'vehicles',
       play(clip) {
         cut?.()
         const said = clips.get(clip)

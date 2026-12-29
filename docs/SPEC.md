@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v13, 2026-12-29. Describes version 1.4.0, which answers the notes from a first full session: how long a game is and how much is left, a real puzzle, the child's own racer, photos that are cropped by themselves, and a sticker from the parent (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v14, 2026-12-29. Describes version 1.5.0: more vehicles and a choice of who appears, a figure of the child's own, and special stickers in five levels (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -89,8 +89,8 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 ### 4.3 Art and sound
 
 - **Card library:** 82 original SVG drawings (each of the 20 verbs as a boy and as a girl), listed in `art/cards.json` and drawn by the scripts in `art/`. A picture has to be understood at a glance: one object or one action, natural proportions, a plain background, no cartoon faces. An adjective is drawn as a pair of opposites with the same object in both. The drawings ship inside the app and work offline.
-- Racers and backgrounds are original SVG made for this project, with separately animatable parts (for example the garbage truck's wheels). Motion uses CSS.
-- Stickers are the iPad's built-in emoji, listed per world, and the world's racer in several colors. They are shown large with a white sticker outline and a shadow. No image files are shipped for them.
+- Racers, backgrounds and the child's figure are original SVG made for this project, with separately animatable parts (for example the garbage truck's wheels). Motion uses CSS. A racer is drawn from the side, and one that drives (or has wings) also from above, for the way up in Race.
+- Stickers are the iPad's built-in emoji, listed per world, and the world's racers in six colors and in five special versions (§12). They are shown large with a white sticker outline and a shadow. No image files are shipped for them.
 - Sounds (right, wrong, whoosh, celebration) are synthesized in code. No audio files.
 
 ## 5. App structure
@@ -98,7 +98,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 ### 5.1 Main screen (child)
 
 - Big picture buttons with a name, one per mini-game, plus the sticker album. The child doesn't need to read the names.
-- At the top: the child who plays now, with the child's own racer (tap to switch, §10.4), "איך משחקים יחד?", which opens a bubble with short tips, and the parent area.
+- At the top: the child who plays now, with the child's figure, or the racer until there is a figure (§10.4). With one child a tap opens the figure, and with more of them it asks who plays, with the figure as another choice. Next to it "איך משחקים יחד?", which opens a bubble with short tips, and the parent area.
 - Twelve buttons in three rows, each at least 170 pt high: the eleven mini-games and the album.
 - **Nothing is locked.** The app says what it advises and why, and the parent decides. A game that had better wait has its usual colors and a small light bulb. The first tap opens a bubble with the advice, "לשחק עכשיו", and a button to the page that helps (marking known words, or adding cards). Whoever chooses to play is not asked again: the choice is kept for that child and that game (`playAnyway`). The advice can still be read in the "?" of the game.
 - A game is grey, with a plus, only when there are too few cards for a single question. Tapping it says how many are missing and leads to adding cards.
@@ -181,18 +181,27 @@ type GameId = 'teach' | 'find' | 'race' | 'light' | 'bubbles' | 'truefalse' | 'm
 type PlayedGame = GameId | 'reveal'   // scratch and reveal, until version 1.1
 type WordKind = 'animals' | 'food' | 'dishes' | 'clothes' | 'home' | 'toys' | 'vehicles' | 'nature' | 'body'
 type VerbForm = 'm' | 'f'       // "he does" and "she does"
-type Paint = 'green' | 'orange' | 'blue' | 'pink' | 'purple'
+type Paint = 'green' | 'orange' | 'blue' | 'pink' | 'purple' | 'red'
 type WorldId = 'vehicles' | 'space' | 'heroes' | 'animals' | 'dinosaurs' | 'fairy' | 'sea' | 'sport'
+type RacerId = WorldId | 'fire' | 'helicopter' | 'plane' | 'tractor'   // the first racer of a world has its name
+type Cloth = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink'
 
-Child { id, name, worlds: WorldId[], setsOff: string[], createdAt, settings: Settings }
+Child { id, name, worlds: WorldId[], setsOff: string[], createdAt, settings: Settings, avatar?: AvatarLook }
                                 // setsOff: sets that are out of play; a new set is in play
+AvatarLook {                    // the child's figure (§12)
+  skin: 'light' | 'tan' | 'brown' | 'dark',
+  hair: 'short' | 'spiky' | 'curls' | 'long' | 'pony' | 'buns', hairColor: 'black' | 'brown' | 'blond' | 'red',
+  glasses: 'none' | 'round' | 'square' | 'sun', glassesColor: Cloth,
+  hat: 'none' | 'cap' | 'beanie' | 'helmet' | 'crown' | 'bow', hatColor: Cloth,
+  shirt: 'plain' | 'stripes' | 'star', shirtColor: Cloth
+}
 Settings {
   verbForms: VerbForm | 'both', // default 'm'
   teachSays: 'tap' | 'auto',    // default 'tap': when Teach says a word that was met before (§9, G0)
   length: number,               // default 8: questions in a quick game, 4 to 20 (§5.2)
   findOptions: 2 | 3 | 4,       // default 3: cards a Find run starts with (§8.4)
   raceSide: 'right' | 'left',   // the child's side of the screen, default 'right'
-  racer?: WorldId | 'surprise', // the child's own racer; without it, the one of the first world
+  racers: RacerId[],            // the child's own; more than one: another one in every game; none: the first of the first world
   paint?: Paint, rivalPaint?: Paint,  // the child's color and the parent's; the first race asks for them
   puzzlePieces: 4 | 9 | 16,     // the last choice, default 4; a wide or a tall picture gets 6, 12 or 20
   puzzleGhost: boolean,         // default true
@@ -260,7 +269,7 @@ Trial {                         // child actions only; the parent's taps in Race
 Said { id, childId, wordId, dayKey, ts, sessionId?, outside?: boolean, note?,     // optional, §10.3; sessionId until 1.3
        how?: 'alone' | 'hint' | 'repeat' }             // missing in marks from before 1.3
 StickerAward { id, childId, sessionId, sticker, reason: 'perfect' | 'race' | 'set' | 'gift' | 'parent', setId?, ts }
-                                // sticker: an emoji, or 'art:space-blue' for a drawn racer
+                                // sticker: an emoji, 'art:space-blue' for a drawn racer, 'art:space-silver' for a special one
                                 // 'parent': given by a parent (§12); 'gift' is from before stickers had to be earned
 
 Meta { key: 'lastBackupAt' | 'activeChild' | 'parentLock', value }
@@ -367,8 +376,8 @@ Common to all: the length of §5.2, the pause button, RTL, at most 4 cards to ch
 
 ### G3: מירוץ (Race): the child against the parent
 
-- Both play at the same time. Each has one side of the screen, with the same word and the same 3 cards in a different order, so nobody finds the card by looking at the other side. Two tall lanes stand between them, each next to its player. The racers from the child's world climb from the bottom to the finish line at the top, 5 steps by default (§5.2). Every step is marked, and lights up when it is passed. Racers head where they are going: the truck is seen from above on a road, whatever flies, swims or rolls goes up nose first, and animals hop from floor to floor. The button on the main screen shows the same lanes.
-- **Names and colors:** each side has its player's name in big letters. Before the first race both players choose a color, never the same one, and a button next to the one that swaps the sides changes them later. It matters who sits where: only the child's side is logged as the child.
+- Both play at the same time. Each has one side of the screen, with the same word and the same 3 cards in a different order, so nobody finds the card by looking at the other side. Two tall lanes stand between them, each next to its player. The racers from the child's world climb from the bottom to the finish line at the top, 5 steps by default (§5.2). Every step is marked, and lights up when it is passed. Racers head where they are going: vehicles on a road and the plane are seen from above, whatever else flies, swims or rolls goes up nose first, the helicopter rises as it is, and animals hop from floor to floor. The button on the main screen shows the same lanes.
+- **Names and colors:** each side has its player's name in big letters, and the child's figure next to the child's name. Before the first race both players choose a color, never the same one, and a button next to the one that swaps the sides changes them later. It matters who sits where: only the child's side is logged as the child.
 - The first to tap the right card climbs a step, and the next word comes. A wrong tap gets the X and locks that side for 2 seconds.
 - The first to reach the finish wins, and the parent can win too. A small button swaps the sides, and the choice is kept.
 - Only the child's taps are logged. When the parent was faster, the round is logged as an activity, since the child gave no answer.
@@ -435,7 +444,7 @@ Common to all: the length of §5.2, the pause button, RTL, at most 4 cards to ch
 
 - Before every game someone picks 3, 6 or 8 pairs (or 2, with only two words). The last choice is marked, and a size that needs more words says so.
 - Every card that is turned over says its word. Two of the same stay with whoever found them, who then goes on. Two different ones turn back, and it's the other player's turn. The child starts.
-- Each player has a side of the screen, the same as in Race, with a racer, a name and the pairs that were collected. Whoever has more pairs wins, and it can be a tie. The winner gets no sticker, since luck decides a part of it.
+- Each player has a side of the screen, the same as in Race, with a racer, a name (the child's with the figure) and the pairs that were collected. Whoever has more pairs wins, and it can be a tie. The winner gets no sticker, since luck decides a part of it.
 - Every pair is logged as an activity with the player who found it.
 
 ### Retired: גרד וגלה (Scratch-reveal), G5
@@ -487,7 +496,7 @@ How it was said: **לבד** (nobody said the word first), **אחרי רמז** (f
 
 ### 10.4 Children
 
-Several children can share an iPad. The cards and the recordings are shared. Progress, journal, stickers, settings, worlds, the sets in play and hidden cards belong to one child. The picture at the top of the main screen switches between them. A profile has a name, worlds, and the child's own racer and color: one of the chosen worlds, always the same, or a surprise in every game. The racer is on the road at the top of every game, in Race, in Memory and in the celebration at the end, and never on the cards or in the middle of a question, where the eyes belong on the word. A profile can be deleted with everything that belongs to it, as long as another one stays.
+Several children can share an iPad. The cards and the recordings are shared. Progress, journal, stickers, settings, worlds, the sets in play and hidden cards belong to one child. The picture at the top of the main screen switches between them. A profile has a name, worlds, a figure (§12), and the child's own racers and color. A parent ticks which racers of the chosen worlds appear: with one it is always the same, and with more it is another one in every game. The racer is on the road at the top of every game, in Race, in Memory and in the celebration at the end, and never on the cards or in the middle of a question, where the eyes belong on the word. A profile can be deleted with everything that belongs to it, as long as another one stays.
 
 ### 10.5 Tips ("איך משחקים יחד?", a bubble on the main screen)
 
@@ -527,14 +536,17 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 
 ## 12. Worlds and rewards
 
-- **Worlds:** a parent picks one or more for each child: כלי רכב · חלל ורקטות · גיבורי על · חיות · דינוזאורים · נסיכות ופיות · ים · ספורט ומוזיקה. Each has its own racer (`src/theme/Racers.tsx`), at least 12 stickers and its own celebration (`src/theme/worlds.tsx`). The racer is the child's own (§10.4). Original art only, no licensed characters.
+- **Worlds:** a parent picks one or more for each child: כלי רכב · חלל ורקטות · גיבורי על · חיות · דינוזאורים · נסיכות ופיות · ים · ספורט ומוזיקה. Each has at least one racer, at least 12 stickers and its own celebration (`src/theme/worlds.tsx`). Vehicles have five racers: a garbage truck, a fire engine, a helicopter, a plane and a tractor. Which ones appear is the parent's choice (§10.4). Original art only, no licensed characters.
+- **The child's figure** ("האווטאר", `src/theme/Avatar.tsx`): skin, hair, glasses, a hat and a shirt, with their colors. The choices are big pictures of the child's own figure, which changes at once. There is no right or wrong, the child leads, and each choice has a question a parent can ask aloud ("איזה כובע?", "איזה צבע שיער?"). Everything is open from the start: no clothes are locked behind achievements. The figure stands next to the name, sits in the window of the vehicles and of the rocket, and celebrates at the end of a game.
 - **Stickers are earned,** and the end screen says for what:
   - a game without mistakes: Find, Flashlight, Bubbles, True/False, What's missing or What belongs where, played to its end with at least 5 answers (4, when that is the length the parent chose);
   - winning the race;
   - a completed set, with a big golden sticker: every word of the set that is in play became known, at least 3 of them, and the last one in a game rather than by a parent's mark. Once per set.
 - The other games end with a celebration and no sticker.
 - **"מדבקה מההורה":** a parent can give a sticker at the end of any game, once, and in the album at any time. The button has to be held for a second, so that a child doesn't take one. It asks nothing: the parent says aloud what the sticker is for. Rewards that are promised in advance can lower a child's own interest, and surprising ones don't seem to, so the tips advise against promising.
-- A sticker is drawn from the child's worlds, preferring ones not collected yet. The album on the main screen shows them all with their reasons.
+- An ordinary sticker is drawn from the child's worlds, preferring ones not collected yet. The album on the main screen shows them all with their reasons.
+- **Every fifth sticker is a special one:** the child's racer in five versions, each cooler than the one before: silver, flames, rainbow, glowing in the dark, royal. A frame with one to five stars shows the level, and each version has an effect of its own when it is earned and when it is tapped in the album. After the fifth comes the next racer: first the ones that are ticked, and then the others of the child's worlds. The album shows the next one as a silhouette and how many stickers are missing.
+- **No luck in what is rare.** What comes and when is known in advance and depends only on going on. Surprise boxes work by chance, and for a young child that means disappointment and asking for more.
 - **Right tap:** a sound and a small dance (§8.4). The celebration at the end of a run is the biggest one, and the confetti ends by itself after a few seconds.
 
 ## 13. Backup and restore (MVP)
@@ -595,7 +607,9 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 
 **Version 1.4: what a first full session with a child showed** (§18, v13).
 
-**Next, agreed:** more racers for the vehicles, a figure of the child's own (an avatar), stickers with levels (1.5), and one simple page that sums up the progress (1.6).
+**Version 1.5: whom the child loves, and who the child is** (§18, v14).
+
+**Next, agreed:** one simple page that sums up the progress, and removing a game from the journal (1.6). One more racer for each of the other worlds, once its drawing is approved.
 
 **Phase 2: full insight.** The full analytics (§11.2), the SLP report (§11.3), and probe images with the extra-photo UI.
 
@@ -724,3 +738,12 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Fixed: whoever sat on the green side of the race was logged as the child. The names are now big, and the players choose their colors, so it is clear who sits where.
 - Calls made while building (review these): the time cap stays only in Race and Memory; a mistake in the middle of the word doesn't cut the word off; a photo is cropped only when all four sides of the card are clear; the whole photo is kept, which makes backups of photographed cards larger; the first race asks for the colors, and the color screen has a way back to the main screen.
 - Ideas only, neither agreed nor designed: a moment to say the word before or after tapping in Find, and another layout and new pictures for the main screen.
+
+**Changed in v14 (2026-12-29), version 1.5:**
+
+- Asked by the family:
+  - More to love than one truck: a fire engine, a helicopter, a plane and a tractor. The parent ticks which racers appear, instead of choosing one or "a surprise in every game".
+  - A figure of the child's own, which also gives something to talk about: clothes, hair, colors (§12).
+  - Stickers that get cooler: every fifth one is special, in five levels.
+- Calls made while building (review these): a sixth color, red, since a fire engine is red; a child who collected at least four stickers before this version gets a special one next; the figure appears next to the name once someone opened its screen, and until then the racer stands there.
+- New worlds wait: it is better to deepen what a child already likes.

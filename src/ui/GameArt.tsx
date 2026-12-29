@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import type { GameId, PlayedGame, WorldId } from '../db/types'
+import type { GameId, PlayedGame, RacerId, WorldId } from '../db/types'
 import { libraryUrl } from '../library/library'
-import { WORLDS } from '../theme/worlds'
+import { RACERS, turned } from '../theme/worlds'
 
 /** The names, for the parents. */
 export const GAME_NAMES: Record<PlayedGame, string> = {
@@ -65,23 +65,24 @@ const PIECE = 'M4 14Q4 8 10 8H24Q29 8 28 3A9 9 0 1 1 44 3Q43 8 48 8H62Q68 8 68 1
 
 const LANE = { width: 50, height: 106 }
 const SIDE = { green: '#4fa351', orange: '#f29a2e' }
+const ROAD = ['#69737d', '#69737d']
 /** The same skies as in the game (src/styles/games.css). */
 const SKY: Partial<Record<WorldId, [string, string]>> = {
-  vehicles: ['#69737d', '#69737d'],
   space: ['#262a63', '#6a68b4'],
   heroes: ['#262a63', '#6a68b4'],
   sea: ['#8fd6f5', '#2f86cc'],
 }
 
 /** A lane of the race: a way up to the finish. The racer is `up` from the bottom, and what it passed is in its color. */
-function RaceLane({ x, world, paint, up }: { x: number; world: WorldId; paint: 'green' | 'orange'; up: number }) {
+function RaceLane({ x, racer, paint, up }: { x: number; racer: RacerId; paint: 'green' | 'orange'; up: number }) {
   const { width, height } = LANE
-  const [top, bottom] = SKY[world] ?? ['#93cdf2', '#def1fc']
-  const { Racer, Climber, moves } = WORLDS[world]
+  const character = RACERS[racer]
+  const { Racer, Climber, moves, world } = character
+  const [top, bottom] = moves === 'drive' ? ROAD : (SKY[world] ?? ['#93cdf2', '#def1fc'])
   const floor = height - 6 - up
   const middle = width / 2
   // Whoever hops stands on floors. The others follow marks in the middle, nose up.
-  const mark = Climber ? `M${middle} -4V-11` : moves === 'hop' ? `M7 0H${width - 7}` : `M${middle - 6} 0H${middle + 6}`
+  const mark = moves === 'drive' ? `M${middle} -4V-11` : moves === 'hop' ? `M7 0H${width - 7}` : `M${middle - 6} 0H${middle + 6}`
   return (
     <g transform={`translate(${x} 2)`}>
       <linearGradient id="race-way" x2="0" y2="1">
@@ -102,8 +103,12 @@ function RaceLane({ x, world, paint, up }: { x: number; world: WorldId; paint: '
       ))}
       <rect width={width} height={height} rx="9" fill="none" stroke={SIDE[paint]} strokeWidth="3" />
       {Climber ? (
-        <Climber paint={paint} x={middle - 16} y={floor - 51} width={32} height={51} />
-      ) : moves === 'hop' ? (
+        moves === 'drive' ? (
+          <Climber paint={paint} x={middle - 16} y={floor - 51} width={32} height={51} />
+        ) : (
+          <Climber paint={paint} x={middle - 23} y={floor - 46} width={46} height={46} />
+        )
+      ) : !turned(character) ? (
         <Racer paint={paint} x={middle - 21} y={floor - 28} width={42} height={26} />
       ) : (
         <g transform={`rotate(90 ${middle} ${floor - 24})`}>
@@ -115,7 +120,7 @@ function RaceLane({ x, world, paint, up }: { x: number; world: WorldId; paint: '
 }
 
 /** What each game's button shows. The child knows the games by these pictures. */
-export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
+export function GameArt({ game, racer }: { game: GameId; racer: RacerId }) {
   switch (game) {
     case 'teach':
       return (
@@ -141,8 +146,8 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
     case 'race':
       return (
         <Svg>
-          <RaceLane x={24} world={world} paint="orange" up={0} />
-          <RaceLane x={86} world={world} paint="green" up={36} />
+          <RaceLane x={24} racer={racer} paint="orange" up={0} />
+          <RaceLane x={86} racer={racer} paint="green" up={36} />
         </Svg>
       )
     case 'puzzle':

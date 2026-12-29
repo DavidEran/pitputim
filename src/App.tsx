@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { chooseChild, closeAbandonedRuns } from './db/store'
-import type { GameId } from './db/types'
+import { chooseChild, closeAbandonedRuns, updateChild } from './db/store'
+import type { AvatarLook, Child, GameId } from './db/types'
 import { shortageOf } from './engine/menu'
 import { startScript, GameScreen, type Game } from './game/GameScreen'
 import { loadKit, playAnyway, startRun, type Kit } from './game/kit'
@@ -9,6 +9,7 @@ import { CONTINUE_KEY, readDevice, shouldShowInstallGuide } from './platform/dev
 import { describeError, recordError } from './platform/errors'
 import { browserStore } from './platform/kv'
 import { AlbumScreen } from './screens/AlbumScreen'
+import { AvatarScreen } from './screens/AvatarScreen'
 import { InstallGuide } from './screens/InstallGuide'
 import { MainScreen } from './screens/MainScreen'
 import { PortraitOverlay } from './screens/PortraitOverlay'
@@ -21,6 +22,7 @@ type Screen =
   | { name: 'main'; kit: Kit }
   | { name: 'game'; game: Game }
   | { name: 'album'; kit: Kit }
+  | { name: 'avatar'; child: Child }
   | { name: 'parent'; start?: ParentStart }
   | { name: 'setup' }
 
@@ -92,6 +94,12 @@ export default function App() {
         )
       case 'album':
         return <AlbumScreen kit={screen.kit} onBack={home} />
+      case 'avatar': {
+        const save = (avatar: AvatarLook) => updateChild(screen.child.id, { avatar })
+        return (
+          <AvatarScreen child={screen.child} onSave={(look) => save(look).catch(setFailure)} onDone={(look) => save(look).then(home, setFailure)} />
+        )
+      }
       case 'parent':
         return <ParentArea start={screen.start} onExit={home} needRefresh={needRefresh} update={update} />
       case 'main':
@@ -104,6 +112,7 @@ export default function App() {
               setScreen(play(screen.kit, game))
             }}
             onAlbum={() => setScreen({ name: 'album', kit: screen.kit })}
+            onAvatar={() => setScreen({ name: 'avatar', child: screen.kit.child })}
             onOpenParent={(start) => setScreen({ name: 'parent', start })}
             onChild={(id) => chooseChild(id).then(home, setFailure)}
           />

@@ -482,6 +482,13 @@
   width: 90px;
 }
 
+.child-picture .face {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+}
+
 .set-row > .badge {
   margin-inline-start: auto;
 }
@@ -1171,9 +1178,13 @@
   gap: 12px;
 }
 
-/* The five colors, in one row. */
-.world-picker.paints {
+.world-picker.racers {
   grid-template-columns: repeat(5, 1fr);
+}
+
+/* The colors, in one row. */
+.world-picker.paints {
+  grid-template-columns: repeat(6, 1fr);
 }
 
 .world-choice {
@@ -1193,17 +1204,37 @@
   width: min(118px, 80%);
 }
 
-/* Another racer in every game. */
-.surprise {
-  width: 62px;
-  height: 62px;
-  display: grid;
-  place-items: center;
+/* The child's figure on the page of the child. */
+.avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.avatar-row .avatar {
+  flex: none;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffc53d, #ec6a9c 55%, #9363cf);
-  color: #fff;
-  font-size: 34px;
-  font-weight: 700;
+  background: #dcebf9;
+}
+
+.avatar-row .note {
+  flex: 1;
+  margin: 0;
+}
+
+.avatar-row .button {
+  flex: none;
+}
+
+.page .avatar-picker {
+  height: auto;
+}
+
+.page .avatar-figure {
+  width: min(100%, 48vh);
+  align-self: start;
 }
 
 .world-choice.on {

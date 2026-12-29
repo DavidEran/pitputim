@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { chooseChild, createChild, deleteChild, updateChild, updateSettings } from '../db/store'
-import type { Child, Settings, WorldId } from '../db/types'
-import { paintsOf, racerOf } from '../game/players'
+import type { Child, RacerId, Settings, WorldId } from '../db/types'
+import { paintsOf, racersOf } from '../game/players'
+import { Avatar, FIRST_AVATAR } from '../theme/Avatar'
 import { PAINT, PAINTS } from '../theme/paint'
-import { WORLDS, WorldRacer } from '../theme/worlds'
-import { ChildRacer } from '../ui/ChildRacer'
-import { CheckIcon, PlusIcon, TrashIcon } from '../ui/icons'
+import { RacerArt, RACERS, racersIn, WORLDS } from '../theme/worlds'
+import { AvatarPicker } from '../ui/AvatarPicker'
+import { ChildPicture } from '../ui/ChildRacer'
+import { CheckIcon, PaintIcon, PlusIcon, TrashIcon } from '../ui/icons'
 import { WorldPicker } from '../ui/WorldPicker'
 import { useWork, type PageProps } from './nav'
 import { ConfirmButton, PageFrame, TextField } from './parts'
@@ -30,7 +32,7 @@ export function ChildrenPage({ data: { child, children }, nav }: PageProps) {
           <li key={c.id}>
             <button type="button" className="set-row" onClick={() => nav.open({ name: 'child', id: c.id })}>
               <span className="child-picture">
-                <ChildRacer child={c} />
+                <ChildPicture child={c} />
               </span>
               <span className="set-text">
                 <b>{nameOf(c.name)}</b>
@@ -78,6 +80,19 @@ export function ChildPage({ data, nav, id }: PageProps & { id?: string }) {
           onChange={(worlds) => worlds.length > 0 && nav.attempt(() => updateChild(child.id, { worlds }))}
         />
       </section>
+      <section className="panel">
+        <h2>האווטאר</h2>
+        <div className="avatar-row">
+          <Avatar look={child.avatar ?? FIRST_AVATAR} />
+          <p className="note">
+            דמות אישית: שיער, משקפיים, כובע וחולצה. היא מופיעה ליד השם, נוהגת בכלי הרכב וחוגגת בסוף המשחק. אפשר לפתוח אותה גם בהקשה על השם במסך הראשי, ולבחור
+            יחד: "איזה כובע?", "איזה צבע?". אין כאן נכון או לא נכון.
+          </p>
+          <button type="button" className="button" onClick={() => nav.open({ name: 'avatar', id: child.id })}>
+            <PaintIcon /> {child.avatar ? 'לשנות' : 'ליצור'}
+          </button>
+        </div>
+      </section>
       <RacerPanel child={child} onChange={(change) => nav.attempt(() => updateSettings(child.id, change))} />
       {data.children.length > 1 && (
         <ConfirmButton
@@ -97,12 +112,37 @@ export function ChildPage({ data, nav, id }: PageProps & { id?: string }) {
   )
 }
 
-/** The child's own racer and color: on the road at the top, in the race, in memory and at the end. */
+/** The child's figure. Every choice is saved at once. */
+export function AvatarPage({ data, nav, id }: PageProps & { id: string }) {
+  const child = data.children.find((c) => c.id === id)
+  /** The next choice builds on the last one, also before that is stored. */
+  const [look, setLook] = useState(child?.avatar ?? FIRST_AVATAR)
+  if (!child) return null
+  return (
+    <PageFrame nav={nav} title="האווטאר">
+      <AvatarPicker
+        look={look}
+        onChange={(avatar) => {
+          setLook(avatar)
+          nav.attempt(() => updateChild(id, { avatar }))
+        }}
+      />
+    </PageFrame>
+  )
+}
+
+/** The child's own racers and color: on the road at the top, in the race, in memory and at the end. */
 function RacerPanel({ child, onChange }: { child: Child; onChange: (change: Partial<Settings>) => void }) {
   const { worlds, settings } = child
-  const surprise = settings.racer === 'surprise' && worlds.length > 1
-  const racer = racerOf(child)
+  /** Ticked. The next tick builds on the last one, also before that is stored. */
+  const [ticked, setTicked] = useState(settings.racers)
+  const racers = racersOf({ worlds, settings: { ...settings, racers: ticked } })
   const paint = paintsOf(settings).child
+  const all = racersIn(worlds)
+  function tick(racers: RacerId[]) {
+    setTicked(racers)
+    onChange({ racers })
+  }
   const check = (
     <span className="tile-check">
       <CheckIcon />
@@ -111,38 +151,35 @@ function RacerPanel({ child, onChange }: { child: Child; onChange: (change: Part
   return (
     <section className="panel">
       <h2>הדמות והצבע</h2>
-      <p className="note">הדמות מופיעה בכל משחק: בדרך שבראש המסך, במירוץ, בזיכרון ובחגיגה בסוף.</p>
-      {worlds.length > 1 && (
-        <div className="world-picker" role="radiogroup" aria-label="הדמות">
-          {worlds.map((world) => {
-            const on = !surprise && world === racer
+      <p className="note">
+        הדמות מלווה את כל המשחקים: בדרך שבראש המסך, במירוץ, בזיכרון ובחגיגה בסוף.
+        {all.length > 1 && ' אפשר לסמן כמה, ואז בכל משחק מופיעה אחרת.'}
+      </p>
+      {all.length > 1 && (
+        <div className="world-picker racers" role="group" aria-label="הדמויות">
+          {all.map((racer) => {
+            const on = racers.includes(racer)
             return (
-              <button key={world} type="button" role="radio" aria-checked={on} className={`world-choice ${on ? 'on' : ''}`} onClick={() => onChange({ racer: world })}>
-                <WorldRacer world={world} paint={paint} />
-                <b>{WORLDS[world].name}</b>
+              <button
+                key={racer}
+                type="button"
+                className={`world-choice ${on ? 'on' : ''}`}
+                aria-pressed={on}
+                // At least one stays.
+                onClick={() => (!on || racers.length > 1) && tick(on ? racers.filter((r) => r !== racer) : [...racers, racer])}
+              >
+                <RacerArt racer={racer} paint={paint} />
+                <b>{RACERS[racer].name}</b>
                 {on && check}
               </button>
             )
           })}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={surprise}
-            className={`world-choice ${surprise ? 'on' : ''}`}
-            onClick={() => onChange({ racer: 'surprise' })}
-          >
-            <span className="surprise" aria-hidden="true">
-              ?
-            </span>
-            <b>הפתעה בכל משחק</b>
-            {surprise && check}
-          </button>
         </div>
       )}
       <div className="world-picker paints" role="radiogroup" aria-label="הצבע">
         {PAINTS.map((p) => (
           <button key={p} type="button" role="radio" aria-checked={p === paint} className={`world-choice ${p === paint ? 'on' : ''}`} onClick={() => onChange({ paint: p })}>
-            <WorldRacer world={racer} paint={p} />
+            <RacerArt racer={racers[0]} paint={p} />
             <b>{PAINT[p].name}</b>
             {p === paint && check}
           </button>

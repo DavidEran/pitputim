@@ -1,12 +1,13 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import type { Paint } from '../db/types'
+import type { AvatarLook, Paint } from '../db/types'
 import { ChoiceRow, EarButton } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import { playerNames, seats } from '../game/players'
 import type { Paints, Player, Run } from '../game/run'
 import { useStore } from '../game/store'
 import { PAINT, PAINTS } from '../theme/paint'
-import { WORLDS } from '../theme/worlds'
+import { RACERS, turned } from '../theme/worlds'
+import { Face } from '../ui/Face'
 import { CheckIcon, HomeIcon, PaintIcon, SwapIcon } from '../ui/icons'
 import { createRace } from './raceScript'
 
@@ -14,9 +15,9 @@ const colorsOf = (paint: Paint) => ({ '--side': PAINT[paint].mid, '--side-dark':
 
 export function raceGame(run: Run): Game {
   const { view, taps, play, swap, setColors, squares } = createRace(run)
-  const { world } = run.deps
+  const character = RACERS[run.deps.racer]
   const names = playerNames(run)
-  const { Racer, Climber = Racer, moves } = WORLDS[world]
+  const { Racer, Climber = Racer, moves, world } = character
 
   return {
     run,
@@ -35,7 +36,10 @@ export function raceGame(run: Run): Game {
             className={`race-side ${side?.locked ? 'locked' : ''} ${moving && !side?.picked ? 'late' : ''}`}
             style={colorsOf(paints[who])}
           >
-            <h2>{names[who]}</h2>
+            <h2>
+              {who === 'child' && <Face look={run.child.avatar} />}
+              {names[who]}
+            </h2>
             {side && (
               <ChoiceRow
                 key={round}
@@ -65,7 +69,7 @@ export function raceGame(run: Run): Game {
       return (
         <div className={`race world-${world}`}>
           {column(first)}
-          <div className={`race-middle moves-${moves}`}>
+          <div className={`race-middle moves-${moves} ${turned(character) ? 'turned' : ''}`}>
             {lane(first)}
             <div className="race-buttons">
               {sides && <EarButton run={run} wordId={state.targetId} />}
@@ -83,6 +87,7 @@ export function raceGame(run: Run): Game {
             <Colors
               order={[first, second]}
               names={names}
+              avatar={run.child.avatar}
               chosen={colored ? paints : { child: run.settings.paint }}
               onDone={setColors}
               onLeave={colored ? undefined : () => run.quit()}
@@ -100,6 +105,7 @@ export function raceGame(run: Run): Game {
 function Colors({
   order,
   names,
+  avatar,
   chosen,
   onDone,
   onLeave,
@@ -107,6 +113,7 @@ function Colors({
 }: {
   order: Player[]
   names: Record<Player, string>
+  avatar?: AvatarLook
   chosen: Partial<Paints>
   onDone: (paints: Paints) => void
   /** Before the race has started there is no pause menu to leave from. */
@@ -119,7 +126,10 @@ function Colors({
     const [mine, theirs] = who === 'child' ? [child, parent] : [parent, child]
     return (
       <section key={who} className="race-side" style={mine ? colorsOf(mine) : undefined}>
-        <h2>{names[who]}</h2>
+        <h2>
+          {who === 'child' && <Face look={avatar} />}
+          {names[who]}
+        </h2>
         <div className="paint-choices">
           {PAINTS.map((paint) => (
             <button

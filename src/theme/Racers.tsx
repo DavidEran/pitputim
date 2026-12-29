@@ -1,24 +1,25 @@
 import { useId, type ReactNode } from 'react'
-import { PAINT, type RacerProps } from './paint'
+import type { AvatarLook } from '../db/types'
+import { Avatar } from './Avatar'
+import { Stops } from './frame'
+import { colorsOf, type Colors, type RacerProps } from './paint'
 
 /** Who races in every world. All face left, the way Hebrew reads, and stand on the same line as the truck. */
-
-type Colors = (typeof PAINT)['green']
 
 /** The frame of a racer: its colors, and a gradient of them. */
 function Racer({
   paint,
+  driver: _,
   className = '',
   draw,
   ...place
 }: RacerProps & { draw: (c: Colors, fill: string) => ReactNode }) {
   const id = useId()
-  const c = PAINT[paint]
+  const c = colorsOf(paint)
   return (
     <svg className={`racer-art ${className}`} viewBox="0 0 400 250" aria-hidden="true" {...place}>
       <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor={c.light} />
-        <stop offset="1" stopColor={c.mid} />
+        <Stops c={c} />
       </linearGradient>
       {draw(c, `url(#${id})`)}
     </svg>
@@ -36,6 +37,23 @@ const Eye = ({ x, y, r = 8 }: { x: number; y: number; r?: number }) => (
   </>
 )
 
+/** The window of the rocket is larger with somebody in it. */
+function Porthole({ driver, edge }: { driver: AvatarLook; edge: string }) {
+  const id = useId()
+  return (
+    <>
+      <circle cx="186" cy="122" r="50" fill={edge} />
+      <circle cx="186" cy="122" r="41" fill="#9ed4ee" />
+      <clipPath id={id}>
+        <circle cx="186" cy="122" r="41" />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>
+        <Avatar look={driver} x={142} y={80} width={88} height={88} />
+      </g>
+    </>
+  )
+}
+
 export const Rocket = (props: RacerProps) => (
   <Racer
     {...props}
@@ -51,9 +69,15 @@ export const Rocket = (props: RacerProps) => (
         <path d="M22 126Q96 204 212 198Q276 195 312 170V146Q240 168 160 164Q80 160 22 126Z" fill="#cfd9e0" />
         <path d="M22 126Q58 88 112 70Q96 126 112 182Q58 164 22 126Z" fill={fill} />
         <path d="M282 67Q300 74 312 82V170Q300 178 282 185Z" fill={fill} />
-        <circle cx="186" cy="120" r="34" fill={c.mid} />
-        <circle cx="186" cy="120" r="25" fill="#9ed4ee" />
-        <path d="M170 116Q174 104 186 102" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+        {props.driver ? (
+          <Porthole driver={props.driver} edge={c.mid} />
+        ) : (
+          <>
+            <circle cx="186" cy="120" r="34" fill={c.mid} />
+            <circle cx="186" cy="120" r="25" fill="#9ed4ee" />
+            <path d="M170 116Q174 104 186 102" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+          </>
+        )}
         <path d="M232 126H300" stroke={c.dark} strokeWidth="9" strokeLinecap="round" />
       </>
     )}
@@ -101,8 +125,9 @@ export const Lion = (props: RacerProps) => (
         <path d="M196 180L166 222H146M292 176L330 214L320 230" fill="none" stroke="#cf8b30" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="140" y="98" width="190" height="94" rx="46" fill="#f0b451" />
         <path d="M172 178V226H152M276 176L268 226H248" fill="none" stroke="#e8a847" strokeWidth="29" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="116" cy="102" r="80" fill="#a85f24" />
-        <circle cx="116" cy="102" r="80" fill="none" stroke="#8a4a18" strokeWidth="12" strokeDasharray="16 19" strokeLinecap="round" />
+        {/* In a special sticker the mane has the colors, and not only the scarf. */}
+        <circle cx="116" cy="102" r="80" fill={c.stops ? fill : '#a85f24'} />
+        <circle cx="116" cy="102" r="80" fill="none" stroke={c.stops ? c.dark : '#8a4a18'} strokeWidth="12" strokeDasharray="16 19" strokeLinecap="round" />
         <path d="M62 156Q116 196 178 152L186 172Q120 214 58 178Z" fill={fill} />
         <path d="M176 156L222 172L214 192L172 176Z" fill={c.dark} />
         <circle cx="76" cy="62" r="17" fill="#e8a847" />
@@ -202,19 +227,19 @@ const points = (list: number[][]) => list.map((p) => p.map((v) => v.toFixed(1)).
 export const Ball = (props: RacerProps) => (
   <Racer
     {...props}
-    draw={(c) => (
+    draw={(c, fill) => (
       <>
         <Shadow rx={86} />
         <path d="M322 76H376M334 124H396M322 172H376" stroke={c.mid} strokeWidth="13" strokeLinecap="round" opacity="0.65" />
         <g className="wheel">
           <circle cx="200" cy="130" r="102" fill="#fff" stroke="#39424b" strokeWidth="6" />
-          <polygon points={points(corners(5, 36, -90))} fill={c.mid} stroke={c.dark} strokeWidth="5" strokeLinejoin="round" />
+          <polygon points={points(corners(5, 36, -90))} fill={c.stops ? fill : c.mid} stroke={c.dark} strokeWidth="5" strokeLinejoin="round" />
           {corners(5, 1, -90, 0, 0).map(([dx, dy], i) => (
             <g key={i}>
               <path d={`M${200 + dx * 36} ${130 + dy * 36}L${200 + dx * 70} ${130 + dy * 70}`} stroke="#39424b" strokeWidth="5" />
               <path
                 d={`M${points([[200 + dx * 70 - dy * 24, 130 + dy * 70 + dx * 24], [200 + dx * 70 + dy * 24, 130 + dy * 70 - dx * 24], [200 + dx * 98 + dy * 30, 130 + dy * 98 - dx * 30], [200 + dx * 103, 130 + dy * 103], [200 + dx * 98 - dy * 30, 130 + dy * 98 + dx * 30]]).replaceAll(' ', 'L')}Z`}
-                fill={c.mid}
+                fill={c.stops ? fill : c.mid}
                 stroke={c.dark}
                 strokeWidth="5"
                 strokeLinejoin="round"
