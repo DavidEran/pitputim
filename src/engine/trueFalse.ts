@@ -1,3 +1,4 @@
+import { sameLabel } from './label'
 import { pickOne, shuffle, type Rng } from './random'
 import type { WordInfo } from './snapshot'
 
@@ -28,8 +29,10 @@ export function trueFalseTrials(known: WordInfo[], count: number, rng: Rng): Tru
     if (cards.length && next[0] === cards[cards.length - 1]) next.push(next.shift()!)
     cards.push(...next)
   }
-  return answerSequence(count, rng).map((expected, i) => {
+  return answerSequence(count, rng).map((wanted, i) => {
     const card = cards[i]
-    return { card, expected, spoken: expected ? card : pickOne(known.filter((w) => w !== card), rng) }
+    const others = known.filter((w) => !sameLabel(w.word, card.word))
+    const expected = wanted || others.length === 0
+    return { card, expected, spoken: expected ? card : pickOne(others, rng) }
   })
 }

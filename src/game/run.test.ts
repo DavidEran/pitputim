@@ -83,7 +83,7 @@ function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent
     }
     expect(run.view.get().ended).not.toBeNull()
   }
-  return { run, saved, playOut, end: () => saved.sessions[saved.sessions.length - 1] }
+  return { run, saved, playOut, isPlaying: () => cut !== null, end: () => saved.sessions[saved.sessions.length - 1] }
 }
 
 describe('whole runs', () => {
@@ -124,6 +124,19 @@ describe('whole runs', () => {
     expect(saved.trials).toHaveLength(3)
     expect(saved.trials.every((t) => t.kind === 'activity' && t.firstTryCorrect === undefined)).toBe(true)
     expect(saved.namings).toHaveLength(2)
+  })
+
+  test('Teach goes quiet when a tap moves on', async () => {
+    const { run, saved, isPlaying } = setup('teach', {}, { words: 3 })
+    const game = createTeach(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(600)
+    expect(saved.said).toHaveLength(1)
+    expect(isPlaying()).toBe(true)
+    game.taps.send()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(game.view.get().step).toBe(2)
+    expect(isPlaying()).toBe(false)
   })
 
   test('Race: the child wins, and the parent turns are not logged', async () => {

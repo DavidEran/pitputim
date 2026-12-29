@@ -130,7 +130,8 @@ function wordsInPlay(
   today: string,
 ): { current: WordInfo[]; review: WordInfo[] } {
   if (scope.mode === 'custom') {
-    const sets = scope.setIds.length ? data.sets.filter((s) => scope.setIds.includes(s.id)) : data.sets
+    const chosen = data.sets.filter((s) => scope.setIds.includes(s.id))
+    const sets = chosen.length ? chosen : data.sets.filter((s) => !s.archived)
     const fits = (c: Category) => scope.categories.length === 0 || scope.categories.includes(c)
     return { current: wordsOf(sets, info).filter((w) => fits(w.word.category)), review: [] }
   }

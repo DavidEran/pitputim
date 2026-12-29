@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { audio } from '../audio/audio'
 import { db } from '../db/db'
 import { setRecording, updateWord } from '../db/store'
@@ -15,11 +15,17 @@ export function WordRecorder({ info, nav }: { info: WordInfo; nav: Nav }) {
   const clipId = word.audioClipId
   const clip = useLive(async () => (clipId ? await db.blobs.get(clipId) : undefined), clipId)
 
+  const shown = useRef(true)
+  useEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+    }
+  }, [])
+
   function save(recorded: Blob) {
-    nav.attempt(async () => {
-      await setRecording(word.id, recorded)
-      await audio.playClip(recorded)
-    })
+    if (shown.current) void audio.playClip(recorded)
+    nav.attempt(() => setRecording(word.id, recorded))
   }
 
   return (

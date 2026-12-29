@@ -48,6 +48,22 @@ describe('cards', () => {
     expect(await db.images.where('wordId').equals(id).count()).toBe(2)
   })
 
+  test('a drawing joins a photographed word with the same label', async () => {
+    const set = await store.createSet('a')
+    const id = await store.addPhotoCard(set.id, { photo: new Blob(['x']), label: 'כלב', category: 'noun' })
+    expect(await store.addLibraryCards(set.id, [card('dog'), card('cat')])).toContain(id)
+    expect(await db.words.count()).toBe(2)
+    expect(await db.images.where('wordId').equals(id).count()).toBe(2)
+  })
+
+  test('a deleted set is no longer chosen for practice', async () => {
+    const child = await store.createChild({ name: '', gender: 'boy', teachByDefault: true })
+    const [a, b] = [await store.createSet('a'), await store.createSet('b')]
+    await store.updateSettings(child, { practiceScope: { mode: 'custom', setIds: [a.id, b.id], categories: [] } })
+    await store.deleteSet(a.id)
+    expect((await store.getChild())!.settings.practiceScope).toMatchObject({ setIds: [b.id] })
+  })
+
   test('a word has one opposite, linked both ways', async () => {
     const set = await store.createSet('סט')
     const [big, small, open, closed] = await store.addLibraryCards(set.id, ['big', 'small', 'open', 'closed'].map(card))

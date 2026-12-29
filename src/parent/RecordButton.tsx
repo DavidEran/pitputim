@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { audio } from '../audio/audio'
 import { startRecording, WORD_MAX_MS, type RecordingSession } from '../audio/recorder'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
@@ -50,6 +51,8 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
       // Not an active pointer: the release still reaches the button.
     }
     holding.current = true
+    // The microphone would pick up a clip that is still playing.
+    audio.stop()
     setProblem('')
     go('starting')
     let started: RecordingSession
@@ -80,10 +83,11 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
     try {
       const recording = await active.stop()
       if (recording.levelError) recordError(browserStore(), 'recording', recording.levelError)
-      if (!mounted.current) return
       if (recording.levels?.speechDb === null) {
-        setProblem('לא נשמעה מילה. מחזיקים את הכפתור כל עוד מדברים, ומנסים שוב.')
-      } else onRecorded(recording.blob)
+        if (mounted.current) setProblem('לא נשמעה מילה. מחזיקים את הכפתור כל עוד מדברים, ומנסים שוב.')
+      }
+      // Also when the parent has already moved on: the word was said.
+      else onRecorded(recording.blob)
     } catch (err) {
       fail(err, 'ההקלטה לא הצליחה. נסו שוב.')
     } finally {

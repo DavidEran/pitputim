@@ -1,3 +1,4 @@
+import { sameLabel } from './label'
 import { shuffle, type Rng } from './random'
 import type { WordInfo } from './snapshot'
 
@@ -24,6 +25,6 @@ export function missingRound(
   const target = shuffle(known, rng).sort((a, b) => Number(used.has(a.word.id)) - Number(used.has(b.word.id)))[0]
   const rest = shuffle(known.filter((w) => w !== target), rng).slice(0, size - 1)
   const board = shuffle([target, ...rest], rng)
-  const others = shuffle(inPlay.filter((w) => !board.includes(w)), rng).slice(0, 2)
+  const others = shuffle(inPlay.filter((w) => !board.includes(w) && !sameLabel(w.word, target.word)), rng).slice(0, 2)
   return { board, target, others }
 }

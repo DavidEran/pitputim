@@ -73,6 +73,27 @@ describe('the wrong cards', () => {
   })
 })
 
+describe('two words with the same label', () => {
+  const twins = [word('photo', { label: 'כלב', knownSince: 1 }), word('drawing', { label: ' כֶּלֶב', knownSince: 1 })]
+  const s = snapshot({ words: [...twins, ...wordsOf(names(4), { knownSince: 1 })] })
+  const label = (w: { word: Word }) => (twins.some((t) => t.id === w.word.id) ? 'dog' : w.word.id)
+
+  test('never compete in one question', () => {
+    for (const rng of rngs) {
+      expect(ids(pickDistractors(s.info.get('photo')!, s.inPlay, 5, rng))).not.toContain('drawing')
+      for (const t of trueFalseTrials(s.inPlay, 8, rng)) expect(label(t.card) === label(t.spoken)).toBe(t.expected)
+      const { target, others } = missingRound(s.inPlay, s.inPlay, 3, new Set(names(4)), rng)
+      expect(label(target)).toBe('dog')
+      expect(others.map(label)).not.toContain('dog')
+    }
+  })
+
+  test('on their own are always a yes', () => {
+    const only = snapshot({ words: twins })
+    expect(trueFalseTrials(only.inPlay, 4, seeded()).every((t) => t.expected)).toBe(true)
+  })
+})
+
 describe('Find', () => {
   const s = snapshot({ words: [...wordsOf(names(5)), ...wordsOf(names(5, 'k'), { knownSince: 1 })] })
 

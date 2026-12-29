@@ -39,7 +39,11 @@ export function createTeach(run: Run) {
       ]
       for (const step of steps) {
         await Promise.race([step(), tapped])
-        if (moveOn) break
+        if (moveOn) {
+          // Not another moment of this word over the next picture.
+          run.deps.stopAudio()
+          break
+        }
       }
       run.log({ kind: 'activity', wordId: id, imageId: card.imageId })
       if (moveOn) continue

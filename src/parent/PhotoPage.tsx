@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { addPhotoCard, normalizeLabel } from '../db/store'
+import { addPhotoCard } from '../db/store'
 import type { Category } from '../db/types'
+import { sameLabel } from '../engine/label'
 import { cropPhoto, dragCrop, openPhoto, turnPhoto, type Corner, type Crop, type Photo } from '../media/image'
 import { CameraIcon, CardsIcon, CheckIcon, RotateIcon } from '../ui/icons'
 import { targetSet } from './AddPages'
@@ -20,10 +21,10 @@ export function PhotoPage({ data, nav, setId }: PageProps & { setId?: string }) 
   const [busy, setBusy] = useState(false)
   const [added, setAdded] = useState<{ setId?: string; wordIds: string[] }>({ setId, wordIds: [] })
 
-  const twin = useMemo(() => {
-    const wanted = normalizeLabel(label)
-    return wanted ? allWords(data).find((w) => normalizeLabel(w.word.label) === wanted) : undefined
-  }, [data, label])
+  const twin = useMemo(
+    () => (label.trim() ? allWords(data).find((w) => sameLabel(w.word, { label })) : undefined),
+    [data, label],
+  )
 
   const work = (task: () => Promise<void>) => {
     if (busy) return

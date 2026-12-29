@@ -20,14 +20,20 @@ export const targetSet = async (data: ParentData, setId: string | undefined): Pr
 /** Choosing ready-made drawings (spec §10.1). */
 export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }) {
   const [chosen, setChosen] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
   const set = data.sets.find((s) => s.id === setId)
   const inSet = new Set(set ? wordsOfSet(data, set).flatMap((w) => w.images.map((i) => i.libraryId)) : [])
   const toggle = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id])
 
   function add() {
+    setSaving(true)
     nav.attempt(async () => {
-      const id = await targetSet(data, setId)
-      nav.added(id, await addLibraryCards(id, chosen.map((c) => LIBRARY.find((l) => l.id === c)!)))
+      try {
+        const id = await targetSet(data, setId)
+        nav.added(id, await addLibraryCards(id, chosen.map((c) => LIBRARY.find((l) => l.id === c)!)))
+      } finally {
+        setSaving(false)
+      }
     })
   }
 
@@ -45,7 +51,7 @@ export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }
           <span className="foot-note">
             {chosen.length ? `${chosen.length === 1 ? 'נבחרה' : 'נבחרו'} ${countWords(chosen.length)}` : 'מקישים על כל כרטיסייה שרוצים לתרגל. 5 עד 10 זו התחלה טובה.'}
           </span>
-          <button type="button" className="button primary wide" disabled={!chosen.length} onClick={add}>
+          <button type="button" className="button primary wide" disabled={!chosen.length || saving} onClick={add}>
             המשך
           </button>
         </>

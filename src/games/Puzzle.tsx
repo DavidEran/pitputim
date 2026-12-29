@@ -108,6 +108,8 @@ export function puzzleGame(run: Run): Game {
                 onPointerUp={(e) => {
                   const next = held && move(e)
                   if (next) drop(i, next)
+                  // The help may have placed the piece while it was held.
+                  else if (drag?.pointer === e.pointerId) setDrag(null)
                 }}
                 onPointerCancel={(e) => {
                   if (drag?.pointer === e.pointerId) setDrag(null)

@@ -49,6 +49,15 @@ describe('words in play', () => {
     expect(pick(['old', 'mid'])).toEqual(['a', 'b', 'c'])
     expect(pick([], ['verb'])).toEqual(['a'])
   })
+
+  test('a custom scope with every set leaves the archive out, and a deleted set is not a choice', () => {
+    const some = [{ ...sets[0], archived: true }, sets[1]]
+    const pick = (setIds: string[]) =>
+      ids(snapshot({ words, sets: some }, { mode: 'custom', setIds, categories: [] }).inPlay)
+    expect(pick([])).toEqual(['b', 'c'])
+    expect(pick(['deleted'])).toEqual(['b', 'c'])
+    expect(pick(['old'])).toEqual(['a'])
+  })
 })
 
 test('counts what a word was confused with, from both kinds of answers', () => {

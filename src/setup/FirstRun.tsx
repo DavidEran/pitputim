@@ -12,11 +12,13 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('')
   const [cards, setCards] = useState<boolean>()
   const [restoring, setRestoring] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<unknown>()
   if (failure) throw failure
 
   async function start() {
     if (!gender) return
+    setSaving(true)
     // Asked first, straight from the tap. The answer is shown in Settings.
     void keepStorage()
     try {
@@ -77,7 +79,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
               />
             </div>
           </section>
-          <button type="button" className="button primary wide" disabled={!gender} onClick={start}>
+          <button type="button" className="button primary wide" disabled={!gender || saving} onClick={start}>
             לבחירת כרטיסיות
           </button>
           {restoring ? (

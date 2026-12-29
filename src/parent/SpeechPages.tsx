@@ -63,6 +63,7 @@ export function RecapPage({ data, nav }: PageProps) {
 export function HeardPage({ data, nav }: PageProps) {
   const [picked, setPicked] = useState<string | null>(null)
   const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
   const girl = data.child.gender === 'girl'
   const [info] = picked ? wordsById(data, [picked]) : []
   const recent = [...data.uses].sort((a, b) => b.ts - a.ts).slice(0, 5)
@@ -86,13 +87,19 @@ export function HeardPage({ data, nav }: PageProps) {
             <button
               type="button"
               className="button primary"
-              onClick={() =>
+              disabled={saving}
+              onClick={() => {
+                setSaving(true)
                 nav.attempt(async () => {
-                  await addUse(info.word.id, note)
-                  setPicked(null)
-                  setNote('')
+                  try {
+                    await addUse(info.word.id, note)
+                    setPicked(null)
+                    setNote('')
+                  } finally {
+                    setSaving(false)
+                  }
                 })
-              }
+              }}
             >
               לרשום
             </button>

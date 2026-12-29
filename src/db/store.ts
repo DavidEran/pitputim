@@ -1,3 +1,4 @@
+import { sameLabel } from '../engine/label'
 import type { GameData } from '../engine/snapshot'
 import type { LibraryCard } from '../library/library'
 import { db, newId } from './db'
@@ -84,7 +85,8 @@ async function addToSet(setId: string, wordIds: string[]): Promise<void> {
 
 /**
  * Adds library drawings to a set, and returns their word ids. A drawing that was
- * added before keeps its word, with its recording and its history.
+ * added before keeps its word, with its recording and its history. A drawing of a
+ * word that was photographed joins it as another picture.
  */
 export async function addLibraryCards(setId: string, cards: LibraryCard[]): Promise<string[]> {
   return db.transaction('rw', db.sets, db.words, db.images, async () => {
@@ -99,9 +101,12 @@ export async function addLibraryCards(setId: string, cards: LibraryCard[]): Prom
       if (wordId) {
         await db.words.update(wordId, { hidden: false })
       } else {
-        wordId = newId()
-        // One millisecond apart, so the cards keep the order they were picked in.
-        await db.words.add({ id: wordId, label: card.label, category: card.category, hidden: false, createdAt: now + i })
+        wordId = (await findByLabel(card.label))?.id
+        if (!wordId) {
+          wordId = newId()
+          // One millisecond apart, so the cards keep the order they were picked in.
+          await db.words.add({ id: wordId, label: card.label, category: card.category, hidden: false, createdAt: now + i })
+        }
         await db.images.add({
           id: newId(),
           wordId,
@@ -124,17 +129,9 @@ export async function addLibraryCards(setId: string, cards: LibraryCard[]): Prom
   })
 }
 
-/** Labels are compared without vowel points and without extra spaces. */
-export const normalizeLabel = (label: string): string =>
-  label
-    .replace(/[\u0591-\u05c7]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-/** A visible word with this label, so a new photo can join it. */
+/** A visible word with this label, so a new picture can join it. */
 export async function findByLabel(label: string): Promise<Word | undefined> {
-  const wanted = normalizeLabel(label)
-  return (await db.words.toArray()).find((w) => !w.hidden && normalizeLabel(w.label) === wanted)
+  return (await db.words.toArray()).find((w) => !w.hidden && sameLabel(w, { label }))
 }
 
 /** Adds a photographed card to a set: as a new word, or as another picture of `existing`. Returns the word id. */
@@ -185,7 +182,9 @@ export async function setOpposite(wordId: string, oppositeId: string | undefined
 /** Stores a recording of the word, in place of an earlier one. */
 export async function setRecording(wordId: string, clip: Blob): Promise<void> {
   await db.transaction('rw', db.words, db.blobs, async () => {
-    const old = (await db.words.get(wordId))?.audioClipId
+    const word = await db.words.get(wordId)
+    if (!word) return
+    const old = word.audioClipId
     const audioClipId = newId()
     await db.blobs.add({ id: audioClipId, kind: 'audio', data: clip })
     await db.words.update(wordId, { audioClipId })
@@ -224,10 +223,13 @@ export async function deleteWord(id: string): Promise<void> {
 
 /** Deletes a set. Its words stay if another set has them. */
 export async function deleteSet(id: string): Promise<void> {
-  await db.transaction('rw', [db.sets, db.words, db.images, db.blobs, db.trials, db.uses], async () => {
+  await db.transaction('rw', [db.sets, db.words, db.images, db.blobs, db.trials, db.uses, db.children], async () => {
     const set = await db.sets.get(id)
     if (!set) return
     await db.sets.delete(id)
+    await db.children.toCollection().modify(({ settings: { practiceScope: scope } }) => {
+      if (scope?.mode === 'custom') scope.setIds = scope.setIds.filter((x) => x !== id)
+    })
     const kept = new Set((await db.sets.toArray()).flatMap((s) => s.wordIds))
     await removeWords(set.wordIds.filter((w) => !kept.has(w)))
   })

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { closeAbandonedRuns } from './db/store'
 import type { GameId } from './db/types'
 import { startScript, GameScreen, type Game } from './game/GameScreen'
 import { loadKit, startRun, type Kit } from './game/kit'
 import { GAME_LIST } from './games/games'
 import { CONTINUE_KEY, readDevice, shouldShowInstallGuide } from './platform/device'
+import { describeError, recordError } from './platform/errors'
+import { browserStore } from './platform/kv'
 import { AlbumScreen } from './screens/AlbumScreen'
 import { InstallGuide } from './screens/InstallGuide'
 import { MainScreen } from './screens/MainScreen'
@@ -29,9 +31,31 @@ export default function App() {
   const [failure, setFailure] = useState<unknown>()
   const { needRefresh, update } = usePwaUpdate()
 
+  // A child taps the end screen many times: one load, or a late one would close the next game.
+  const goingHome = useRef(false)
   const home = useCallback(() => {
-    loadKit().then((kit) => setScreen(kit ? { name: 'main', kit } : { name: 'setup' }), setFailure)
+    if (goingHome.current) return
+    goingHome.current = true
+    loadKit()
+      .then((kit) => setScreen(kit ? { name: 'main', kit } : { name: 'setup' }), setFailure)
+      .finally(() => {
+        goingHome.current = false
+      })
   }, [])
+
+  // The app stays open for days, and a new day changes what is recommended.
+  useEffect(() => {
+    if (screen.name !== 'main') return
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return
+      loadKit().then(
+        (kit) => kit && setScreen((now) => (now.name === 'main' ? { name: 'main', kit } : now)),
+        (e: unknown) => recordError(browserStore(), 'refresh', describeError(e)),
+      )
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [screen.name])
 
   useEffect(() => {
     if (!guide) closeAbandonedRuns().then(home, setFailure)
