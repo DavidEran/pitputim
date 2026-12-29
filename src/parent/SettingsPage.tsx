@@ -49,6 +49,19 @@ export function SettingsPage({ data, nav }: PageProps) {
       <section className="panel">
         <h2>משחקים</h2>
         {row(
+          '"הכרות": מתי נשמעת מילה שכבר הופיעה?',
+          <Choice<Settings['teachSays']>
+            label="מתי נשמעת המילה"
+            value={settings.teachSays}
+            options={[
+              { value: 'tap', text: 'רק בהקשה' },
+              { value: 'auto', text: 'לבד, אחרי 5 שניות' },
+            ]}
+            onChange={(teachSays) => save({ teachSays })}
+          />,
+          'השקט נותן זמן להיזכר ולומר את המילה. בהקשה, אתם מחליטים כמה לחכות. מילה חדשה נשמעת תמיד מיד.',
+        )}
+        {row(
           '"מצא": כמה מילים בכל משחק',
           <Choice
             label="כמה מילים"
@@ -56,6 +69,7 @@ export function SettingsPage({ data, nav }: PageProps) {
             options={numbers([5, 8, 10, 12])}
             onChange={(findWordsPerRun) => save({ findWordsPerRun })}
           />,
+          `מילים חדשות, ומילים שטעו בהן, מופיעות פעמיים. לכן ${settings.findWordsPerRun} מילים הן עד ${2 * settings.findWordsPerRun} שאלות.`,
         )}
         {row(
           '"מצא": כמה כרטיסיות על המסך',

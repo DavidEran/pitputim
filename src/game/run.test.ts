@@ -146,8 +146,29 @@ describe('whole runs', () => {
     expect(saved.said).toHaveLength(6)
   })
 
-  test('Teach leaves a moment to remember a word that was met before', async () => {
-    const { run, saved, isPlaying } = setup('teach', {}, { words: 3, known: 3 })
+  test('Teach: a word that was met before waits for a tap, however long it takes', async () => {
+    const { run, saved, isPlaying } = setup('teach', {}, { words: 2, known: 2 })
+    const game = createTeach(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(game.view.get()).toMatchObject({ step: 1, phase: 'quiet' })
+    expect(saved.said).toEqual([])
+    game.taps.send()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(game.view.get()).toMatchObject({ step: 1, phase: 'saying' })
+    expect(isPlaying()).toBe(true)
+    // Once, and then the card stays until the next tap.
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(game.view.get()).toMatchObject({ step: 1, phase: 'ready' })
+    expect(saved.said).toHaveLength(1)
+    game.taps.send()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(game.view.get()).toMatchObject({ step: 2, phase: 'quiet' })
+    expect(saved.said).toHaveLength(1)
+  })
+
+  test('Teach: with the setting, a word that was met before also comes by itself', async () => {
+    const { run, saved, isPlaying } = setup('teach', { teachSays: 'auto' }, { words: 3, known: 3 })
     const game = createTeach(run)
     void game.play()
     await vi.advanceTimersByTimeAsync(THINK_MS - 100)
@@ -547,7 +568,7 @@ describe('whole runs', () => {
   })
 
   test('True/False: a word is never said without a way to answer', async () => {
-    const { run, saved, playOut } = setup('truefalse')
+    const { run, saved, playOut, isPlaying } = setup('truefalse')
     const game = createTrueFalse(run)
     void game.play()
     const pictures = new Map<number, string>()
@@ -561,11 +582,24 @@ describe('whole runs', () => {
       // Whatever is said without an answer to give is the name of the picture.
       if (saved.said.length > words && (answered || !asked)) expect(saved.said[saved.said.length - 1]).toBe(card.wordId)
       words = saved.said.length
-      if (asked && !answered) game.taps.send(expected)
+      if (asked && !answered && !isPlaying()) game.taps.send(expected)
     })
     expect(pictures.size).toBe(8)
     expect(saved.trials.some((t) => !t.tf!.expected)).toBe(true)
-    expect(saved.said).toEqual(saved.trials.flatMap((t) => [t.tf!.audioWordId, t.tf!.cardWordId]))
+    // After a "yes" the game goes on at once. After a "no" it says what the picture shows.
+    expect(saved.said).toEqual(saved.trials.flatMap(({ tf }) => (tf!.expected ? [tf!.audioWordId] : [tf!.audioWordId, tf!.cardWordId])))
+  })
+
+  test('True/False: a word that the tap cut off is said again, also after a "yes"', async () => {
+    const { run, saved, playOut } = setup('truefalse')
+    const game = createTrueFalse(run)
+    void game.play()
+    await playOut(() => {
+      const { asked, answered, expected } = game.view.get()
+      if (asked && !answered) game.taps.send(expected)
+    })
+    expect(saved.trials.some((t) => t.tf!.expected)).toBe(true)
+    expect(saved.said).toEqual(saved.trials.flatMap(({ tf }) => [tf!.audioWordId, tf!.cardWordId]))
   })
 
   test("What's missing: five rounds, and a fourth card after three right answers", async () => {

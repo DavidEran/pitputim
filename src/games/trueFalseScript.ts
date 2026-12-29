@@ -5,6 +5,8 @@ import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
 
 const TRIALS = 8
+/** From the end of an answer to the next question. */
+const NEXT_MS = 300
 
 export interface TrueFalseView {
   card: Card | null
@@ -75,11 +77,13 @@ export function createTrueFalse(run: Run) {
       }
       save()
       view.set({ answered: true })
+      const cut = run.saying()
       await run.sound('chime')
-      // What the picture really shows, so the last thing heard and seen belong together.
-      // The same picture stays: another one looks like a question that nobody can answer.
-      await run.say(card.wordId)
-      await run.wait(500)
+      // After a "no", what the picture really shows, so the last thing heard and seen belong
+      // together. The same picture stays: another one looks like a question that nobody can
+      // answer. After a "yes" its word was just heard, unless the tap cut it off.
+      if (!expected || cut) await run.say(card.wordId)
+      await run.wait(NEXT_MS)
     }
     run.finish('completed')
   }

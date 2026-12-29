@@ -40,6 +40,66 @@
   transform: none;
 }
 
+/* The word waits for a tap. After a while the button calls for it, gently. */
+.next-button.calls {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.quiet-word {
+  position: absolute;
+  top: calc(100% + 14px);
+  width: 150px;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* It is quiet now, and somebody listens: the sound moves in towards the ear. */
+.listener {
+  position: absolute;
+  right: 2.5vw;
+  top: 50%;
+  width: min(32vh, 20vw);
+  translate: 0 -50%;
+  pointer-events: none;
+  animation: pop-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+.missing .listener {
+  inset: auto 0 4vh;
+  width: 25vh;
+  margin: 0 auto;
+  translate: none;
+}
+.sound {
+  animation: sound-in 2.4s ease-in-out infinite;
+}
+.sound:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.sound:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes sound-in {
+  0%,
+  70%,
+  100% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next-button.calls,
+  .listener,
+  .sound {
+    animation: none;
+  }
+}
+
 .quiet-ring {
   position: absolute;
   inset: -12px;

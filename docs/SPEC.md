@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v11, 2026-12-29. Describes version 1.3, which gives the child more time to remember a word and say it, makes it harder to answer without knowing, and makes a mistake gentler (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v12, 2026-12-29. Describes version 1.3.1, in which the parent decides when a word that was met before is heard in Teach (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -176,6 +176,7 @@ Child { id, name, worlds: WorldId[], setsOff: string[], createdAt, settings: Set
                                 // setsOff: sets that are out of play; a new set is in play
 Settings {
   verbForms: VerbForm | 'both', // default 'm'
+  teachSays: 'tap' | 'auto',    // default 'tap': when Teach says a word that was met before (§9, G0)
   findWordsPerRun: number,      // default 10
   findOptions: 2 | 3 | 4,       // default 3: cards a Find run starts with (§8.4)
   raceSquares: number,          // default 6
@@ -312,7 +313,9 @@ Each run takes its words from the words in play: about 70% current and 30% revie
 
 ### 8.5 Room to speak
 
-The app never waits for the child to speak, and never detects it. The games leave room for it: a word the child met before comes with 5 seconds of quiet in Teach, What's missing gives 10 seconds and a hint before the answers appear, and a pause is always one tap away. The "?" tells the parent what to ask in each game.
+The app never waits for the child to speak, and never detects it. The games leave room for it: a word the child met before comes in quiet in Teach, until the parent taps to hear it, What's missing gives 10 seconds and a hint before the answers appear, and a pause is always one tap away. The "?" tells the parent what to ask in each game.
+
+In both quiet moments a monkey listens, with a hand behind its ear and sound waves on their way in. It tells a child who can't read that now is the time to say the word, and it leaves when the word is heard or the answers appear. What matters is that it reads as listening at a glance. No microphone is shown: it would look as if the app listens.
 
 ### 8.6 Probe trials (Phase 2)
 
@@ -326,7 +329,8 @@ Common to all: up to 5 minutes (§5.2), the pause button, RTL, at most 4 cards t
 
 - Up to 10 current words, never-shown words first. One big card at a time, with a line for the parent below it.
 - **A new word** plays at once, twice. The child can't remember a word that was never heard.
-- **A word the child met before,** in any game or because it was marked as known, comes without its word first. A speaker button fills up for 5 seconds, and the line says what to ask, by the kind of word: "מה זה?", "מה עושים פה?" or "איך זה?". Then the word plays once, whether anything was said or not. A tap plays it at once.
+- **A word the child met before,** in any game or because it was marked as known, comes without its word first. The line says what to ask, by the kind of word: "מה זה?", "מה עושים פה?" or "איך זה?", and that the word is heard after a tap. A tap on the speaker button, or anywhere on the picture, plays the word once. So the parent decides how long to wait, and the full word confirms whatever was said, without right or wrong. After 5 seconds the button starts to pulse gently. For a word with no recording, the tap shows the parent the word to say.
+- **A setting** (`teachSays`) also lets the word come by itself: the speaker button fills up for 5 seconds, and then the word plays. A tap still plays it at once.
 - For a verb, the line then suggests to do the movement together while saying the word.
 - After the word, the card stays for as long as it takes to talk about it. A tap, or the arrow at the side, moves to the next card.
 - No selection and no wrong answers. Logged as activity trials.
@@ -341,7 +345,7 @@ Common to all: up to 5 minutes (§5.2), the pause button, RTL, at most 4 cards t
 - About 8 trials. One card is shown and a word plays; 50% of the time it matches, and never more than 2 identical expected answers in a row.
 - A thumb up (green, on the right in RTL) and a thumb down (purple). The V and the X are left for marking an answer: "no" is often the right one.
 - The buttons are pale until the word is said, and then wait for an answer.
-- After the right answer the same picture stays, gets a green frame, and its own name is said. So after a correct "no" the last thing seen and heard belong together, and no word is said that can't be answered. The V floats up from the button that was tapped.
+- After the right answer the same picture stays and gets a green frame. After a "yes" the game goes on at once, since the word was just heard (it is said again only if the tap cut it off). After a "no" the picture's own name is said, so the last thing seen and heard belong together, and no word is said that can't be answered. The V floats up from the button that was tapped.
 - A wrong answer: the button dims and gets an X, the card gets the frame of a mistake, and the word replays.
 - Chance level is 50%, so this game is reported separately.
 
@@ -444,7 +448,7 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 
 ### 10.2 Settings
 
-For the child who plays now: verbs as "he", "she" or both · Find words per run and cards on screen · race length and the child's side · the puzzle's ghost image. For the iPad: storage status · "העתקת דוח תקלות", which copies a text report with the device type, the version and captured errors, and nothing personal.
+For the child who plays now: verbs as "he", "she" or both · when Teach says a word that was met before, after a tap or also by itself · Find words per run (with a note that new and missed words come twice, so 5 words are up to 10 questions) and cards on screen · race length and the child's side · the puzzle's ghost image. For the iPad: storage status · "העתקת דוח תקלות", which copies a text report with the device type, the version and captured errors, and nothing personal.
 
 ### 10.3 Progress and journal
 
@@ -453,7 +457,7 @@ For the child who plays now: verbs as "he", "she" or both · Find words per run 
 - **מילים:** the words in three groups (§7): new, known, said aloud. The last group says what a word needs to get there, and which words are on their way ("תפוח (1 מתוך 3 ימים)"). A tap on a word opens its details (§11.1).
 - **יומן:** every day with its games: which words were right at the first try and which weren't, and what was said aloud, how, and in which game. A mark can be removed, and a word that was said outside the games can be added to any day, with how it was said and a note.
 
-Words are marked as said on the end screen of every game, while everybody still remembers. A tap on a word opens a small bubble: **לבד** (nobody said the word first), **אחרי רמז** (for example, after its beginning), **אחרי ההורה** (repeating a word that was just heard) or not said. Any form of the word counts, and recognizable is enough. This and the journal are the only source of speech data in the app.
+Words are marked as said on the end screen of every game, while everybody still remembers. A tap on a word opens a small bubble: **לבד** (nobody said the word first), **אחרי רמז** (for example, after its beginning), **אחרי ההורה** (repeating a word that was just heard; the bubble says that it is kept in the journal and doesn't count as progress) or not said. Any form of the word counts, and recognizable is enough. This and the journal are the only source of speech data in the app.
 
 ### 10.4 Children
 
@@ -560,6 +564,8 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 
 **Version 1.3: time to remember, and fewer lucky answers** (§18, v11).
 
+**Version 1.3.1: the parent decides when the word is heard** (§18, v12).
+
 **Phase 2: full insight.** The full analytics (§11.2), the SLP report (§11.3), and probe images with the extra-photo UI.
 
 Every phase: unit tests for the engine, stage and stats logic, and a manual test on an actual iPad before moving on.
@@ -663,6 +669,12 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Asked by the family: the trucks in the race drive up a road, nose first, and the button of the race looks like the game.
 - Asked by the family: no locks. The app explains what it advises, and the parent decides (§5.1). This is a rule for the whole app, also for what comes next.
 - Explained where it was missing: the empty album, how a word gets to "נאמרות בקול", and when the ear button is there.
+
+**Changed in v12 (2026-12-29), version 1.3.1:**
+
+- Teach: a word that was met before waits for a tap instead of a timer, and a setting brings the timer back. A monkey with a hand behind its ear marks the quiet, in Teach and in What's missing.
+- True/False goes on at once after a right "yes".
+- Explained: "אחרי ההורה" is kept and doesn't count as progress, and why Find asks more questions than it has words.
 - Next, after seeing how children play with this version: a small book of the words, and words for people, body and places.
 - Also agreed for a later version, not designed or built yet:
   - **A funny or surprising picture.** The child puts cards into a scene, for example a dog that drives a bus, and the parent asks what is going on. No right or wrong answer, and the app stays quiet.

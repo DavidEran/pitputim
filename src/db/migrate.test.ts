@@ -75,6 +75,7 @@ async function check(db: PitputimDb) {
     setsOff: ['old'],
     settings: {
       verbForms: 'both',
+      teachSays: 'tap',
       findWordsPerRun: 10,
       findOptions: 4,
       raceSquares: 8,

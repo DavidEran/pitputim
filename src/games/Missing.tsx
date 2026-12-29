@@ -3,6 +3,7 @@ import { CardImage, ChoiceRow } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import type { Run } from '../game/run'
 import { useStore } from '../game/store'
+import { Listener } from '../ui/Listener'
 import { createMissing } from './missingScript'
 
 export function missingGame(run: Run): Game {
@@ -40,15 +41,18 @@ export function missingGame(run: Run): Game {
             {choices ? (
               <ChoiceRow key={`choices${round}`} run={run} choices={choices} onPick={taps.send} />
             ) : asking ? (
-              <p className="parent-line" key={asking}>
-                {asking === 'quiet' ? (
-                  <>מחכים רגע. אם המילה כבר נאמרה, מקישים על סימן השאלה.</>
-                ) : (
-                  <>
-                    <b>רמז:</b> אומרים רק את תחילת המילה{label && <b> "{label}"</b>}
-                  </>
-                )}
-              </p>
+              <>
+                <p className="parent-line" key={asking}>
+                  {asking === 'quiet' ? (
+                    <>מחכים רגע. אם המילה כבר נאמרה, מקישים על סימן השאלה.</>
+                  ) : (
+                    <>
+                      <b>רמז:</b> אומרים רק את תחילת המילה{label && <b> "{label}"</b>}
+                    </>
+                  )}
+                </p>
+                <Listener />
+              </>
             ) : (
               <p className="parent-line">מסתכלים וזוכרים…</p>
             )}

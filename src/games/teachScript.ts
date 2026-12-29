@@ -19,8 +19,9 @@ export interface TeachView {
 
 /**
  * Meet the words (spec §9, G0): one big card at a time. A new word is said twice. A
- * word that the child met before comes with a moment of quiet first, to remember it,
- * and then it is said. After that it waits, for as long as it takes to talk about it.
+ * word that the child met before comes in quiet first, to remember it, until a parent
+ * taps to hear it. A setting makes it also come by itself. After that the card waits,
+ * for as long as it takes to talk about it.
  * No wrong answers.
  */
 export function createTeach(run: Run) {
@@ -43,7 +44,8 @@ export function createTeach(run: Run) {
       run.newTrial()
       view.set({ card, step: view.get().step + 1, phase: met ? 'quiet' : 'saying' })
       if (met) {
-        await run.moment(nextTap())
+        const tap = nextTap()
+        await (run.settings.teachSays === 'auto' ? run.moment(tap) : tap)
         view.set({ phase: 'saying' })
       }
       let moveOn = false

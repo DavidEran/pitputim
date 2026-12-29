@@ -28,6 +28,8 @@ export type WorldId = 'vehicles' | 'space' | 'heroes' | 'animals' | 'dinosaurs' 
 
 export interface Settings {
   verbForms: VerbForm | 'both'
+  /** When Teach says a word that was met before: only after a tap, or also by itself after a few seconds. */
+  teachSays: 'tap' | 'auto'
   findWordsPerRun: number
   findOptions: 2 | 3 | 4
   raceSquares: number
@@ -45,6 +47,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   verbForms: 'm',
+  teachSays: 'tap',
   findWordsPerRun: 10,
   findOptions: 3,
   raceSquares: 6,

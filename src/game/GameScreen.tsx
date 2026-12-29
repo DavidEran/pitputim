@@ -7,7 +7,7 @@ import { Bubble } from '../ui/Bubble'
 import { GAME_NAMES } from '../ui/GameArt'
 import { HelpIcon, HomeIcon, PauseIcon, PlayIcon } from '../ui/icons'
 import { EndScreen } from './EndScreen'
-import { HELP } from './help'
+import { helpFor } from './help'
 import type { Run } from './run'
 import { useStore } from './store'
 
@@ -74,7 +74,7 @@ export function GameScreen({ game, onAgain, onExit }: { game: Game; onAgain: () 
 }
 
 function HelpBubble({ game: { run, help } }: { game: Game }) {
-  const { how, say } = HELP[run.game]
+  const { how, say } = helpFor(run.game, run.settings)
   const advice = adviceOn(run.snapshot, run.game)
   return (
     <Bubble title={GAME_NAMES[run.game]} onClose={() => run.resume()}>

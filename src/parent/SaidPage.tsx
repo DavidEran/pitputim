@@ -17,7 +17,7 @@ export function SaidPage({ data, nav, dayKey }: PageProps & { dayKey: string }) 
     <PageFrame
       nav={nav}
       title={`מילה שנאמרה · ${dayText(dayKey, Date.now())}`}
-      about="איזו מילה נאמרה מחוץ למשחק? מקישים עליה, והיא נרשמת ביומן."
+      about='איזו מילה נאמרה מחוץ למשחק? מקישים עליה, והיא נרשמת ביומן. "אחרי ההורה" נשמר ביומן, ולא נספר בהתקדמות.'
       footer={
         info && (
           <>
