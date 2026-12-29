@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v14, 2026-12-29. Describes version 1.5.0: more vehicles and a choice of who appears, a figure of the child's own, a special sticker, and 30 more words (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v15, 2026-12-29. Describes version 1.6.0: one simple page that sums up the progress, and deleting a game from the journal (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -488,10 +488,11 @@ For the child who plays now: verbs as "he", "she" or both · when Teach says a w
 
 ### 10.3 Progress and journal
 
-"התקדמות" has two tabs.
+"התקדמות" has three tabs, and opens on the first.
 
+- **סיכום:** everything at a glance (§11.1).
 - **מילים:** the words in three groups (§7): new, known, said aloud. The last group says what a word needs to get there, and which words are on their way ("תפוח (1 מתוך 3 ימים)"). A tap on a word opens its details (§11.1).
-- **יומן:** every day with its games: which words were right at the first try and which weren't, and what was said aloud, how and where. A word that was said can be added to any day, with how it was said, whether in a game or outside of it, and a note. It can be removed again.
+- **יומן:** every day with its games: which words were right at the first try and which weren't, and what was said aloud, how and where. A word that was said can be added to any day, with how it was said, whether in a game or outside of it, and a note. It can be removed again. A game can be deleted too, after a question: one that somebody else played, for example, or a race before 1.4 where the parent's answers were stored as the child's. Its answers no longer count anywhere. Stickers are never taken back, and words that were said stay.
 
 How it was said: **לבד** (nobody said the word first), **אחרי רמז** (for example, after its beginning) or **אחרי ההורה** (repeating a word that was just heard; it is kept in the journal and doesn't count as progress). Any form of the word counts, and recognizable is enough. This is the only source of speech data in the app. Until 1.3 words were marked on the end screen of every game, which is easy to miss: at that moment everybody wants to go on.
 
@@ -515,8 +516,12 @@ Several children can share an iPad. The cards and the recordings are shared. Pro
 
 General rule: **no percentage is shown on fewer than 5 trials** ("אין מספיק נתונים").
 
-### 11.1 MVP
+### 11.1 What there is
 
+- **At a glance** (`src/engine/summary.ts`), in three parts:
+  - **This week:** days and minutes, and those of the week before. A week starts on Sunday.
+  - **Words:** how many were **learned** (known by the rules of §7, without a parent's mark), how many are still being learned (met in a game), and how many a parent **marked** as known. The marked ones are apart and never count as learned, because they say nothing about learning. A small chart shows how many words were learned by the end of each of the last eight weeks, worked out from the stored trials. It appears from the second week on, once there is a learned word.
+  - **What to practise now:** up to five words in play that were met and aren't known: first the hard ones (at least 5 answers, under 80%), then those with few answers, then those that are nearly there. Below them, up to three pairs that were taken for each other at least 3 times in the last 28 days, in either direction, unless both words are known by now.
 - **Words,** weakest first, in the three groups of §10.3. Each shows its picture, its name, and an arrow when it is getting better or worse (the last 10 selection trials against the 10 before, when both have ≥ 5).
 - **A word's page:** first-try accuracy over the last 10 selection trials (with n), when it was last seen, and the days it was said aloud.
 - **Journal** (§10.3).
@@ -610,7 +615,9 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 
 **Version 1.5: whom the child loves, and who the child is** (§18, v14).
 
-**Next, agreed:** one simple page that sums up the progress, and removing a game from the journal (1.6). One more racer for each of the other worlds, once its drawing is approved.
+**Version 1.6: progress at a glance** (§18, v15).
+
+**Next, agreed:** one more racer for each of the other worlds, once its drawing is approved.
 
 **Phase 2: full insight.** The full analytics (§11.2), the SLP report (§11.3), and probe images with the extra-photo UI.
 
@@ -750,3 +757,9 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Calls made while building (review these): a sixth color, red, since a fire engine is red; a child who collected at least four stickers before this version gets a special one next; the figure appears next to the name once someone opened its screen, and until then the racer stands there.
 - Next for the library: people and their jobs, places, feelings. Words such as "on" and "under" need games of their own first.
 - New worlds wait: it is better to deepen what a child already likes.
+
+**Changed in v15 (2026-12-29), version 1.6:**
+
+- Asked by the family: one simple page that shows how it is going. It is now the first tab of the progress page (§11.1). Words that were learned and words that a parent marked are counted apart, so the page never shows a mark as progress.
+- Also asked for: deleting a game from the journal (§10.3).
+- Calls made while building (review these): a word that was said on three days counts as learned, as in §7; the chart shows the words that were known at the end of each week, so it can also go down; pairs count only the last 28 days; there is one chart and no percentages.

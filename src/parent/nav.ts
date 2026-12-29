@@ -7,6 +7,9 @@ export interface Target {
   setName?: string
 }
 
+/** What the progress page shows. */
+export type ProgressTab = 'summary' | 'words' | 'journal'
+
 /** The pages of the parent area. */
 export type Page =
   | { name: 'menu' }
@@ -26,7 +29,7 @@ export type Page =
   | { name: 'record'; wordIds: string[]; then?: 'back'; at?: number }
   | { name: 'ready' }
   | { name: 'word'; id: string }
-  | { name: 'progress'; tab?: 'words' | 'journal' }
+  | { name: 'progress'; tab?: ProgressTab }
   | { name: 'said'; dayKey: string }
   | { name: 'children' }
   /** Without an id: a new child. */

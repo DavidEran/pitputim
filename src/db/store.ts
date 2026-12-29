@@ -396,6 +396,17 @@ export async function closeAbandonedRuns(): Promise<void> {
   }
 }
 
+/**
+ * Deletes a game with its answers, as if it was never played: for a game that somebody else
+ * played, for example. Stickers are never taken back, and words that were said stay in the journal.
+ */
+export async function deleteGame(sessionId: string): Promise<void> {
+  await db.transaction('rw', db.sessions, db.trials, async () => {
+    await db.sessions.delete(sessionId)
+    await db.trials.where('sessionId').equals(sessionId).delete()
+  })
+}
+
 /** Whether the parent area opens only with a long press. For the whole iPad, and off until a parent turns it on. */
 export async function getParentLock(): Promise<boolean> {
   return (await db.meta.get('parentLock'))?.value === true

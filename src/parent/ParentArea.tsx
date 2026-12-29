@@ -103,7 +103,7 @@ export function ParentArea({
         return (
           <ProgressPage
             {...props}
-            tab={page.tab ?? 'words'}
+            tab={page.tab ?? 'summary'}
             // Kept with the page, so that coming back from a word opens the same tab.
             onTab={(tab) => nav.swap({ name: 'progress', tab })}
           />

@@ -79,7 +79,7 @@ export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needR
             sets.length ? `${sets.length === 1 ? 'סט אחד' : `${sets.length} סטים`} · ${countWords(allWords(data).length)}` : 'ציורים מוכנים או צילום',
             sets.length ? { name: 'sets' } : { name: 'library' },
           )}
-          {item(<ChartIcon />, 'התקדמות', 'אילו מילים כבר מוכרות, ויומן של כל המשחקים', { name: 'progress' })}
+          {item(<ChartIcon />, 'התקדמות', 'מה כבר נלמד, מה לתרגל עכשיו, ויומן של כל המשחקים', { name: 'progress' })}
           {item(<ParentIcon />, 'ילדים', 'שם, ומה אוהבים: מכוניות, חלל, חיות… אפשר גם כמה ילדים', { name: 'children' })}
           {item(<SettingsIcon />, 'הגדרות', 'פעלים בזכר או בנקבה, ואורך המשחקים', { name: 'settings' })}
           {item(<BackupIcon />, 'גיבוי ושחזור', 'שמירת הכול בקובץ', { name: 'backup' })}

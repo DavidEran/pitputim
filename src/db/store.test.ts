@@ -221,6 +221,20 @@ test('runs cut off by closing the app are closed, and empty ones are dropped', a
   expect(await db.sessions.get('done')).toMatchObject({ endedReason: 'completed' })
 })
 
+test('a deleted game takes its answers with it, and leaves stickers and what was said', async () => {
+  const child = await store.createChild({ name: 'a', worlds: [] })
+  const base = { childId: child.id, dayKey: '2026-01-20', game: 'race' as const, startedAt: 1, appVersion: 'x' }
+  await db.sessions.bulkAdd([{ id: 'wrong', ...base }, { id: 'right', ...base }])
+  await db.trials.bulkAdd(['wrong', 'wrong', 'right'].map((sessionId) => trial('w', { childId: child.id, sessionId })))
+  await db.stickers.add({ id: 'x', childId: child.id, sessionId: 'wrong', sticker: '🚒', reason: 'race', ts: 1 })
+  await store.addSaid({ childId: child.id, wordId: 'w', sessionId: 'wrong' })
+  await store.deleteGame('wrong')
+  const data = await store.loadGameData(child.id)
+  expect(data.sessions.map((s) => s.id)).toEqual(['right'])
+  expect(data.trials.map((t) => t.sessionId)).toEqual(['right'])
+  expect([await db.stickers.count(), data.said.length]).toEqual([1, 1])
+})
+
 describe('children', () => {
   test('keep a choice that was made while a game was open', async () => {
     const { id } = await store.createChild({ name: 'a', worlds: [] })

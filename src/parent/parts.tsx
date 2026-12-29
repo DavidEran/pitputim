@@ -167,11 +167,14 @@ export function TextField({
 /** A button that asks once more before it does something that can't be undone. */
 export function ConfirmButton({
   children,
+  label,
   question,
   confirm,
   onConfirm,
 }: {
   children: ReactNode
+  /** For a small button with only an icon. */
+  label?: string
   question: string
   confirm: string
   onConfirm: () => void
@@ -179,7 +182,7 @@ export function ConfirmButton({
   const [asking, setAsking] = useState(false)
   if (!asking) {
     return (
-      <button type="button" className="button danger" onClick={() => setAsking(true)}>
+      <button type="button" className={label ? 'quiet-button' : 'button danger'} aria-label={label} onClick={() => setAsking(true)}>
         {children}
       </button>
     )

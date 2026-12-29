@@ -1,34 +1,35 @@
 import { useState } from 'react'
-import { removeSaid } from '../db/store'
+import { deleteGame, removeSaid } from '../db/store'
 import type { Said } from '../db/types'
 import { journal, progressRows, type DayLog, type ProgressRow } from '../engine/progress'
 import { THRESHOLDS, type Stage } from '../engine/stages'
+import { summary, type Played, type Summary as Sums } from '../engine/summary'
 import { GAME_NAMES } from '../ui/GameArt'
-import { CheckIcon, CrossIcon, PlusIcon, SpeechIcon } from '../ui/icons'
+import { CheckIcon, CrossIcon, PlusIcon, SpeechIcon, SwapIcon, TrashIcon } from '../ui/icons'
 import { howText } from '../ui/saidHow'
-import { dayText, labelOf, ofChild } from './data'
-import type { PageProps } from './nav'
-import { Choice, PageFrame, WordTile } from './parts'
+import { countWords, dayText, labelOf, ofChild } from './data'
+import type { PageProps, ProgressTab } from './nav'
+import { Choice, ConfirmButton, PageFrame, WordPicture, WordTile } from './parts'
 
-type Tab = 'words' | 'journal'
-
-const ABOUT: Record<Tab, string> = {
+const ABOUT: Record<ProgressTab, string> = {
+  summary: 'במבט אחד: כמה שיחקתם, מה כבר נלמד, ומה כדאי לתרגל עכשיו.',
   words: 'כאן רואים אילו מילים עוד חדשות ואילו כבר מוכרות. הקשה על מילה פותחת את כל הפרטים שלה.',
-  journal: 'כאן נשמר כל מה שקרה: במה שיחקתם, מה היה נכון, ואילו מילים נאמרו בקול.',
+  journal: 'כאן נשמר כל מה שקרה: במה שיחקתם, מה היה נכון, ואילו מילים נאמרו בקול. משחק שמישהו אחר שיחק אפשר למחוק.',
 }
 
-/** How it is going (spec §11): the words by how well they are known, and a journal of every day. */
-export function ProgressPage({ data, nav, tab, onTab }: PageProps & { tab: Tab; onTab: (tab: Tab) => void }) {
+/** How it is going (spec §11): at a glance, the words by how well they are known, and a journal of every day. */
+export function ProgressPage({ data, nav, tab, onTab }: PageProps & { tab: ProgressTab; onTab: (tab: ProgressTab) => void }) {
   return (
     <PageFrame
       nav={nav}
       title={ofChild(data, 'התקדמות')}
       about={ABOUT[tab]}
       actions={
-        <Choice<Tab>
+        <Choice<ProgressTab>
           label="מה להראות"
           value={tab}
           options={[
+            { value: 'summary', text: 'סיכום' },
             { value: 'words', text: 'מילים' },
             { value: 'journal', text: 'יומן' },
           ]}
@@ -36,8 +37,135 @@ export function ProgressPage({ data, nav, tab, onTab }: PageProps & { tab: Tab; 
         />
       }
     >
-      {tab === 'words' ? <Words data={data} nav={nav} /> : <Journal data={data} nav={nav} />}
+      {tab === 'summary' && <Summary data={data} nav={nav} />}
+      {tab === 'words' && <Words data={data} nav={nav} />}
+      {tab === 'journal' && <Journal data={data} nav={nav} />}
     </PageFrame>
+  )
+}
+
+const countDays = (n: number) => (n === 1 ? 'יום אחד' : `${n} ימים`)
+const countMinutes = (n: number) => (n === 1 ? 'דקה' : `${n} דקות`)
+const playedText = ({ days, minutes }: Played) => (days ? `${countDays(days)}, ${countMinutes(minutes)}` : 'לא שיחקתם')
+
+function Summary({ data, nav }: PageProps) {
+  const s = summary(data.snapshot, data.said, Date.now())
+  if (!data.snapshot.sessions.length && !s.learned && !s.marked) {
+    return <p className="empty-note">עוד אין מה לסכם. אחרי המשחק הראשון רואים כאן איך הולך.</p>
+  }
+  const { accuracy, window, minDays, recapDays } = THRESHOLDS
+  return (
+    <>
+      <div className="summary-top">
+        <section className="panel">
+          <h2>השבוע</h2>
+          <div className="figures">
+            <Figure value={s.thisWeek.days} label={s.thisWeek.days === 1 ? 'יום' : 'ימים'} />
+            <Figure value={s.thisWeek.minutes} label={s.thisWeek.minutes === 1 ? 'דקה' : 'דקות'} />
+          </div>
+          <p className="note">בשבוע שעבר: {playedText(s.lastWeek)}.</p>
+        </section>
+        <section className="panel">
+          <h2>מילים</h2>
+          <div className="figures">
+            <Figure value={s.learned} label="נלמדו" tint="learned" />
+            <Figure value={s.learning} label="עוד לומדים" />
+            <Figure value={s.marked} label="סומנו מראש כמוכרות" />
+          </div>
+          {s.waiting > 0 && <p className="note">עוד {countWords(s.waiting)} במשחק, שעוד לא הופיעו.</p>}
+          <Weeks weeks={s.weeks} />
+          <p className="note">
+            נלמדו: {accuracy * window} נכונות מתוך {window}, ב-{minDays} ימים שונים לפחות, או נאמרו בקול ב-{recapDays} ימים.
+          </p>
+        </section>
+      </div>
+      <section className="panel practise">
+        <h2>מה לתרגל עכשיו</h2>
+        <Practise s={s} data={data} nav={nav} />
+      </section>
+    </>
+  )
+}
+
+const Figure = ({ value, label, tint = '' }: { value: number; label: string; tint?: string }) => (
+  <p className={`figure ${tint}`}>
+    <b>{value}</b> <span>{label}</span>
+  </p>
+)
+
+const shortDate = (ts: number) => new Date(ts).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })
+
+/** The learned words at the end of every week. One week, or weeks without a learned word, are no chart yet. */
+function Weeks({ weeks }: Pick<Sums, 'weeks'>) {
+  const most = Math.max(...weeks.map((w) => w.learned))
+  if (weeks.length < 2 || !most) return null
+  return (
+    <figure className="weeks">
+      <figcaption>כמה מילים נלמדו עד סוף כל שבוע</figcaption>
+      <ol>
+        {weeks.map(({ start, learned }, i) => {
+          const now = i === weeks.length - 1
+          return (
+            <li key={start} aria-label={`${now ? 'השבוע' : `השבוע של ${shortDate(start)}`}: ${countWords(learned)}`}>
+              <span>{learned}</span>
+              <i style={{ height: `${(learned / most) * 100}%` }} />
+              <small>{now ? 'השבוע' : shortDate(start)}</small>
+            </li>
+          )
+        })}
+      </ol>
+    </figure>
+  )
+}
+
+function Practise({ s, data, nav }: PageProps & { s: Sums }) {
+  if (!s.practise.length) {
+    const { inPlay, current } = data.snapshot
+    return (
+      <p className="note">
+        {!inPlay.length
+          ? 'אין עכשיו מילים במשחק. בוחרים סטים ב"כרטיסיות".'
+          : current.length
+            ? 'יש מילים שעוד לא הופיעו במשחק. מתחילים איתן ב"הכרות".'
+            : 'כל המילים שבמשחק כבר מוכרות. זה זמן טוב להוסיף סט חדש.'}
+      </p>
+    )
+  }
+  return (
+    <>
+      <p className="note">הקשות ביותר ראשונות, והמשחקים כבר מביאים אותן יותר. כדאי לומר אותן גם באמצע היום.</p>
+      <div className="tiles">
+        {s.practise.map((info) => (
+          <WordTile
+            key={info.word.id}
+            info={info}
+            badge={<span className="badge">{info.n ? `${Math.round(info.accuracy * info.n)} מתוך ${info.n}` : 'רק הוצגה'}</span>}
+            onClick={() => nav.open({ name: 'word', id: info.word.id })}
+          />
+        ))}
+      </div>
+      {s.pairs.length > 0 && (
+        <>
+          <h3>מתבלבלות זו בזו</h3>
+          <ul className="pairs">
+            {s.pairs.map(({ words: [a, b], count }) => (
+              <li key={a.word.id + b.word.id}>
+                <WordPicture info={a} />
+                <SwapIcon />
+                <WordPicture info={b} />
+                <span>
+                  <b>
+                    {labelOf(a)} / {labelOf(b)}
+                  </b>
+                  <small>{count} פעמים בחודש האחרון</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="note">אפשר לשים את שתי התמונות זו ליד זו, ולדבר על מה ששונה ביניהן.</p>
+        </>
+      )}
+    </>
   )
 }
 
@@ -147,13 +275,23 @@ function Day({ log, data, nav }: PageProps & { log: DayLog }) {
         const minutes = Math.max(1, Math.round((session.activeMs ?? 0) / 60_000))
         return (
           <div key={session.id} className="day-game">
-            <p>
-              <b>{GAME_NAMES[session.game]}</b>{' '}
-              <small>
-                {minutes === 1 ? 'דקה' : `${minutes} דקות`}
-                {judged.length > 0 && ` · ${judged.filter((r) => r.right).length} מתוך ${judged.length} נכון בפעם הראשונה`}
-              </small>
-            </p>
+            <div className="day-game-head">
+              <p>
+                <b>{GAME_NAMES[session.game]}</b>{' '}
+                <small>
+                  {countMinutes(minutes)}
+                  {judged.length > 0 && ` · ${judged.filter((r) => r.right).length} מתוך ${judged.length} נכון בפעם הראשונה`}
+                </small>
+              </p>
+              <ConfirmButton
+                label={`למחוק מהיומן את המשחק "${GAME_NAMES[session.game]}"`}
+                question="למחוק את המשחק? התשובות שלו לא ייספרו בהתקדמות. מדבקות נשארות."
+                confirm="כן, למחוק"
+                onConfirm={() => nav.attempt(() => deleteGame(session.id))}
+              >
+                <TrashIcon />
+              </ConfirmButton>
+            </div>
             <ul className="day-words">
               {results.map(({ wordId, right }) => (
                 <li key={wordId} className={right === undefined ? '' : right ? 'right' : 'wrong'}>
