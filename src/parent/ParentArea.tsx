@@ -7,6 +7,7 @@ import { ChildPage, ChildrenPage } from './ChildrenPages'
 import { useParentData } from './data'
 import { MenuPage } from './MenuPage'
 import type { Nav, Page } from './nav'
+import { CutPage } from './CutPage'
 import { CropPage, PhotoPage } from './PhotoPage'
 import { ProgressPage } from './ProgressPage'
 import { RecordPage } from './RecordPage'
@@ -81,13 +82,15 @@ export function ParentArea({
       case 'library':
         return <LibraryPage {...props} target={page} />
       case 'photo':
-        return <PhotoPage {...props} target={page} />
+        return <PhotoPage {...props} target={page} wordIds={page.wordIds} />
       case 'existing':
         return <ExistingPage {...props} target={page} />
       case 'new-set':
         return <NewSetPage {...props} />
       case 'crop':
         return <CropPage {...props} key={page.imageId} imageId={page.imageId} />
+      case 'cut':
+        return <CutPage {...props} setId={page.setId} />
       case 'known':
         return <KnownPage {...props} wordIds={page.wordIds} />
       case 'record':

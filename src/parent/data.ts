@@ -2,7 +2,7 @@ import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
 import { needsBackup } from '../backup/backup'
 import { getChild, getChildren, getParentLock, loadGameData } from '../db/store'
-import type { CardSet, Category, Child, Said, VerbForm } from '../db/types'
+import type { CardSet, Category, Child, Said, VerbForm, WordImage } from '../db/types'
 import { buildSnapshot, fitsForm, type Snapshot, type WordInfo } from '../engine/snapshot'
 import type { Stage } from '../engine/stages'
 
@@ -58,6 +58,10 @@ export const wordsOfSet = (data: ParentData, set: CardSet): WordInfo[] => wordsB
 
 export const wordsById = (data: ParentData, ids: string[]): WordInfo[] =>
   ids.map((id) => data.snapshot.info.get(id)).filter((w): w is WordInfo => w !== undefined && !w.word.hidden)
+
+/** The photos that are still as they were taken, maybe with the table around the card. */
+export const uncutPhotos = (words: WordInfo[]): { info: WordInfo; image: WordImage }[] =>
+  words.flatMap((info) => info.images.filter((i) => i.source === 'photo' && i.blobId && !i.originalBlobId).map((image) => ({ info, image })))
 
 export const allWords = (data: ParentData): WordInfo[] =>
   [...data.snapshot.info.values()].filter((w) => !w.word.hidden).sort((a, b) => a.word.label.localeCompare(b.word.label, 'he'))

@@ -890,6 +890,68 @@
   left: 18px;
 }
 
+/* ---------- Cutting cards out of photos ---------- */
+/* After .tiles, which it changes. */
+.photo-cards {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.photo-card > button:first-child {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.photo-card .badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  max-width: calc(100% - 12px);
+  white-space: normal;
+}
+
+.photo-card .button.wide {
+  min-width: 0;
+}
+
+.cuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 16px;
+}
+
+.cut-pictures {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  align-items: end;
+  gap: 14px;
+  width: 100%;
+}
+
+.cut-pictures figure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.cut-pictures .picture {
+  height: 150px;
+}
+
+.cut-pictures .after .picture {
+  height: 230px;
+}
+
+.cut-card.off .after .picture {
+  opacity: 0.35;
+}
+
 .cropper-area {
   --room: calc(100vh - 260px);
   display: grid;
@@ -1098,6 +1160,11 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
+}
+
+/* The five colors, in one row. */
+.world-picker.paints {
+  grid-template-columns: repeat(5, 1fr);
 }
 
 .world-choice {

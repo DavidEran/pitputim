@@ -40,7 +40,7 @@ describe('cards', () => {
 
   test('photos are stored without a name, as separate words', async () => {
     const set = await store.createSet('a')
-    const ids = await store.addPhotos(set.id, [new Blob(['x']), new Blob(['y'])])
+    const ids = await store.addPhotos(set.id, [{ photo: new Blob(['x']) }, { photo: new Blob(['y']) }])
     expect((await db.sets.get(set.id))!.wordIds).toEqual(ids)
     expect((await db.words.bulkGet(ids)).map((w) => w!.label)).toEqual(['', ''])
     expect(await store.findByLabel('')).toBeUndefined()
@@ -49,7 +49,7 @@ describe('cards', () => {
   test('a photo joins a word that is already there, with its recording', async () => {
     const [a, b] = [await store.createSet('a'), await store.createSet('b')]
     const [dog] = await store.addLibraryCards(a.id, [card('dog')])
-    const [one, two] = await store.addPhotos(b.id, [new Blob(['x']), new Blob(['y'])])
+    const [one, two] = await store.addPhotos(b.id, [{ photo: new Blob(['x']) }, { photo: new Blob(['y']) }])
     await store.setRecording(one, clip('first'))
     await store.setRecording(two, clip('second'))
     await store.joinWord(one, dog)
@@ -66,7 +66,7 @@ describe('cards', () => {
   test('a joined photo brings what other children did with it', async () => {
     const set = await store.createSet('a')
     const [dog] = await store.addLibraryCards(set.id, [card('dog')])
-    const [photo] = await store.addPhotos(set.id, [new Blob(['x'])])
+    const [photo] = await store.addPhotos(set.id, [{ photo: new Blob(['x']) }])
     await db.trials.add(trial(photo, { id: 't', childId: 'other' }))
     await store.setKnown('other', photo, true)
     await store.joinWord(photo, dog)
@@ -78,7 +78,7 @@ describe('cards', () => {
     const child = await store.createChild({ name: '', worlds: ['vehicles'] })
     const set = await store.createSet('a')
     const [dog, sleep] = await store.addLibraryCards(set.id, [card('dog'), card('sleep')])
-    const [cup, unknown] = await store.addPhotos(set.id, [new Blob(['x']), new Blob(['y'])])
+    const [cup, unknown] = await store.addPhotos(set.id, [{ photo: new Blob(['x']) }, { photo: new Blob(['y']) }])
     await store.updateWord(cup, { kind: 'dishes' })
     const kindOf = async (id: string) => (await store.loadGameData(child.id)).words.find((w) => w.id === id)!.kind
     expect(await Promise.all([dog, sleep, cup, unknown].map(kindOf))).toEqual(['animals', undefined, 'dishes', undefined])
@@ -87,20 +87,41 @@ describe('cards', () => {
     expect(await kindOf(unknown)).toBe('dishes')
   })
 
-  test('a cropped photo takes the place of the first one', async () => {
+  test('a cut photo takes the place of the first one, which is kept and can come back', async () => {
     const set = await store.createSet('a')
-    const [id] = await store.addPhotos(set.id, [new Blob(['x'])])
-    const [image] = await db.images.where('wordId').equals(id).toArray()
-    await store.replacePhoto(image.id, new Blob(['cropped']))
-    const { blobId } = (await db.images.get(image.id))!
-    expect(blobId).not.toBe(image.blobId)
-    expect(await (await db.blobs.get(blobId!))!.data.text()).toBe('cropped')
-    expect(await db.blobs.count()).toBe(1)
+    const [id] = await store.addPhotos(set.id, [{ photo: new Blob(['table']) }])
+    const stored = async () => {
+      const [image] = await db.images.where('wordId').equals(id).toArray()
+      const text = async (blobId?: string) => blobId && (await db.blobs.get(blobId))!.data.text()
+      return { imageId: image.id, picture: await text(image.blobId), original: await text(image.originalBlobId), files: await db.blobs.count() }
+    }
+    const { imageId } = await stored()
+    await store.turnedPhoto(imageId, new Blob(['table, turned']))
+    expect(await stored()).toMatchObject({ picture: 'table, turned', original: undefined, files: 1 })
+    await store.cutPhoto(imageId, new Blob(['card']))
+    expect(await stored()).toMatchObject({ picture: 'card', original: 'table, turned', files: 2 })
+    // Cut again and turned: the whole photo is still the first one.
+    await store.cutPhoto(imageId, new Blob(['small card']))
+    await store.turnedPhoto(imageId, new Blob(['small card, turned']))
+    expect(await stored()).toMatchObject({ picture: 'small card, turned', original: 'table, turned', files: 2 })
+    await store.uncutPhoto(imageId)
+    expect(await stored()).toMatchObject({ picture: 'table, turned', original: undefined, files: 1 })
+    await store.uncutPhoto(imageId)
+    expect(await stored()).toMatchObject({ picture: 'table, turned', files: 1 })
+  })
+
+  test('a photo that was cut when it was added is deleted with its original', async () => {
+    const set = await store.createSet('a')
+    const [id] = await store.addPhotos(set.id, [{ photo: new Blob(['card']), original: new Blob(['table']) }])
+    expect(await db.blobs.count()).toBe(2)
+    expect((await buildBackup(0)).counts.photos).toBe(1)
+    await store.deleteWord(id)
+    expect(await db.blobs.count()).toBe(0)
   })
 
   test('a drawing joins a photographed word with the same label', async () => {
     const set = await store.createSet('a')
-    const [id] = await store.addPhotos(set.id, [new Blob(['x'])])
+    const [id] = await store.addPhotos(set.id, [{ photo: new Blob(['x']) }])
     await store.updateWord(id, { label: ' כֶּלֶב ' })
     expect(await store.addLibraryCards(set.id, [card('dog'), card('cat')])).toContain(id)
     expect(await db.words.count()).toBe(2)
@@ -143,7 +164,7 @@ describe('cards', () => {
 
   test('a drawing of a verb makes the photo it joins a verb', async () => {
     const set = await store.createSet('a')
-    const [id] = await store.addPhotos(set.id, [new Blob(['x'])])
+    const [id] = await store.addPhotos(set.id, [{ photo: new Blob(['x']) }])
     await store.updateWord(id, { label: 'שותה' })
     expect(await store.addLibraryCards(set.id, [card('drink')])).toEqual([id])
     expect(await db.words.get(id)).toMatchObject({ category: 'verb', form: 'm', verb: 'drink' })
@@ -257,7 +278,7 @@ describe('backup', () => {
     const set = await store.createSet('a')
     const [dog] = await store.addLibraryCards(set.id, [card('dog'), card('cat')])
     await store.setRecording(dog, clip('dog'))
-    await store.addPhotos(set.id, [new Blob(['jpg'], { type: 'image/jpeg' })])
+    await store.addPhotos(set.id, [{ photo: new Blob(['jpg'], { type: 'image/jpeg' }) }])
     await store.setKnown(child.id, dog, true)
     await db.trials.add(trial(dog))
     await store.addSaid({ childId: child.id, wordId: dog, note: 'at lunch', outside: true })

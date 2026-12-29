@@ -50,7 +50,7 @@ function count(tables: BackupData['tables'], blobs: { kind: StoredBlob['kind'] }
   return {
     sets: tables.sets.length,
     words: tables.words.filter((w) => !w.hidden).length,
-    photos: blobs.filter((b) => b.kind === 'image').length,
+    photos: tables.images.filter((i) => i.source === 'photo').length,
     recordings: blobs.filter((b) => b.kind === 'audio').length,
     playDays: new Set(tables.sessions.map((s) => s.dayKey)).size,
   }

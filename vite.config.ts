@@ -18,7 +18,11 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['apple-touch-icon-180x180.png', 'icon.svg'],
       manifest,
-      workbox: { globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        // scanic's optional neural network, which the app never loads.
+        globIgnores: ['**/scanic-ml*', '**/scanic-wasm_nn*'],
+      },
     }),
   ],
   define: {

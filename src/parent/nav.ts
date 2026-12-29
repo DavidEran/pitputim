@@ -14,9 +14,12 @@ export type Page =
   | { name: 'set'; id: string }
   | { name: 'new-set' }
   | ({ name: 'library' } & Target)
-  | ({ name: 'photo' } & Target)
+  /** With the photos that were added here, so they are still there after a visit to another page. */
+  | ({ name: 'photo'; wordIds?: string[] } & Target)
   | ({ name: 'existing' } & Target)
   | { name: 'crop'; imageId: string }
+  /** Cutting the photos that are already in a set. */
+  | { name: 'cut'; setId: string }
   /** Without words: all the words in play. */
   | { name: 'known'; wordIds?: string[] }
   /** 'back' returns to the page before, and otherwise the parent is asked to play. `at`: the word to start from. */

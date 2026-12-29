@@ -26,7 +26,7 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
               <Picture image={image} />
               {image.source === 'photo' && (
                 <button type="button" className="button crop-button" onClick={() => nav.open({ name: 'crop', imageId: image.id })}>
-                  <CropIcon /> חיתוך
+                  <CropIcon /> חיתוך וסיבוב
                 </button>
               )}
             </div>

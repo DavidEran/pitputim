@@ -9,6 +9,9 @@ export const MAX_IMAGE_SIDE = 1024
 /** The long side while the parent turns and crops. Leaves enough detail for a small crop. */
 const WORKING_SIDE = 2048
 
+/** The long side of the whole photo that is kept next to a cut one, to cut it again or go back. */
+const ORIGINAL_SIDE = 1400
+
 /** The largest size within maxSide that keeps the aspect ratio. Never upscales. */
 export function fitWithin(w: number, h: number, maxSide: number): { width: number; height: number } {
   const scale = Math.min(1, maxSide / Math.max(w, h))
@@ -18,7 +21,7 @@ export function fitWithin(w: number, h: number, maxSide: number): { width: numbe
   }
 }
 
-interface Decoded {
+export interface Decoded {
   source: CanvasImageSource
   width: number
   height: number
@@ -29,7 +32,7 @@ interface Decoded {
  * Decodes an image the right way up. Tries createImageBitmap with EXIF
  * orientation, and then an <img> element, which applies it by itself.
  */
-async function decodeOriented(file: Blob): Promise<Decoded> {
+export async function decodeOriented(file: Blob): Promise<Decoded> {
   if (typeof createImageBitmap === 'function') {
     try {
       const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
@@ -66,31 +69,53 @@ export interface Photo {
   height: number
 }
 
-/** Cuts, shrinks and turns a picture, and encodes it as a JPEG. The crop is taken before the turn. */
-async function redraw(file: Blob, maxSide: number, quality: number, crop = WHOLE, turn = false): Promise<Photo> {
-  const image = await decodeOriented(file)
+/** Cuts, shrinks and turns a picture. The crop is taken before the turn. */
+export function draw(image: Decoded, maxSide: number, crop = WHOLE, turn = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const cut = { w: crop.w * image.width, h: crop.h * image.height }
   const { width, height } = fitWithin(cut.w, cut.h, maxSide)
-  const canvas = document.createElement('canvas')
-  canvas.width = turn ? height : width
-  canvas.height = turn ? width : height
+  const [canvas, ctx] = newCanvas(turn ? height : width, turn ? width : height)
+  if (turn) {
+    ctx.translate(height, 0)
+    ctx.rotate(Math.PI / 2)
+  }
+  ctx.drawImage(image.source, crop.x * image.width, crop.y * image.height, cut.w, cut.h, 0, 0, width, height)
+  return [canvas, ctx]
+}
+
+async function redraw(file: Blob, maxSide: number, quality: number, crop = WHOLE, turn = false): Promise<Photo> {
+  const image = await decodeOriented(file)
   try {
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('canvas 2d unavailable')
-    ctx.imageSmoothingQuality = 'high'
-    if (turn) {
-      ctx.translate(height, 0)
-      ctx.rotate(Math.PI / 2)
-    }
-    ctx.drawImage(image.source, crop.x * image.width, crop.y * image.height, cut.w, cut.h, 0, 0, width, height)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
-    if (!blob) throw new Error('canvas.toBlob returned nothing')
-    return { blob, width: canvas.width, height: canvas.height }
+    return await toJpeg(draw(image, maxSide, crop, turn)[0], quality)
   } finally {
     image.free()
-    // iOS limits total canvas memory: free this one now.
-    canvas.width = 0
-    canvas.height = 0
+  }
+}
+
+export function newCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas 2d unavailable')
+  ctx.imageSmoothingQuality = 'high'
+  return [canvas, ctx]
+}
+
+/** iOS limits the memory of all canvases together, so each is freed as soon as it isn't needed. */
+export function freeCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0
+  canvas.height = 0
+}
+
+/** The canvas as a JPEG. The canvas can't be used after that. */
+export async function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Photo> {
+  const { width, height } = canvas
+  try {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+    if (!blob) throw new Error('canvas.toBlob returned nothing')
+    return { blob, width, height }
+  } finally {
+    freeCanvas(canvas)
   }
 }
 
@@ -98,10 +123,14 @@ async function redraw(file: Blob, maxSide: number, quality: number, crop = WHOLE
 export const openPhoto = (file: Blob): Promise<Photo> => redraw(file, WORKING_SIDE, 0.92)
 
 /** A quarter turn clockwise. */
-export const turnPhoto = (photo: Photo): Promise<Photo> => redraw(photo.blob, WORKING_SIDE, 0.92, WHOLE, true)
+export const turnPhoto = (file: Blob): Promise<Photo> => redraw(file, WORKING_SIDE, 0.92, WHOLE, true)
 
-/** A photo that is stored as it is. It can be cropped later. */
-export const wholePhoto = (file: Blob): Promise<Photo> => redraw(file, MAX_IMAGE_SIDE, 0.85)
+/** The whole photo, to keep next to a cut one. */
+export const originalOf = (image: Decoded): Promise<Photo> => toJpeg(draw(image, ORIGINAL_SIDE)[0], 0.85)
+export const keptPhoto = (file: Blob): Promise<Photo> => redraw(file, ORIGINAL_SIDE, 0.85)
+
+/** The whole photo, to store as it is. */
+export const wholeOf = (image: Decoded): Promise<Photo> => toJpeg(draw(image, MAX_IMAGE_SIDE)[0], 0.85)
 
 /** The picture to store. */
 export const cropPhoto = (photo: Photo, crop: Crop): Promise<Photo> => redraw(photo.blob, MAX_IMAGE_SIDE, 0.85, crop)

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createSet, deleteSet, moveToSet, renameSet, setHidden, setInPlay, takeFromSet } from '../db/store'
 import type { CardSet } from '../db/types'
-import { CameraIcon, CardsIcon, CheckIcon, EyeOffIcon, MicIcon, PlusIcon, PencilIcon, StarIcon, TrashIcon } from '../ui/icons'
+import { CameraIcon, CardsIcon, CheckIcon, CropIcon, EyeOffIcon, MicIcon, PlusIcon, PencilIcon, StarIcon, TrashIcon } from '../ui/icons'
 import {
   allWords,
   chosenText,
@@ -13,6 +13,7 @@ import {
   toggled,
   unfinished,
   withoutRecording,
+  uncutPhotos,
   wordsOfSet,
   type ParentData,
 } from './data'
@@ -84,6 +85,7 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
   const todo = unfinished(words)
   const waiting = words.filter(isWaiting).length
   const others = allWords(data).length > words.length
+  const uncut = uncutPhotos(words).length > 0
   return (
     <PageFrame
       nav={nav}
@@ -111,6 +113,11 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
         <button type="button" className="button" onClick={() => nav.open({ name: 'photo', setId: id })}>
           <CameraIcon /> צילום והעלאת תמונות
         </button>
+        {uncut && (
+          <button type="button" className="button" onClick={() => nav.open({ name: 'cut', setId: id })}>
+            <CropIcon /> לחתוך תמונות קיימות
+          </button>
+        )}
         <button type="button" className="button" onClick={() => nav.open({ name: 'library', setId: id })}>
           <PencilIcon /> הוספת ציורים
         </button>

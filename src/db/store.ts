@@ -215,15 +215,22 @@ export async function findByLabel(label: string, form?: VerbForm): Promise<Word 
   )
 }
 
+export interface NewPhoto {
+  photo: Blob
+  /** The whole photo, when `photo` was cut out of it. */
+  original?: Blob
+}
+
 /** Adds photos to a set, each as a new word without a name. Returns the word ids. */
-export async function addPhotos(setId: string, photos: Blob[]): Promise<string[]> {
+export async function addPhotos(setId: string, photos: NewPhoto[]): Promise<string[]> {
   return db.transaction('rw', db.sets, db.words, db.images, db.blobs, async () => {
     const ids: string[] = []
-    for (const data of photos) {
-      const [wordId, blobId, createdAt] = [newId(), newId(), Date.now()]
+    for (const { photo, original } of photos) {
+      const [wordId, createdAt] = [newId(), Date.now()]
+      const blobId = await addImage(photo)
+      const originalBlobId = original && (await addImage(original))
       await db.words.add({ id: wordId, label: '', category: 'noun', hidden: false, createdAt })
-      await db.blobs.add({ id: blobId, kind: 'image', data })
-      await db.images.add({ id: newId(), wordId, source: 'photo', blobId, role: 'practice', createdAt })
+      await db.images.add({ id: newId(), wordId, source: 'photo', blobId, originalBlobId, role: 'practice', createdAt })
       ids.push(wordId)
     }
     await addToSet(setId, ids)
@@ -231,14 +238,39 @@ export async function addPhotos(setId: string, photos: Blob[]): Promise<string[]
   })
 }
 
-/** Puts another photo, such as a cropped one, in place of a photo. */
-export async function replacePhoto(imageId: string, photo: Blob): Promise<void> {
+async function addImage(data: Blob): Promise<string> {
+  const id = newId()
+  await db.blobs.add({ id, kind: 'image', data })
+  return id
+}
+
+/** Puts a cut photo in place of a photo. The first one, with all that is in it, is kept. */
+export async function cutPhoto(imageId: string, photo: Blob): Promise<void> {
   await db.transaction('rw', db.images, db.blobs, async () => {
-    const old = (await db.images.get(imageId))?.blobId
-    const blobId = newId()
-    await db.blobs.add({ id: blobId, kind: 'image', data: photo })
-    await db.images.update(imageId, { blobId })
-    if (old) await db.blobs.delete(old)
+    const image = await db.images.get(imageId)
+    if (!image) return
+    await db.images.update(imageId, { blobId: await addImage(photo), originalBlobId: image.originalBlobId ?? image.blobId })
+    if (image.blobId && image.originalBlobId) await db.blobs.delete(image.blobId)
+  })
+}
+
+/** Puts a turned photo in place of a photo. */
+export async function turnedPhoto(imageId: string, photo: Blob): Promise<void> {
+  await db.transaction('rw', db.images, db.blobs, async () => {
+    const image = await db.images.get(imageId)
+    if (!image) return
+    await db.images.update(imageId, { blobId: await addImage(photo) })
+    if (image.blobId) await db.blobs.delete(image.blobId)
+  })
+}
+
+/** Takes the cut back: the whole photo is the picture again. */
+export async function uncutPhoto(imageId: string): Promise<void> {
+  await db.transaction('rw', db.images, db.blobs, async () => {
+    const image = await db.images.get(imageId)
+    if (!image?.originalBlobId) return
+    await db.images.update(imageId, { blobId: image.originalBlobId, originalBlobId: undefined })
+    if (image.blobId) await db.blobs.delete(image.blobId)
   })
 }
 
@@ -325,7 +357,7 @@ async function removeWords(wordIds: string[]): Promise<void> {
     }
     const word = await db.words.get(id)
     const images = await db.images.where('wordId').equals(id).toArray()
-    await db.blobs.bulkDelete([word?.audioClipId, ...images.map((i) => i.blobId)].filter((x) => x !== undefined))
+    await db.blobs.bulkDelete([word?.audioClipId, ...images.flatMap((i) => [i.blobId, i.originalBlobId])].filter((x) => x !== undefined))
     await db.images.bulkDelete(images.map((i) => i.id))
     await db.marks.filter((m) => m.wordId === id).delete()
     if (word?.oppositeWordId) await db.words.update(word.oppositeWordId, { oppositeWordId: undefined })

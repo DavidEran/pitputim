@@ -1,36 +1,54 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { db } from '../db/db'
-import { addPhotos, replacePhoto } from '../db/store'
-import { cropPhoto, dragCrop, openPhoto, turnPhoto, wholePhoto, type Corner, type Crop, type Photo } from '../media/image'
+import { addPhotos, cutPhoto, turnedPhoto, uncutPhoto, type NewPhoto } from '../db/store'
+import type { WordImage } from '../db/types'
+import type { WordInfo } from '../engine/snapshot'
+import { useImageUrl } from '../game/media'
+import { BLURRY, cardPhoto } from '../media/card'
+import { cropPhoto, dragCrop, keptPhoto, openPhoto, turnPhoto, WHOLE, type Corner, type Crop, type Photo } from '../media/image'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
 import { CameraIcon, CheckIcon, PencilIcon, PhotoIcon, PhotosIcon, RotateIcon } from '../ui/icons'
 import { targetSet } from './AddPages'
-import { wordsById } from './data'
-import { useWork, type PageProps, type Target } from './nav'
-import { PageFrame, WordTile } from './parts'
+import { labelOf, wordsById } from './data'
+import { useWork, type Nav, type PageProps, type Target } from './nav'
+import { PageFrame } from './parts'
 
+/** The frame around a photo that was not cut yet. */
 const START: Crop = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 }
 
 /** "3 תמונות", "תמונה אחת". */
-const countPhotos = (n: number) => (n === 1 ? 'תמונה אחת' : `${n} תמונות`)
+export const countPhotos = (n: number) => (n === 1 ? 'תמונה אחת' : `${n} תמונות`)
 
 /**
- * The family's own pictures, one at a time or many at once (spec §10.1). They are
- * stored right away, and the parent names and records them now or later.
+ * The family's own pictures, one at a time or many at once (spec §10.1). The card is
+ * found, straightened and cut out of each photo. They are stored right away, and the
+ * parent checks the result, and names and records them now or later.
  */
-export function PhotoPage({ data, nav, target }: PageProps & { target: Target }) {
+export function PhotoPage({ data, nav, target, wordIds = [] }: PageProps & { target: Target; wordIds?: string[] }) {
+  /** One photo without a clear card, that is cut by hand. */
   const [photo, setPhoto] = useState<Photo | null>(null)
   const [busy, work] = useWork(nav)
   const [progress, setProgress] = useState('')
   const [failed, setFailed] = useState(0)
-  const [added, setAdded] = useState<{ setId?: string; wordIds: string[] }>({ setId: target.setId, wordIds: [] })
-  const words = wordsById(data, added.wordIds)
+  const words = wordsById(data, wordIds)
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
 
-  async function store(photos: Blob[], into: typeof added): Promise<typeof added> {
-    const id = await targetSet(data, { ...target, setId: into.setId })
-    const next = { setId: id, wordIds: [...into.wordIds, ...(await addPhotos(id, photos))] }
-    setAdded(next)
+  interface Added {
+    setId?: string
+    wordIds: string[]
+  }
+  async function store(photo: NewPhoto, into: Added): Promise<Added> {
+    const setId = await targetSet(data, { ...target, setId: into.setId })
+    const next = { setId, wordIds: [...into.wordIds, ...(await addPhotos(setId, [photo]))] }
+    // The parent may have gone to another page meanwhile.
+    if (here.current) nav.swap({ name: 'photo', ...next })
     return next
   }
 
@@ -38,14 +56,15 @@ export function PhotoPage({ data, nav, target }: PageProps & { target: Target })
     if (!files.length) return
     setFailed(0)
     work(async () => {
-      if (files.length === 1) return setPhoto(await openPhoto(files[0]))
-      // One at a time: many open photos are too much for the iPad's memory.
-      let into = added
+      let into: Added = { setId: target.setId, wordIds }
       try {
+        // One at a time: many open photos are too much for the iPad's memory.
         for (const [i, file] of files.entries()) {
-          setProgress(`שומר ${i + 1} מתוך ${files.length}…`)
+          setProgress(files.length === 1 ? 'מחפש את הכרטיסייה…' : `חותך ושומר ${i + 1} מתוך ${files.length}…`)
           try {
-            into = await store([(await wholePhoto(file)).blob], into)
+            const { photo, original } = await cardPhoto(file)
+            if (!original && files.length === 1) return setPhoto(await openPhoto(file))
+            into = await store({ photo: photo.blob, original: original?.blob }, into)
           } catch (e) {
             recordError(browserStore(), 'photo', describeError(e))
             setFailed((n) => n + 1)
@@ -61,18 +80,19 @@ export function PhotoPage({ data, nav, target }: PageProps & { target: Target })
     return (
       <CropFrame
         photo={photo}
+        about="לא מצאנו לבד איפה הכרטיסייה, אז מסמנים אותה ביד: גוררים את הפינות."
         busy={busy}
         work={work}
         onBack={() => setPhoto(null)}
-        onSave={async (blob) => {
-          await store([blob], added)
+        onSave={async (cut) => {
+          await store({ photo: cut, original: (await keptPhoto(photo.blob)).blob }, { setId: target.setId, wordIds })
           setPhoto(null)
         }}
       />
     )
   }
 
-  const some = added.wordIds.length > 0
+  const some = words.length > 0
   return (
     <PageFrame
       nav={nav}
@@ -87,10 +107,10 @@ export function PhotoPage({ data, nav, target }: PageProps & { target: Target })
       footer={
         some && (
           <>
-            <button type="button" className="button wide" disabled={busy} onClick={() => nav.added(added.setId!, added.wordIds, 'later')}>
+            <button type="button" className="button wide" disabled={busy} onClick={() => nav.added(target.setId!, wordIds, 'later')}>
               אחר כך
             </button>
-            <button type="button" className="button primary wide" disabled={busy} onClick={() => nav.added(added.setId!, added.wordIds, 'record')}>
+            <button type="button" className="button primary wide" disabled={busy} onClick={() => nav.added(target.setId!, wordIds, 'record')}>
               לכתוב ולהקליט עכשיו
             </button>
           </>
@@ -102,7 +122,7 @@ export function PhotoPage({ data, nav, target }: PageProps & { target: Target })
           עם המצלמה, אחת אחרי השנייה
         </FileButton>
         <FileButton onFiles={pick} disabled={busy} icon={<PhotoIcon />} title="להעלות תמונה אחת">
-          בוחרים תמונה מהאייפד וחותכים
+          בוחרים תמונה מהאייפד
         </FileButton>
         <FileButton multiple onFiles={pick} disabled={busy} icon={<PhotosIcon />} title="להעלות כמה יחד">
           מסמנים כמה תמונות, וכולן נשמרות
@@ -121,27 +141,69 @@ export function PhotoPage({ data, nav, target }: PageProps & { target: Target })
       {some ? (
         <>
           <p className="lead">
-            <b>{countPhotos(words.length)} {words.length === 1 ? 'נשמרה' : 'נשמרו'}.</b> לכתוב מה בתמונות ולהקליט, עכשיו או אחר כך?
+            <b>{countPhotos(words.length)} {words.length === 1 ? 'נשמרה' : 'נשמרו'}.</b> הכרטיסייה לא ישרה? מסובבים. לא נחתכה טוב? מקישים על
+            התמונה.
           </p>
-          <div className="tiles">
+          <div className="tiles photo-cards">
             {words.map((w) => (
-              <WordTile key={w.word.id} info={w} onClick={() => nav.open({ name: 'word', id: w.word.id })} />
+              <PhotoCard key={w.word.id} info={w} nav={nav} />
             ))}
           </div>
           <p className="note">כרטיסייה מופיעה במשחקים אחרי שיש לה מילה כתובה או הקלטה. עד אז היא מחכה בסט.</p>
         </>
       ) : (
-        <p className="note">מצלמים כרטיסיות על שולחן מואר, מלמעלה. את המילה ואת ההקלטה אפשר להוסיף מייד או אחר כך.</p>
+        <p className="note">
+          האפליקציה מוצאת את הכרטיסייה, מיישרת אותה וחותכת את השולחן מסביב. הכי טוב: כרטיסייה אחת בכל צילום, מלמעלה ומקרוב, על שולחן מואר
+          בצבע אחר.
+        </p>
       )}
     </PageFrame>
   )
 }
 
-/** Cropping a photo that is already stored. */
-export function CropPage({ data, nav, imageId }: PageProps & { imageId: string }) {
-  const [photo, setPhoto] = useState<Photo | null>(null)
+/** A photo that was just added: a tap opens it for cropping by hand, and a big button turns it. */
+function PhotoCard({ info, nav }: { info: WordInfo; nav: Nav }) {
+  const image = info.images.at(-1)!
+  const url = useImageUrl(image)
   const [busy, work] = useWork(nav)
-  const blobId = [...data.snapshot.info.values()].flatMap((w) => w.images).find((i) => i.id === imageId)?.blobId
+  const [side, setSide] = useState(BLURRY)
+  const problem = !image.originalBlobId ? 'לא נחתכה' : side < BLURRY ? 'יצאה קטנה, כדאי לצלם מקרוב' : ''
+  return (
+    <div className="tile photo-card">
+      <button type="button" aria-label={`חיתוך: ${labelOf(info)}`} onClick={() => nav.open({ name: 'crop', imageId: image.id })}>
+        <span className="tile-picture">
+          {url && (
+            <img
+              className="picture"
+              src={url}
+              alt=""
+              draggable={false}
+              onLoad={(e) => setSide(Math.max(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))}
+            />
+          )}
+        </span>
+        {problem && <span className="badge warn">{problem}</span>}
+      </button>
+      <button type="button" className="button wide" disabled={busy} onClick={() => work(() => turnStored(image))}>
+        <RotateIcon /> סיבוב
+      </button>
+    </div>
+  )
+}
+
+async function turnStored(image: WordImage): Promise<void> {
+  const stored = await db.blobs.get(image.blobId!)
+  if (stored) await turnedPhoto(image.id, (await turnPhoto(stored.data)).blob)
+}
+
+/** Cropping and turning a photo that is already stored. */
+export function CropPage({ data, nav, imageId }: PageProps & { imageId: string }) {
+  /** Whether the whole photo is open, or the picture as it is now. */
+  const [whole, setWhole] = useState(false)
+  const [photo, setPhoto] = useState<{ photo: Photo; whole: boolean } | null>(null)
+  const [busy, work] = useWork(nav)
+  const image = [...data.snapshot.info.values()].flatMap((w) => w.images).find((i) => i.id === imageId)
+  const blobId = whole ? image?.originalBlobId : image?.blobId
   const { attempt } = nav
 
   useEffect(() => {
@@ -150,22 +212,35 @@ export function CropPage({ data, nav, imageId }: PageProps & { imageId: string }
     attempt(async () => {
       const stored = await db.blobs.get(blobId)
       const opened = stored && (await openPhoto(stored.data))
-      if (live && opened) setPhoto(opened)
+      if (live && opened) setPhoto({ photo: opened, whole })
     })
     return () => {
       live = false
     }
-  }, [blobId, attempt])
+  }, [blobId, whole, attempt])
 
-  if (!photo) return <PageFrame nav={nav} title="חיתוך התמונה">{null}</PageFrame>
+  if (!photo || !image) return <PageFrame nav={nav} title="חיתוך וסיבוב">{null}</PageFrame>
   return (
     <CropFrame
-      photo={photo}
+      key={String(photo.whole)}
+      photo={photo.photo}
+      start={image.originalBlobId ? WHOLE : START}
+      actions={
+        image.originalBlobId &&
+        !whole && (
+          <button type="button" className="button" disabled={busy} onClick={() => setWhole(true)}>
+            <PhotoIcon /> לחזור לתמונה המלאה
+          </button>
+        )
+      }
+      about={photo.whole && 'זו התמונה כמו שצולמה. אפשר לשמור אותה כך, או לגרור את הפינות ולחתוך מחדש.'}
       busy={busy}
       work={work}
       onBack={nav.back}
-      onSave={async (blob) => {
-        await replacePhoto(imageId, blob)
+      onSave={async (blob, { turned, cut }) => {
+        if (cut || (turned && photo.whole)) await cutPhoto(imageId, blob)
+        else if (turned) await turnedPhoto(imageId, blob)
+        else if (photo.whole) await uncutPhoto(imageId)
         nav.back()
       }}
     />
@@ -173,54 +248,77 @@ export function CropPage({ data, nav, imageId }: PageProps & { imageId: string }
 }
 
 /** The page where a photo is turned and cropped. */
-function CropFrame({
+export function CropFrame({
   photo: first,
+  start = START,
+  about,
+  actions,
   busy,
   work,
   onBack,
   onSave,
 }: {
   photo: Photo
+  start?: Crop
+  about?: ReactNode
+  actions?: ReactNode
   busy: boolean
   work: (task: () => Promise<void>) => void
   onBack: () => void
-  onSave: (photo: Blob) => Promise<void>
+  /** With what the parent did to the photo. */
+  onSave: (photo: Blob, done: { turned: boolean; cut: boolean }) => Promise<void>
 }) {
   const [photo, setPhoto] = useState(first)
-  const [crop, setCrop] = useState(START)
+  const [turns, setTurns] = useState(0)
+  const [crop, setCrop] = useState(start)
+  const cut = crop.w < 0.995 || crop.h < 0.995
   return (
     <PageFrame
       nav={{ back: onBack }}
-      title="חיתוך התמונה"
-      actions={
-        <button
-          type="button"
-          className="button"
-          disabled={busy}
-          onClick={() =>
-            work(async () => {
-              setPhoto(await turnPhoto(photo))
-              setCrop(START)
-            })
-          }
-        >
-          <RotateIcon /> סיבוב
-        </button>
-      }
+      title="חיתוך וסיבוב"
+      about={about}
+      actions={actions}
       footer={
-        <button
-          type="button"
-          className="button primary wide"
-          disabled={busy}
-          onClick={() => work(async () => onSave((await cropPhoto(photo, crop)).blob))}
-        >
-          <CheckIcon /> שמירה
-        </button>
+        <>
+          <button
+            type="button"
+            className="button wide"
+            disabled={busy}
+            onClick={() =>
+              work(async () => {
+                setPhoto(await turnPhoto(photo.blob))
+                setTurns(turns + 1)
+                setCrop(start)
+              })
+            }
+          >
+            <RotateIcon /> סיבוב
+          </button>
+          <button
+            type="button"
+            className="button primary wide"
+            disabled={busy}
+            onClick={() => work(async () => onSave((await cropPhoto(photo, crop)).blob, { turned: turns % 4 > 0, cut }))}
+          >
+            <CheckIcon /> שמירה
+          </button>
+        </>
       }
     >
       <Cropper photo={photo} crop={crop} onCrop={setCrop} />
     </PageFrame>
   )
+}
+
+/** The address of a photo that isn't stored yet. */
+export function useBlobUrl(blob: Blob): string {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const next = URL.createObjectURL(blob)
+    setUrl(next)
+    return () => URL.revokeObjectURL(next)
+  }, [blob])
+  return url
 }
 
 /** A big button that opens the camera or the photo library. */
@@ -267,15 +365,9 @@ const CORNERS: Corner[] = ['nw', 'ne', 'sw', 'se']
 
 /** The photo with a frame around the part to keep. Its corners and its middle can be dragged. */
 function Cropper({ photo, crop, onCrop }: { photo: Photo; crop: Crop; onCrop: (crop: Crop) => void }) {
-  const [url, setUrl] = useState('')
+  const url = useBlobUrl(photo.blob)
   const box = useRef<HTMLDivElement>(null)
   const drag = useRef<{ part: Corner | 'all'; pointer: number; x: number; y: number; from: Crop } | null>(null)
-
-  useEffect(() => {
-    const next = URL.createObjectURL(photo.blob)
-    setUrl(next)
-    return () => URL.revokeObjectURL(next)
-  }, [photo])
 
   const start = (part: Corner | 'all') => (e: PointerEvent) => {
     e.stopPropagation()

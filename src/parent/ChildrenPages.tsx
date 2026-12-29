@@ -139,7 +139,7 @@ function RacerPanel({ child, onChange }: { child: Child; onChange: (change: Part
           </button>
         </div>
       )}
-      <div className="world-picker" role="radiogroup" aria-label="הצבע">
+      <div className="world-picker paints" role="radiogroup" aria-label="הצבע">
         {PAINTS.map((p) => (
           <button key={p} type="button" role="radio" aria-checked={p === paint} className={`world-choice ${p === paint ? 'on' : ''}`} onClick={() => onChange({ paint: p })}>
             <WorldRacer world={racer} paint={p} />
