@@ -13,7 +13,7 @@
 ## מתחילים
 
 1. כותבים שם (לא חובה) ובוחרים מה הילד או הילדה אוהבים: רכבים, חלל, חיות, דינוזאורים ועוד. מכאן באות המדבקות והדמויות.
-2. בוחרים 5 עד 10 ציורים מתוך 80, או מצלמים כרטיסיות שיש לכם. אפשר להעלות תמונה אחת או כמה יחד.
+2. בוחרים 5 עד 10 ציורים מתוך 82, או מצלמים כרטיסיות שיש לכם. אפשר להעלות תמונה אחת או כמה יחד.
 3. מסמנים מילים שכבר מוכרות. "נכון / לא נכון" ו"מה חסר?" מתאימים להן במיוחד. סימן של נורה על משחק אומר שיש המלצה לקרוא לפניו, למשל לחכות לעוד כמה מילים. ההחלטה שלכם: אפשר לשחק גם מיד.
 4. מקליטים כל מילה: מחזיקים את הכפתור, אומרים, ומשחררים. בפעם הראשונה האייפד מבקש רשות למיקרופון. אפשר לדלג, ואז אתם אומרים את המילה במשחק.
 
@@ -43,7 +43,7 @@
 
 ## In English
 
-A Hebrew picture-card vocabulary app for iPad, for children of about 3 to 6 who work with a speech-language pathologist. Parents pick from 80 drawings or photograph their own cards, record the words in their own voice, and play eleven short mini-games together with the child. Several children can share one iPad. It is a home-screen web app with no account and no analytics: all data stays on the iPad, and it works offline.
+A Hebrew picture-card vocabulary app for iPad, for children of about 3 to 6 who work with a speech-language pathologist. Parents pick from 82 drawings or photograph their own cards, record the words in their own voice, and play eleven short mini-games together with the child. Several children can share one iPad. It is a home-screen web app with no account and no analytics: all data stays on the iPad, and it works offline.
 
 The design is in [docs/SPEC.md](docs/SPEC.md).
 

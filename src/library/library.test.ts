@@ -2,9 +2,9 @@ import { expect, test } from 'vitest'
 import { LIBRARY, libraryUrl } from './library'
 
 test('every library card has a drawing, a label, and an opposite that points back', () => {
-  expect(LIBRARY).toHaveLength(80)
+  expect(LIBRARY).toHaveLength(82)
   const byId = new Map(LIBRARY.map((c) => [c.id, c]))
-  expect(byId.size).toBe(80)
+  expect(byId.size).toBe(82)
   for (const card of LIBRARY) {
     expect(libraryUrl(card.id), card.id).toBeTruthy()
     expect(card.label.trim(), card.id).toBeTruthy()

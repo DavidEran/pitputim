@@ -67,6 +67,8 @@
   {"id": "car", "label": "אוטו", "category": "noun", "kind": "vehicles"},
   {"id": "bus", "label": "אוטובוס", "category": "noun", "kind": "vehicles"},
   {"id": "bicycle", "label": "אופניים", "category": "noun", "kind": "vehicles"},
+  {"id": "garbage", "label": "משאית זבל", "category": "noun", "kind": "vehicles"},
+  {"id": "spaceship", "label": "חללית", "category": "noun", "kind": "vehicles"},
   {"id": "tree", "label": "עץ", "category": "noun", "kind": "nature"},
   {"id": "flower", "label": "פרח", "category": "noun", "kind": "nature"},
   {"id": "big", "label": "גדול", "category": "adjective", "opposite": "small"},

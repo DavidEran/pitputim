@@ -88,7 +88,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 
 ### 4.3 Art and sound
 
-- **Card library:** 80 original SVG drawings (each of the 20 verbs as a boy and as a girl), listed in `art/cards.json` and drawn by the scripts in `art/`. A picture has to be understood at a glance: one object or one action, natural proportions, a plain background, no cartoon faces. An adjective is drawn as a pair of opposites with the same object in both. The drawings ship inside the app and work offline.
+- **Card library:** 82 original SVG drawings (each of the 20 verbs as a boy and as a girl), listed in `art/cards.json` and drawn by the scripts in `art/`. A picture has to be understood at a glance: one object or one action, natural proportions, a plain background, no cartoon faces. An adjective is drawn as a pair of opposites with the same object in both. The drawings ship inside the app and work offline.
 - Racers and backgrounds are original SVG made for this project, with separately animatable parts (for example the garbage truck's wheels). Motion uses CSS.
 - Stickers are the iPad's built-in emoji, listed per world, and the world's racer in several colors. They are shown large with a white sticker outline and a shadow. No image files are shipped for them.
 - Sounds (right, wrong, whoosh, celebration) are synthesized in code. No audio files.
@@ -659,6 +659,7 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Remembering before hearing: a moment of quiet in Teach for words that were met before, a hint in What's missing, and the glowing button offers both games more often.
 - Fewer lucky answers. Next to a new word there is always another new one, and True/False is advised after three right answers in a row over two days. A simulated child who always rules out the known pictures used to pass for knowing 66% of the words, and now about 10%. A child who does know the words gets there on the second or third play day.
 - How a word was said: alone, after a hint, or after the parent. Only the first two count as progress.
+- Two more drawings: a garbage truck and a spaceship.
 - Asked by the family: the trucks in the race drive up a road, nose first, and the button of the race looks like the game.
 - Asked by the family: no locks. The app explains what it advises, and the parent decides (§5.1). This is a rule for the whole app, also for what comes next.
 - Explained where it was missing: the empty album, how a word gets to "נאמרות בקול", and when the ear button is there.
