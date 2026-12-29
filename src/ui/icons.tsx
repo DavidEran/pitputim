@@ -143,9 +143,3 @@ export const TrashIcon = () => (
     <path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5" />
   </Icon>
 )
-/** Goes on, to the left in Hebrew. */
-export const NextIcon = () => (
-  <Icon>
-    <path d="m14.500 5.500-6.500 6.500 6.500 6.500" />
-  </Icon>
-)

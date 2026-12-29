@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { db, SCHEMA_VERSION } from '../db/db'
 import type { StoredBlob } from '../db/types'
+import { dayKey } from '../engine/days'
 
 /**
  * Backup and restore (spec §13): a zip with data.json, which holds every table,
@@ -64,11 +65,7 @@ function count(tables: BackupData['tables'], blobs: { kind: StoredBlob['kind'] }
   }
 }
 
-export const backupFileName = (now: number): string => {
-  const d = new Date(now)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `pitputim-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.vocabbackup`
-}
+const backupFileName = (now: number): string => `pitputim-${dayKey(now)}.vocabbackup`
 
 /** Everything stored, as one file. Media is already compressed, so the zip only stores it. */
 export async function buildBackup(now: number): Promise<{ file: File; counts: BackupCounts }> {

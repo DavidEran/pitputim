@@ -1,3 +1,4 @@
+import { dayKey } from '../engine/days'
 import type { CapturedError } from './errors'
 
 export interface ReportEnv {
@@ -13,7 +14,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 /** Local time as 'YYYY-MM-DD HH:mm'. */
 export function formatStamp(ms: number): string {
   const d = new Date(ms)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${dayKey(ms)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 /** The error report a parent copies and sends. It has no names, words, photos or results in it. */

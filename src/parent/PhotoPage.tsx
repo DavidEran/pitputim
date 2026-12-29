@@ -6,7 +6,7 @@ import { cropPhoto, dragCrop, openPhoto, turnPhoto, type Corner, type Crop, type
 import { CameraIcon, CardsIcon, CheckIcon, RotateIcon } from '../ui/icons'
 import { targetSet } from './AddPages'
 import { allWords, CATEGORY_NAMES, countWords } from './data'
-import type { PageProps } from './nav'
+import { useWork, type PageProps } from './nav'
 import { Choice, PageFrame, WordPicture } from './parts'
 
 const START: Crop = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 }
@@ -18,19 +18,13 @@ export function PhotoPage({ data, nav, setId }: PageProps & { setId?: string }) 
   const [label, setLabel] = useState('')
   const [category, setCategory] = useState<Category>('noun')
   const [separate, setSeparate] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, work] = useWork(nav)
   const [added, setAdded] = useState<{ setId?: string; wordIds: string[] }>({ setId, wordIds: [] })
 
   const twin = useMemo(
     () => (label.trim() ? allWords(data).find((w) => sameLabel(w.word, { label })) : undefined),
     [data, label],
   )
-
-  const work = (task: () => Promise<void>) => {
-    if (busy) return
-    setBusy(true)
-    nav.attempt(() => task().finally(() => setBusy(false)))
-  }
 
   const pick = (file: File | undefined) => {
     if (!file) return

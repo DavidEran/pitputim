@@ -8,19 +8,21 @@ const SELECTION_GAMES: GameId[] = ['find', 'race', 'truefalse', 'missing']
 /** Never shown, and not marked as known. */
 export const needsTeaching = (w: WordInfo): boolean => w.trials.length === 0 && w.stage === 0
 
-const known = (s: Snapshot) => s.inPlay.filter((w) => w.stage >= 1)
+/** The words in play that the child understands. */
+export const knownWords = (s: Snapshot): WordInfo[] => s.inPlay.filter((w) => w.stage >= 1)
 
 /** The games with enough words to play (spec §5.1). */
 export function availableGames(s: Snapshot): GameId[] {
   const words = s.inPlay.length
+  const known = knownWords(s).length
   const enough: Record<GameId, boolean> = {
     teach: words >= 1,
     find: words >= 2,
     race: words >= 3,
     puzzle: words >= 1,
     reveal: words >= 1,
-    truefalse: known(s).length >= 3,
-    missing: known(s).length >= 3 && words >= 5,
+    truefalse: known >= 3,
+    missing: known >= 3 && words >= 5,
   }
   return GAMES.filter((g) => enough[g])
 }

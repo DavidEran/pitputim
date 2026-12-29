@@ -1,4 +1,4 @@
-import { cardFor, layOut, nextPosition, pickDistractors } from '../engine/cards'
+import { deal } from '../engine/cards'
 import { OptionCount, secondRound } from '../engine/find'
 import { pickWords } from '../engine/pick'
 import type { WordInfo } from '../engine/snapshot'
@@ -19,12 +19,7 @@ export function createFind(run: Run) {
     const named = new Set<string>()
 
     async function trial(target: WordInfo, round: 1 | 2) {
-      const size = Math.min(count.value, pool.length)
-      const place = nextPosition(places, size, run.rng)
-      places.push(place)
-      const card = cardFor(target, run.rng)
-      const others = pickDistractors(target, pool, size - 1, run.rng).map((w) => cardFor(w, run.rng))
-      const cards = layOut(card, others, place)
+      const { card, cards } = deal(target, pool, count.value, places, run.rng)
       view.set({ trial: view.get().trial + 1 })
       const right = await choose(run, taps, (choices) => view.set({ choices }), cards, card, { round })
       count.answered(right)

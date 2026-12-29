@@ -1,4 +1,5 @@
 import { cardFor, layOut, nextPosition, type Card } from '../engine/cards'
+import { knownWords } from '../engine/menu'
 import { missingRound } from '../engine/missing'
 import { choose, type Choices } from '../game/choose'
 import type { Run } from '../game/run'
@@ -37,7 +38,7 @@ export function createMissing(run: Run) {
   const taps = new Inbox<string>()
 
   async function play(): Promise<void> {
-    const known = run.snapshot.inPlay.filter((w) => w.stage >= 1)
+    const known = knownWords(run.snapshot)
     const used = new Set<string>()
     const places: number[] = []
     let right = 0

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ERRORS_KEY, clearErrors, getErrors, installErrorCapture, recordError } from './errors'
+import { ERRORS_KEY, getErrors, installErrorCapture, recordError } from './errors'
 import { memoryStore } from './kv'
 
 test('keeps the newest 20', () => {
@@ -15,8 +15,6 @@ test('persists in the store', () => {
   const store = memoryStore()
   recordError(store, 'window', 'boom', 1000)
   expect(getErrors(store)).toEqual([{ ts: 1000, where: 'window', message: 'boom' }])
-  clearErrors(store)
-  expect(getErrors(store)).toEqual([])
 })
 
 test('corrupt JSON reads as empty', () => {

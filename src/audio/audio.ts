@@ -1,15 +1,12 @@
-import { describeError } from '../platform/errors'
+import { describeError, recordError } from '../platform/errors'
+import { browserStore } from '../platform/kv'
 import { createPlayer, type PlayerResult } from './player'
-import { encodeWav, toneSamples } from './wav'
 
 /**
  * The one audio module (spec §4.1): recorded clips and synthesized sounds.
  * Every play returns a promise that settles when playback ends, so games can
  * sequence sounds and measure response times. Nothing here waits forever.
  */
-
-const TONE_LEVEL = 0.35
-const WAV_RATE = 24000
 
 export interface PlayResult extends PlayerResult {
   /** 'context' means the player failed and the audio context played instead. */
@@ -59,9 +56,6 @@ export const audio = {
     locked = true
   },
 
-  /** 'none' until the first unlock creates the context. iOS may report 'interrupted'. */
-  contextState: (): string => (ctx ? ctx.state : 'none'),
-
   /**
    * Drops the context, so the next tap's unlock() makes a fresh one. The recorder
    * calls this when it releases the microphone: on the iPad, a context that lived
@@ -77,8 +71,6 @@ export const audio = {
       })
     }
   },
-
-  lastUnlockError: (): string => lastUnlockError,
 
   /** Must run inside a tap: resumes the context, and plays a moment of silence through it and through the player. */
   async unlock(): Promise<void> {
@@ -96,7 +88,10 @@ export const audio = {
       await settleWithin(500, (done) => void primed.then(done))
       lastUnlockError = ''
     } catch (e) {
-      lastUnlockError = describeError(e)
+      const error = describeError(e)
+      // Every tap tries again, so the same error is reported once.
+      if (error !== lastUnlockError) recordError(browserStore(), 'audio', error)
+      lastUnlockError = error
     }
   },
 
@@ -105,10 +100,6 @@ export const audio = {
 
   /** Stops what is playing, for a pause. */
   stop: (): void => player.stop(),
-
-  /** A short synthesized tone that fades out. */
-  playTone: (freq = 660, ms = 300): Promise<PlayResult> =>
-    play(encodeWav(toneSamples(freq, ms, WAV_RATE, TONE_LEVEL), WAV_RATE)),
 }
 
 /**

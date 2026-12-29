@@ -23,14 +23,3 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Blob {
   })
   return new Blob([view.buffer as ArrayBuffer], { type: 'audio/wav' })
 }
-
-/** A sine tone that fades in over 20 ms and out over the rest. */
-export function toneSamples(freq: number, ms: number, sampleRate: number, level: number): Float32Array {
-  const samples = new Float32Array(Math.round((ms / 1000) * sampleRate))
-  const attack = Math.round(0.02 * sampleRate)
-  for (let i = 0; i < samples.length; i++) {
-    const envelope = i < attack ? i / attack : Math.pow(0.001, (i - attack) / (samples.length - attack))
-    samples[i] = level * envelope * Math.sin((2 * Math.PI * freq * i) / sampleRate)
-  }
-  return samples
-}

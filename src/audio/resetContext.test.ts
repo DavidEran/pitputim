@@ -72,13 +72,12 @@ test('after a recording, the next tap gets a fresh audio context', async () => {
   const rec = await startRecording(4000)
   await rec.stop()
   expect(FakeContext.made[0].state).toBe('closed')
-  expect(audio.contextState()).toBe('none')
   expect(audio.needsUnlock()).toBe(true)
   expect(session.type).toBe('playback')
 
   await audio.unlock()
   expect(FakeContext.made).toHaveLength(2)
-  expect(audio.contextState()).toBe('running')
+  expect(audio.needsUnlock()).toBe(false)
 })
 
 test('a refused microphone also leaves a fresh context for the next tap', async () => {
@@ -94,6 +93,6 @@ test('a refused microphone also leaves a fresh context for the next tap', async 
 test('resetting before any context exists does nothing harmful', () => {
   fakeBrowser(async () => fakeStream())
   audio.resetContext()
-  expect(audio.contextState()).toBe('none')
+  expect(audio.needsUnlock()).toBe(true)
   expect(FakeContext.made).toHaveLength(0)
 })

@@ -37,14 +37,6 @@ export function recordError(
   }
 }
 
-export function clearErrors(store: KeyValueStore): void {
-  try {
-    store.removeItem(ERRORS_KEY)
-  } catch {
-    // Nothing to clear.
-  }
-}
-
 /** "TypeError: message" for errors, the value as text otherwise. */
 export function describeError(err: unknown): string {
   if (err instanceof Error) return `${err.name}: ${err.message}`

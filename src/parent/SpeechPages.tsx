@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addUse, saveRecap } from '../db/store'
 import { wordsPracticedOn } from '../engine/progress'
 import { agoText, allWords, wordsById } from './data'
-import type { PageProps } from './nav'
+import { useWork, type PageProps } from './nav'
 import { PageFrame, WordTile } from './parts'
 
 /** The optional daily recap (spec §10.3): which of today's words did the child say? */
@@ -63,7 +63,7 @@ export function RecapPage({ data, nav }: PageProps) {
 export function HeardPage({ data, nav }: PageProps) {
   const [picked, setPicked] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [saving, work] = useWork(nav)
   const girl = data.child.gender === 'girl'
   const [info] = picked ? wordsById(data, [picked]) : []
   const recent = [...data.uses].sort((a, b) => b.ts - a.ts).slice(0, 5)
@@ -88,18 +88,13 @@ export function HeardPage({ data, nav }: PageProps) {
               type="button"
               className="button primary"
               disabled={saving}
-              onClick={() => {
-                setSaving(true)
-                nav.attempt(async () => {
-                  try {
-                    await addUse(info.word.id, note)
-                    setPicked(null)
-                    setNote('')
-                  } finally {
-                    setSaving(false)
-                  }
+              onClick={() =>
+                work(async () => {
+                  await addUse(info.word.id, note)
+                  setPicked(null)
+                  setNote('')
                 })
-              }}
+              }
             >
               לרשום
             </button>

@@ -1,4 +1,4 @@
-import { cardFor, layOut, nextPosition, pickDistractors } from '../engine/cards'
+import { deal } from '../engine/cards'
 import { pickWords } from '../engine/pick'
 import { choose, type Choices } from '../game/choose'
 import type { Run } from '../game/run'
@@ -37,27 +37,22 @@ export function createRace(run: Run) {
     const places: number[] = []
     let next = 0
 
-    const deal = (turn: RaceView['turn']) => {
+    const nextTurn = (turn: RaceView['turn']) => {
       const target = words[next++ % words.length]
-      const size = Math.min(OPTIONS, pool.length)
-      const place = nextPosition(places, size, run.rng)
-      places.push(place)
-      const card = cardFor(target, run.rng)
-      const others = pickDistractors(target, pool, size - 1, run.rng).map((w) => cardFor(w, run.rng))
       view.set({ turn, turnNumber: view.get().turnNumber + 1, choices: null })
-      return { card, cards: layOut(card, others, place) }
+      return deal(target, pool, OPTIONS, places, run.rng)
     }
     const show = (choices: Choices) => view.set({ choices })
 
     for (;;) {
       if (run.timeUp()) return run.finish('time')
-      const mine = deal('child')
+      const mine = nextTurn('child')
       await choose(run, taps, show, mine.cards, mine.card)
       await move('child')
       if (view.get().child >= squares) break
 
       // The parent may miss on purpose: a wrong card passes the turn.
-      const theirs = deal('parent')
+      const theirs = nextTurn('parent')
       run.newTrial()
       run.view.set({ hint: 'התור שלך' })
       const choices: Choices = {

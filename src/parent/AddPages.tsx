@@ -4,7 +4,7 @@ import type { Category } from '../db/types'
 import { LIBRARY, libraryUrl } from '../library/library'
 import { CameraIcon, CheckIcon } from '../ui/icons'
 import { countWords, nextSetName, withoutRecording, wordsById, wordsOfSet, type ParentData } from './data'
-import type { Nav, PageProps } from './nav'
+import { useWork, type Nav, type PageProps } from './nav'
 import { PageFrame, WordTile } from './parts'
 
 const GROUPS: { category: Category; title: string }[] = [
@@ -20,22 +20,16 @@ export const targetSet = async (data: ParentData, setId: string | undefined): Pr
 /** Choosing ready-made drawings (spec §10.1). */
 export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }) {
   const [chosen, setChosen] = useState<string[]>([])
-  const [saving, setSaving] = useState(false)
+  const [saving, work] = useWork(nav)
   const set = data.sets.find((s) => s.id === setId)
   const inSet = new Set(set ? wordsOfSet(data, set).flatMap((w) => w.images.map((i) => i.libraryId)) : [])
   const toggle = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id])
 
-  function add() {
-    setSaving(true)
-    nav.attempt(async () => {
-      try {
-        const id = await targetSet(data, setId)
-        nav.added(id, await addLibraryCards(id, chosen.map((c) => LIBRARY.find((l) => l.id === c)!)))
-      } finally {
-        setSaving(false)
-      }
+  const add = () =>
+    work(async () => {
+      const id = await targetSet(data, setId)
+      nav.added(id, await addLibraryCards(id, chosen.map((c) => LIBRARY.find((l) => l.id === c)!)))
     })
-  }
 
   return (
     <PageFrame

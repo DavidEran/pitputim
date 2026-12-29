@@ -2,7 +2,7 @@ import type { GameId } from '../db/types'
 import { GAMES } from './menu'
 import { weakness } from './pick'
 import type { Snapshot, WordInfo } from './snapshot'
-import { isSelection, THRESHOLDS } from './stages'
+import { isSelection, recentAccuracy, THRESHOLDS } from './stages'
 
 export interface ProgressRow {
   info: WordInfo
@@ -16,8 +16,6 @@ const TREND_STEP = 0.1
 
 /** Every word in the app that isn't hidden, weakest first (spec §11.1). */
 export function progressRows(s: Snapshot): ProgressRow[] {
-  const share = (trials: { firstTryCorrect?: boolean }[]) =>
-    trials.filter((t) => t.firstTryCorrect).length / trials.length
   return [...s.info.values()]
     .filter((w) => !w.word.hidden)
     .sort((a, b) => {
@@ -25,14 +23,12 @@ export function progressRows(s: Snapshot): ProgressRow[] {
       return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
     })
     .map((info) => {
-      const trials = info.trials.filter(isSelection)
-      const last = trials.slice(-10)
-      const before = trials.slice(-20, -10)
+      const before = recentAccuracy(info.trials.filter(isSelection).slice(0, -THRESHOLDS.window))
       const min = THRESHOLDS.minTrialsForPercent
       const row: ProgressRow = { info }
-      if (last.length >= min) row.accuracy = share(last)
-      if (last.length >= min && before.length >= min) {
-        const change = share(last) - share(before)
+      if (info.n >= min) row.accuracy = info.accuracy
+      if (info.n >= min && before.n >= min) {
+        const change = info.accuracy - before.accuracy
         row.trend = change >= TREND_STEP ? 'up' : change <= -TREND_STEP ? 'down' : 'same'
       }
       return row

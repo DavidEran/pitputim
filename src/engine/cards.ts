@@ -50,3 +50,18 @@ export function nextPosition(previous: number[], count: number, rng: Rng): numbe
 export function layOut<T>(target: T, others: T[], position: number): T[] {
   return [...others.slice(0, position), target, ...others.slice(position)]
 }
+
+/** The cards of one question: the target among `size` cards, in a place that `places` remembers. */
+export function deal(
+  target: WordInfo,
+  pool: WordInfo[],
+  size: number,
+  places: number[],
+  rng: Rng,
+): { card: Card; cards: Card[] } {
+  const card = cardFor(target, rng)
+  const others = pickDistractors(target, pool, size - 1, rng).map((w) => cardFor(w, rng))
+  const place = nextPosition(places, others.length + 1, rng)
+  places.push(place)
+  return { card, cards: layOut(card, others, place) }
+}

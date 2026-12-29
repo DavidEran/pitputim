@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { ParentData } from './data'
 
 /** The pages of the parent area. */
@@ -35,4 +36,15 @@ export interface Nav {
 export interface PageProps {
   data: ParentData
   nav: Nav
+}
+
+/** For a change that must not run twice: whether it is under way, and a way to start it. A second tap does nothing. */
+export function useWork(nav: Pick<Nav, 'attempt'>): [boolean, (task: () => Promise<void>) => void] {
+  const [busy, setBusy] = useState(false)
+  const work = (task: () => Promise<void>) => {
+    if (busy) return
+    setBusy(true)
+    nav.attempt(() => task().finally(() => setBusy(false)))
+  }
+  return [busy, work]
 }
