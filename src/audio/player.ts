@@ -56,6 +56,9 @@ export function createPlayer(deps: PlayerDeps) {
       }
     },
 
+    /** Stops the clip that is playing, which then counts as interrupted. */
+    stop: (): void => interrupt?.(),
+
     /** Plays a clip from its start. A clip already playing is interrupted. Always settles. */
     play(blob: Blob): Promise<PlayerResult> {
       interrupt?.()

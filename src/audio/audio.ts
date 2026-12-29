@@ -100,8 +100,11 @@ export const audio = {
     }
   },
 
-  /** Plays a recorded clip to its end. */
+  /** Plays a recorded clip or a synthesized sound to its end. */
   playClip: (clip: Blob): Promise<PlayResult> => play(clip),
+
+  /** Stops what is playing, for a pause. */
+  stop: (): void => player.stop(),
 
   /** A short synthesized tone that fades out. */
   playTone: (freq = 660, ms = 300): Promise<PlayResult> =>

@@ -1,0 +1,35 @@
+import { pickOne, shuffle, type Rng } from './random'
+import type { WordInfo } from './snapshot'
+
+export interface TrueFalseTrial {
+  card: WordInfo
+  spoken: WordInfo
+  expected: boolean
+}
+
+const threeInARow = (answers: boolean[]) => answers.some((a, i) => i >= 2 && a === answers[i - 1] && a === answers[i - 2])
+
+/** Half yes and half no, and never the same answer more than twice in a row. */
+export function answerSequence(count: number, rng: Rng): boolean[] {
+  const extra = rng() < 0.5 // Which answer gets one more when the count is odd.
+  const alternating = Array.from({ length: count }, (_, i) => (i % 2 === 0) === extra)
+  for (let i = 0; i < 100; i++) {
+    const answers = shuffle(alternating, rng)
+    if (!threeInARow(answers)) return answers
+  }
+  return alternating
+}
+
+/** Only known words, for the card and for what is said: a wrong label on a new picture could teach it wrong. */
+export function trueFalseTrials(known: WordInfo[], count: number, rng: Rng): TrueFalseTrial[] {
+  const cards: WordInfo[] = []
+  while (cards.length < count) {
+    const next = shuffle(known, rng)
+    if (cards.length && next[0] === cards[cards.length - 1]) next.push(next.shift()!)
+    cards.push(...next)
+  }
+  return answerSequence(count, rng).map((expected, i) => {
+    const card = cards[i]
+    return { card, expected, spoken: expected ? card : pickOne(known.filter((w) => w !== card), rng) }
+  })
+}

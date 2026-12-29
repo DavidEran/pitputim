@@ -114,6 +114,22 @@ test('a pause inside a phrase stays', () => {
   expect(ms(normalizeSpeech(raw, RATE).samples)).toBeGreaterThan(1600)
 })
 
+/** The release of a final t or k: a short soft burst after a moment of closed-mouth silence. */
+const stopConsonant = () => join(noise(100, -65), noise(40, -44), noise(20, -56))
+
+test('a word that ends in a stop consonant keeps its ending', () => {
+  const word = join(speech(600, -38), stopConsonant())
+  const r = normalizeSpeech(join(noise(300, -65), word, noise(600, -65)), RATE)
+  // 100 ms before the word, the whole word, and at least 200 ms after the burst.
+  expect(ms(r.samples)).toBeGreaterThan(100 + 760 + 200)
+})
+
+test('a tap just after the word is cut, but not the word', () => {
+  const r = normalizeSpeech(join(noise(300, -65), speech(700, -38), noise(160, -65), tap(), noise(400, -65)), RATE)
+  expect(ms(r.samples)).toBeGreaterThan(100 + 700 + 100)
+  expect(ms(r.samples)).toBeLessThan(100 + 700 + 200)
+})
+
 test('empty input is safe', () => {
   expect(normalizeSpeech(new Float32Array(0), RATE).samples).toHaveLength(0)
 })

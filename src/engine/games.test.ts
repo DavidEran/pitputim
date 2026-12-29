@@ -1,0 +1,179 @@
+import { describe, expect, test } from 'vitest'
+import type { Trial, Word } from '../db/types'
+import { nextPosition, pickDistractors } from './cards'
+import { OptionCount, secondRound } from './find'
+import { missingRound } from './missing'
+import { pickWords } from './pick'
+import { grid, pickRewardWords, puzzlePieces, trayOrder } from './puzzle'
+import { ScratchGrid } from './scratch'
+import { cardSet, DAY, ids, NOW, seeded, snapshot, trial, trials, word } from './testData'
+import { answerSequence, trueFalseTrials } from './trueFalse'
+
+const names = (n: number, prefix = 'w') => Array.from({ length: n }, (_, i) => `${prefix}${i}`)
+const wordsOf = (list: string[], over: Partial<Word> = {}) => list.map((id) => word(id, over))
+const rngs = Array.from({ length: 40 }, (_, i) => seeded(i * 7919 + 1))
+
+describe('picking words', () => {
+  const split = snapshot({
+    words: wordsOf([...names(20, 'new'), ...names(20, 'old')]),
+    sets: [cardSet('old', names(20, 'old')), cardSet('new', names(20, 'new'), { createdAt: 1 })],
+  })
+
+  test('about 70% are current, and either side fills in for the other', () => {
+    const picked = ids(pickWords(split, 10, seeded()))
+    expect(picked.filter((id) => id.startsWith('new'))).toHaveLength(7)
+    expect(new Set(picked).size).toBe(10)
+    expect(pickWords({ current: split.current.slice(0, 3), review: split.review }, 10, seeded())).toHaveLength(10)
+    expect(pickWords({ current: split.current, review: [] }, 10, seeded())).toHaveLength(10)
+    expect(pickWords({ current: split.current.slice(0, 2), review: [] }, 10, seeded())).toHaveLength(2)
+  })
+
+  test('words practiced least today come first, then weak ones', () => {
+    const s = snapshot({
+      words: wordsOf(['often', 'strong', 'weak']),
+      trials: [
+        ...trials('often', '+'),
+        ...trials('strong', '+++++', NOW - DAY),
+        ...trials('weak', '+----', NOW - DAY),
+      ],
+    })
+    expect(ids(pickWords(s, 1, seeded()))).toEqual(['weak'])
+    expect(ids(pickWords(s, 2, seeded())).sort()).toEqual(['strong', 'weak'])
+  })
+})
+
+describe('the wrong cards', () => {
+  test('a new word is not shown with words it was confused with, or its opposite', () => {
+    const s = snapshot({
+      words: [word('t', { oppositeWordId: 'opp' }), ...wordsOf(['mixed', 'opp', 'x', 'y'])],
+      trials: [trial('t', { firstTryCorrect: false, chosenWordId: 'mixed' })],
+    })
+    for (const rng of rngs) {
+      expect(ids(pickDistractors(s.info.get('t')!, s.inPlay, 2, rng)).sort()).toEqual(['x', 'y'])
+    }
+    // With nothing else to show, they are used after all.
+    expect(pickDistractors(s.info.get('t')!, s.inPlay, 4, seeded())).toHaveLength(4)
+  })
+
+  test('a known word is shown with the word it is most confused with', () => {
+    const wrong = Array.from({ length: 3 }, () => trial('t', { firstTryCorrect: false, chosenWordId: 'mixed', ts: NOW - DAY }))
+    const s = snapshot({ words: [word('t', { knownSince: NOW }), ...wordsOf(['mixed', 'x', 'y', 'z'])], trials: wrong })
+    for (const rng of rngs) {
+      expect(ids(pickDistractors(s.info.get('t')!, s.inPlay, 2, rng))).toContain('mixed')
+    }
+  })
+
+  test('the right card is never in the same place three times in a row', () => {
+    for (const rng of rngs) {
+      const places: number[] = []
+      for (let i = 0; i < 40; i++) places.push(nextPosition(places, 2, rng))
+      expect(places.some((p, i) => i >= 2 && p === places[i - 1] && p === places[i - 2])).toBe(false)
+      expect(new Set(places)).toEqual(new Set([0, 1]))
+    }
+  })
+})
+
+describe('Find', () => {
+  const s = snapshot({ words: [...wordsOf(names(5)), ...wordsOf(names(5, 'k'), { knownSince: 1 })] })
+
+  test('round 2 repeats new and missed words, apart from round 1', () => {
+    for (const rng of rngs) {
+      const round1 = pickWords(s, 10, rng)
+      const again = secondRound(round1, new Set(['k3']), rng)
+      expect(ids(again).sort()).toEqual([...names(5), 'k3'].sort())
+      again.forEach((w, i) => expect(round1.length - 1 - round1.indexOf(w) + i).toBeGreaterThanOrEqual(2))
+    }
+  })
+
+  test('nothing to repeat is fine', () => {
+    expect(secondRound(pickWords(snapshot({ words: wordsOf(['k'], { knownSince: 1 }) }), 5, seeded()), new Set(), seeded())).toEqual([])
+  })
+
+  test('three in a row add a card, up to four, and errors never remove one', () => {
+    const count = new OptionCount(3)
+    count.answered(true)
+    count.answered(true)
+    count.answered(false)
+    expect(count.value).toBe(3)
+    for (let i = 0; i < 3; i++) count.answered(true)
+    expect(count.value).toBe(4)
+    for (let i = 0; i < 9; i++) count.answered(i < 6)
+    expect(count.value).toBe(4)
+  })
+})
+
+describe('True/False', () => {
+  test('half of the answers are yes, never three alike in a row', () => {
+    for (const rng of rngs) {
+      const answers = answerSequence(8, rng)
+      expect(answers.filter(Boolean)).toHaveLength(4)
+      expect(answers.some((a, i) => i >= 2 && a === answers[i - 1] && a === answers[i - 2])).toBe(false)
+    }
+  })
+
+  test('says another word exactly when the answer is no', () => {
+    const s = snapshot({ words: wordsOf(names(3), { knownSince: 1 }) })
+    for (const rng of rngs) {
+      const run = trueFalseTrials(s.inPlay, 8, rng)
+      expect(run).toHaveLength(8)
+      for (const t of run) expect(t.card === t.spoken).toBe(t.expected)
+      run.forEach((t, i) => i && expect(t.card).not.toBe(run[i - 1].card))
+    }
+  })
+})
+
+test("What's missing covers a known card and offers it with two that weren't on the board", () => {
+  const s = snapshot({ words: [...wordsOf(names(4), { knownSince: 1 }), ...wordsOf(names(2, 'new'))] })
+  const known = s.inPlay.filter((w) => w.stage >= 1)
+  for (const rng of rngs) {
+    const used = new Set(['w0', 'w1', 'w2'])
+    const { board, target, others } = missingRound(known, s.inPlay, 4, used, rng)
+    expect(board).toHaveLength(4)
+    expect(target.word.id).toBe('w3')
+    expect(board).toContain(target)
+    expect(ids(others).sort()).toEqual(['new0', 'new1'])
+  }
+})
+
+describe('Puzzle', () => {
+  const done = (helpsUsed: number, completed = true): Trial =>
+    trial('w', { game: 'puzzle', kind: 'activity', puzzle: { pieces: 4, durationMs: 1, helpsUsed, completed } })
+
+  test('gets harder after two finished alone, and easier after trouble', () => {
+    expect(puzzlePieces([])).toBe(4)
+    expect(puzzlePieces([done(0), done(0)])).toBe(6)
+    expect(puzzlePieces([done(0), done(1), done(0)])).toBe(4)
+    expect(puzzlePieces([done(0), done(0), done(0), done(0), done(0), done(0)])).toBe(9)
+    expect(puzzlePieces([done(0), done(0), done(0, false)])).toBe(4)
+    expect(puzzlePieces([done(0), done(0), done(2)])).toBe(4)
+  })
+
+  test('six pieces follow the shape of the picture', () => {
+    expect(grid(6, true)).toEqual({ rows: 2, cols: 3 })
+    expect(grid(6, false)).toEqual({ rows: 3, cols: 2 })
+  })
+
+  test('the tray never starts in order', () => {
+    for (const rng of rngs) expect(trayOrder(4, rng)).not.toEqual([0, 1, 2, 3])
+  })
+
+  test('shows a word practiced today that the last puzzles did not show', () => {
+    const s = snapshot({
+      words: wordsOf(['shown', 'today', 'idle']),
+      trials: [trial('shown'), trial('shown', { game: 'puzzle', kind: 'activity' }), trial('today')],
+    })
+    expect(ids(pickRewardWords(s, 'puzzle', 1, s.today, seeded()))).toEqual(['today'])
+  })
+})
+
+test('rubbing clears what the finger passed over, once', () => {
+  const g = new ScratchGrid(20, 20)
+  g.rub(0, 0.5, 1, 0.5, 0.1, 0.1)
+  const stripe = g.share
+  expect(stripe).toBeGreaterThan(0.15)
+  expect(stripe).toBeLessThan(0.25)
+  g.rub(0, 0.5, 1, 0.5, 0.1, 0.1)
+  expect(g.share).toBe(stripe)
+  for (let y = 0; y <= 1; y += 0.1) g.rub(0, y, 1, y, 0.1, 0.1)
+  expect(g.share).toBe(1)
+})

@@ -14,6 +14,12 @@ export const RECORDER_MIME_PREFERENCE = ['audio/mp4', 'audio/webm;codecs=opus', 
 /** The longest word recording. */
 export const WORD_MAX_MS = 4000
 
+/** Recording goes on this long after stop(), because people let go of the button while still finishing the word. */
+const TAIL_MS = 300
+
+/** Silence added after a clip, so a player that stops a moment early doesn't cut the word. */
+const QUIET_END_MS = 150
+
 /** How long to wait for the recorder's 'stop' event before using what it has. */
 const STOP_WATCHDOG_MS = 2000
 
@@ -37,7 +43,7 @@ export function pickRecorderMime(isTypeSupported: (type: string) => boolean): st
   return RECORDER_MIME_PREFERENCE.find((type) => isTypeSupported(type))
 }
 
-/** What leveling did to a recording, in dB. For the diagnostics report. */
+/** What leveling did to a recording, in dB. */
 export interface ClipLevels {
   peakDb: number
   /** The speech before the boost, or null if no speech was found. */
@@ -58,7 +64,7 @@ export interface Recording {
 }
 
 export interface RecordingSession {
-  /** Stops recording, if it has not stopped itself, and releases the microphone. Safe to call twice. */
+  /** Records a moment longer, unless recording has stopped itself, and releases the microphone. Safe to call twice. */
   stop(): Promise<Recording>
 }
 
@@ -67,8 +73,10 @@ async function levelClip(raw: Blob): Promise<{ blob: Blob; levels: ClipLevels }>
   const decoded = await new OfflineAudioContext(1, 1, CLIP_RATE).decodeAudioData(await raw.arrayBuffer())
   const samples = decoded.getChannelData(0)
   const { samples: out, speechDb, gainDb } = normalizeSpeech(samples, decoded.sampleRate)
+  const padded = new Float32Array(out.length + Math.round((QUIET_END_MS / 1000) * decoded.sampleRate))
+  padded.set(out)
   return {
-    blob: encodeWav(out, decoded.sampleRate),
+    blob: encodeWav(padded, decoded.sampleRate),
     levels: { peakDb: peakDb([samples]), speechDb, gainDb },
   }
 }
@@ -176,5 +184,5 @@ export async function startRecording(maxMs: number): Promise<RecordingSession> {
   }
   const autoStop = setTimeout(finishQuietly, maxMs)
 
-  return { stop: finish }
+  return { stop: () => (result ? result : delay(TAIL_MS).then(finish)) }
 }
