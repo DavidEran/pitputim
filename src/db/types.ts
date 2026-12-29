@@ -37,7 +37,10 @@ export interface Settings {
   puzzlePieces: 4 | 9 | 16
   puzzleGhost: boolean
   /** The last choice. */
-  memoryPairs: 3 | 6 | 8
+  /** 2 only when there are no more words. */
+  memoryPairs: 2 | 3 | 6 | 8
+  /** Games that a parent chose to play before the app advises it. It doesn't ask again. */
+  playAnyway: GameId[]
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -49,6 +52,7 @@ export const DEFAULT_SETTINGS: Settings = {
   puzzlePieces: 4,
   puzzleGhost: true,
   memoryPairs: 3,
+  playAnyway: [],
 }
 
 /** A child who plays. The cards are shared, and everything else belongs to one child. */

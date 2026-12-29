@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { DEFAULT_SETTINGS, type GameId, type Said, type Session, type Settings, type Trial, type WordKind } from '../db/types'
+import { shortageOf } from '../engine/menu'
 import { cardSet, NOW, seeded, snapshot, word } from '../engine/testData'
 import { createBubbles } from '../games/bubblesScript'
 import { createFind } from '../games/findScript'
@@ -12,6 +13,7 @@ import { createPeek, quickFind } from '../games/peekScript'
 import { createSort } from '../games/sortScript'
 import { createTeach } from '../games/teachScript'
 import { createTrueFalse } from '../games/trueFalseScript'
+import type { Choices } from './choose'
 import { Run, THINK_MS, TIME_CAP_MS, type Player, type SoundName, type Winner } from './run'
 
 /** Plays whole games with a made-up clock, voice and player. */
@@ -617,6 +619,93 @@ describe('whole runs', () => {
     game.skips.send()
     await vi.advanceTimersByTimeAsync(10)
     expect(game.view.get().asking).toBe('choices')
+  })
+})
+
+/** Nothing is locked: a parent may play with only a few words, and with none that is known. */
+describe('with the fewest words', () => {
+  type Few = { game: GameId; words: number; act: (run: Run) => { play: () => Promise<void>; act: () => void } }
+  const tapRight = (g: { play: () => Promise<void>; view: { get: () => { choices: Choices | null } }; taps: { send: (id: string) => void } }) => ({
+    play: g.play,
+    act: () => {
+      const c = g.view.get().choices
+      if (!c || c.picked) return
+      expect(c.cards.length).toBeGreaterThan(1)
+      g.taps.send(c.targetId)
+    },
+  })
+  const games: Few[] = [
+    { game: 'find', words: 2, act: (run) => tapRight(createFind(run)) },
+    { game: 'light', words: 2, act: (run) => tapRight(createLight(run)) },
+    { game: 'light', words: 3, act: (run) => tapRight(createLight(run)) },
+    { game: 'bubbles', words: 2, act: (run) => tapRight(createBubbles(run)) },
+    { game: 'missing', words: 3, act: (run) => tapRight(createMissing(run)) },
+    { game: 'missing', words: 4, act: (run) => tapRight(createMissing(run)) },
+    {
+      game: 'race',
+      words: 2,
+      act: (run) => {
+        const g = createRace(run)
+        return { play: g.play, act: () => g.taps.send({ who: 'child', wordId: g.view.get().targetId }) }
+      },
+    },
+    {
+      game: 'peek',
+      words: 2,
+      act: (run) => {
+        const g = createPeek(run)
+        const act = () => {
+          g.uncover(0)
+          g.guess(g.view.get().choices?.targetId ?? '')
+        }
+        return { play: g.play, act }
+      },
+    },
+    {
+      game: 'truefalse',
+      words: 2,
+      act: (run) => {
+        const g = createTrueFalse(run)
+        return { play: g.play, act: () => g.view.get().asked && !g.view.get().answered && g.taps.send(g.view.get().expected) }
+      },
+    },
+    {
+      game: 'memory',
+      words: 2,
+      act: (run) => {
+        const g = createMemory(run)
+        const act = () => {
+          const { deck, open, taken } = g.view.get()
+          if (!deck.length) return g.chosen.send(2)
+          const next = deck.findIndex((c, i) => !taken[i] && !open.includes(i) && (!open.length || c.wordId === deck[open[0]].wordId))
+          if (open.length < 2) g.taps.send(next)
+        }
+        return { play: g.play, act }
+      },
+    },
+    {
+      game: 'sort',
+      words: 2,
+      act: (run) => {
+        const g = createSort(run)
+        const act = () => {
+          const { card, placed } = g.view.get()
+          if (card && !placed) g.drops.send(card.wordId === 'w0' ? 'food' : 'dishes')
+        }
+        return { play: g.play, act }
+      },
+    },
+  ]
+
+  test.each(games)('$game plays to its end with $words', async ({ game, words, act }) => {
+    const { run, saved, playOut, end } = setup(game, {}, { words, known: 0, kinds: ['food', 'dishes'] })
+    expect(shortageOf(run.snapshot, game)).toBeUndefined()
+    const g = act(run)
+    void g.play()
+    await playOut(g.act)
+    expect(end()).toMatchObject({ endedReason: 'completed' })
+    expect(saved.trials.length).toBeGreaterThan(1)
+    expect(saved.trials.every((t) => t.firstTryCorrect !== false)).toBe(true)
   })
 })
 

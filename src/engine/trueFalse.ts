@@ -21,7 +21,7 @@ export function answerSequence(count: number, rng: Rng): boolean[] {
   return alternating
 }
 
-/** Only known words, for the card and for what is said: a wrong label on a new picture could teach it wrong. */
+/** Best with known words only, for the card and for what is said: a wrong label on a new picture could teach it wrong. */
 export function trueFalseTrials(known: WordInfo[], count: number, rng: Rng): TrueFalseTrial[] {
   const cards: WordInfo[] = []
   while (cards.length < count) {

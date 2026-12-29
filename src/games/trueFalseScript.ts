@@ -1,5 +1,5 @@
 import { cardFor, type Card } from '../engine/cards'
-import { sureWords } from '../engine/menu'
+import { orFamiliar, sureWords } from '../engine/menu'
 import { trueFalseTrials } from '../engine/trueFalse'
 import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
@@ -33,7 +33,8 @@ export function createTrueFalse(run: Run) {
   const taps = new Inbox<boolean>()
 
   async function play(): Promise<void> {
-    for (const { card: shown, spoken, expected } of trueFalseTrials(sureWords(run.snapshot), TRIALS, run.rng)) {
+    const words = orFamiliar(sureWords(run.snapshot), run.snapshot)
+    for (const { card: shown, spoken, expected } of trueFalseTrials(words, TRIALS, run.rng)) {
       if (run.timeUp()) return run.finish('time')
       const card = cardFor(shown, run.rng)
       const spokenId = spoken.word.id

@@ -20,7 +20,7 @@ const numbers = (values: number[]) => values.map((value) => ({ value, text: Stri
 export function SettingsPage({ data, nav }: PageProps) {
   const { child } = data
   const { settings } = child
-  const save = (change: Partial<Settings>) => nav.attempt(() => updateSettings(child, change))
+  const save = (change: Partial<Settings>) => nav.attempt(() => updateSettings(child.id, change))
   const row = (title: string, control: ReactNode, note?: string) => (
     <div className="setting">
       <span>

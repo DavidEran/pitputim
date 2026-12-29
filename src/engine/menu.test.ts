@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { WordKind } from '../db/types'
-import { availableGames, GAMES, lockOf, recommendGame } from './menu'
+import { adviceOn, advisedGames, GAMES, orFamiliar, recommendGame, shortageOf } from './menu'
 import { journal, progressRows, wordResults } from './progress'
 import { cardSet, DAY, NOW, said, session, snapshot, trial, trials, word } from './testData'
 
@@ -9,43 +9,69 @@ const things = (kind: WordKind, n: number) => Array.from({ length: n }, (_, i) =
 const known = (n: number) => Array.from({ length: n }, (_, i) => word(`k${i}`, { knownSince: 1 }))
 
 describe('the games on the main screen', () => {
-  test('appear as there are enough words', () => {
-    const games = (words = plain(0)) => availableGames(snapshot({ words }))
-    expect(games()).toEqual([])
-    expect(games(plain(1))).toEqual(['teach', 'puzzle'])
-    expect(games(plain(2))).toEqual(['teach', 'find', 'puzzle'])
-    expect(games(plain(3))).toEqual(['teach', 'find', 'race', 'memory', 'bubbles', 'peek', 'puzzle'])
-    expect(games(plain(5))).toEqual(['teach', 'find', 'race', 'memory', 'light', 'bubbles', 'peek', 'puzzle'])
-    expect(games([...plain(1), ...known(3)])).not.toContain('missing')
-    expect(games([...things('food', 3), ...things('clothes', 3).map((w) => ({ ...w, knownSince: 1 }))])).toEqual(GAMES)
+  const open = (words = plain(0)) => GAMES.filter((g) => !shortageOf(snapshot({ words }), g))
+
+  test('can be played as soon as there is something to ask', () => {
+    expect(open()).toEqual([])
+    expect(open(plain(1))).toEqual(['teach', 'puzzle'])
+    expect(open(plain(2))).toEqual(GAMES.filter((g) => g !== 'sort' && g !== 'missing'))
+    expect(open(plain(3))).toEqual(GAMES.filter((g) => g !== 'sort'))
+    // No word has to be known, and one thing for each basket is enough.
+    expect(open([...things('food', 1), ...things('dishes', 2)])).toEqual(GAMES)
+    const s = snapshot({ words: things('food', 6) })
+    expect(shortageOf(s, 'sort')).toEqual({ need: 'baskets' })
+    expect(shortageOf(snapshot({ words: plain(1) }), 'race')).toEqual({ need: 'words', count: 2, have: 1 })
   })
 
-  test('say what they are missing until then', () => {
+  test('are advised as there are enough words', () => {
+    const advised = (words = plain(0)) => advisedGames(snapshot({ words }))
+    expect(advised()).toEqual([])
+    expect(advised(plain(1))).toEqual(['teach', 'puzzle'])
+    expect(advised(plain(2))).toEqual(['teach', 'find', 'puzzle'])
+    expect(advised(plain(3))).toEqual(['teach', 'find', 'race', 'memory', 'bubbles', 'peek', 'puzzle'])
+    expect(advised(plain(5))).toEqual(['teach', 'find', 'race', 'memory', 'light', 'bubbles', 'peek', 'puzzle'])
+    expect(advised([...plain(1), ...known(3)])).not.toContain('missing')
+    expect(advised([...things('food', 3), ...things('clothes', 3).map((w) => ({ ...w, knownSince: 1 }))])).toEqual(GAMES)
+  })
+
+  test('say what they had better wait for', () => {
     const s = snapshot({ words: [...plain(4), ...known(1)] })
-    expect(lockOf(s, 'find')).toBeUndefined()
-    expect(lockOf(s, 'truefalse')).toEqual({ need: 'sure', count: 3, have: 1 })
-    expect(lockOf(s, 'missing')).toEqual({ need: 'known', count: 3, have: 1 })
-    expect(lockOf(snapshot({ words: known(4) }), 'missing')).toEqual({ need: 'words', count: 5, have: 4 })
+    expect(adviceOn(s, 'find')).toBeUndefined()
+    expect(adviceOn(s, 'truefalse')).toEqual({ need: 'sure', count: 3, have: 1 })
+    expect(adviceOn(s, 'missing')).toEqual({ need: 'known', count: 3, have: 1 })
+    expect(adviceOn(snapshot({ words: known(4) }), 'missing')).toEqual({ need: 'words', count: 5, have: 4 })
   })
 
-  test('need two kinds that can stand side by side for the baskets', () => {
-    const lock = (words: ReturnType<typeof things>) => lockOf(snapshot({ words }), 'sort')
-    expect(lock([...things('food', 3), ...things('clothes', 2)])).toEqual({ need: 'baskets' })
-    expect(lock([...things('food', 3), ...things('dishes', 3)])).toEqual({ need: 'baskets' })
-    expect(lock([...things('food', 3), ...things('clothes', 3)])).toBeUndefined()
-    expect(lock(plain(6))).toEqual({ need: 'baskets' })
+  test('advise two kinds that can stand side by side for the baskets', () => {
+    const advice = (words: ReturnType<typeof things>) => adviceOn(snapshot({ words }), 'sort')
+    expect(advice([...things('food', 3), ...things('clothes', 2)])).toEqual({ need: 'baskets' })
+    expect(advice([...things('food', 3), ...things('dishes', 3)])).toEqual({ need: 'baskets' })
+    expect(advice([...things('food', 3), ...things('clothes', 3)])).toBeUndefined()
+    expect(advice(plain(6))).toEqual({ need: 'baskets' })
   })
 
   test('count the two forms of a verb as one word', () => {
     const verbs = [word('he', { verb: 'sleep', form: 'm' }), word('she', { verb: 'sleep', form: 'f' })]
-    expect(lockOf(snapshot({ words: verbs }), 'find')).toEqual({ need: 'words', count: 2, have: 1 })
-    expect(lockOf(snapshot({ words: [...verbs, ...plain(1)] }), 'race')).toEqual({ need: 'words', count: 3, have: 2 })
+    expect(shortageOf(snapshot({ words: verbs }), 'find')).toEqual({ need: 'words', count: 2, have: 1 })
+    expect(adviceOn(snapshot({ words: [...verbs, ...plain(1)] }), 'race')).toEqual({ need: 'words', count: 3, have: 2 })
   })
 
-  test("What's missing opens for words that were right twice in a row", () => {
+  test('take the words that suit them, and fill up with the most familiar ones', () => {
+    const s = snapshot({ words: [...plain(6), ...known(1)], trials: [...trials('w4', '+++'), ...trials('w2', '+-+'), ...trials('w5', '---')] })
+    const ids = (list: { word: { id: string } }[]) => list.map((w) => w.word.id)
+    const suited = s.inPlay.filter((w) => w.stage > 0)
+    expect(ids(orFamiliar(suited, s)).slice(0, 4)).toEqual(['k0', 'w4', 'w2', 'w5'])
+    expect(orFamiliar(suited, s)).toHaveLength(5)
+    // With enough of them nothing is added.
+    const enough = snapshot({ words: [...plain(3), ...known(3)] })
+    const three = enough.inPlay.filter((w) => w.stage > 0)
+    expect(orFamiliar(three, enough)).toBe(three)
+  })
+
+  test("What's missing is advised with words that were right twice in a row", () => {
     const words = plain(5)
     const open = (results: string) =>
-      !lockOf(snapshot({ words, trials: words.flatMap((w) => trials(w.id, results)) }), 'missing')
+      !adviceOn(snapshot({ words, trials: words.flatMap((w) => trials(w.id, results)) }), 'missing')
     expect(open('-++')).toBe(true)
     expect(open('++-')).toBe(false)
     expect(open('+')).toBe(false)
@@ -54,7 +80,7 @@ describe('the games on the main screen', () => {
   test('True or False says wrong names, so it takes three in a row, on more than one day', () => {
     const words = plain(3)
     const open = (yesterday: string, today: string) =>
-      !lockOf(
+      !adviceOn(
         snapshot({ words, trials: words.flatMap((w) => [...trials(w.id, yesterday, NOW - DAY), ...trials(w.id, today)]) }),
         'truefalse',
       )
@@ -107,7 +133,7 @@ describe('the recommended game', () => {
     // Two games a day: after Find, a reward on one day and a word game on the next.
     expect(days(['find', 'puzzle'], ['find'])).toBe('teach')
     expect(days(['find', 'puzzle'], ['find', 'teach'], ['find'])).toBe('memory')
-    // A word game that has locked since then is still a word game: here only 3 words are known, and none well.
+    // A word game that is not advised any more is still a word game: here only 3 words are known, and none well.
     const locked = snapshot({
       words: plain(6),
       trials: plain(6).map((w) => trial(w.id, { ts: NOW - DAY })),

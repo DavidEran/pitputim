@@ -59,8 +59,11 @@ export async function updateChild(id: string, change: Partial<Pick<Child, 'name'
   await db.children.update(id, change)
 }
 
-export async function updateSettings(child: Child, change: Partial<Settings>): Promise<void> {
-  await db.children.update(child.id, { settings: { ...child.settings, ...change } })
+/** Changes only what is in `change`: a game that has been open for a while must not undo a newer choice. */
+export async function updateSettings(id: string, change: Partial<Settings>): Promise<void> {
+  await db.children.where('id').equals(id).modify((child) => {
+    child.settings = { ...child.settings, ...change }
+  })
 }
 
 /** Deletes a child with everything that belongs to that child. The cards stay. */

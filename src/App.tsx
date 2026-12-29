@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { chooseChild, closeAbandonedRuns } from './db/store'
 import type { GameId } from './db/types'
-import { lockOf } from './engine/menu'
+import { shortageOf } from './engine/menu'
 import { startScript, GameScreen, type Game } from './game/GameScreen'
-import { loadKit, startRun, type Kit } from './game/kit'
+import { loadKit, playAnyway, startRun, type Kit } from './game/kit'
 import { GAME_LIST } from './games/games'
 import { CONTINUE_KEY, readDevice, shouldShowInstallGuide } from './platform/device'
 import { describeError, recordError } from './platform/errors'
@@ -86,7 +86,7 @@ export default function App() {
             onExit={home}
             // With what was just learned, and with new words.
             onAgain={() =>
-              reload((kit) => (kit && !lockOf(kit.snapshot, screen.game.run.game) ? play(kit, screen.game.run.game) : mainScreen(kit)))
+              reload((kit) => (kit && !shortageOf(kit.snapshot, screen.game.run.game) ? play(kit, screen.game.run.game) : mainScreen(kit)))
             }
           />
         )
@@ -99,6 +99,10 @@ export default function App() {
           <MainScreen
             kit={screen.kit}
             onPlay={(game) => setScreen(play(screen.kit, game))}
+            onPlayAnyway={(game) => {
+              playAnyway(screen.kit, game)
+              setScreen(play(screen.kit, game))
+            }}
             onAlbum={() => setScreen({ name: 'album', kit: screen.kit })}
             onOpenParent={(start) => setScreen({ name: 'parent', start })}
             onChild={(id) => chooseChild(id).then(home, setFailure)}

@@ -201,6 +201,14 @@ test('runs cut off by closing the app are closed, and empty ones are dropped', a
 })
 
 describe('children', () => {
+  test('keep a choice that was made while a game was open', async () => {
+    const { id } = await store.createChild({ name: 'a', worlds: [] })
+    // Two screens, and each one saves only what it changed.
+    await store.updateSettings(id, { playAnyway: ['truefalse'] })
+    await store.updateSettings(id, { memoryPairs: 6 })
+    expect((await store.getChild())!.settings).toMatchObject({ playAnyway: ['truefalse'], memoryPairs: 6, findOptions: 3 })
+  })
+
   test('share the cards, and nothing else', async () => {
     const set = await store.createSet('a')
     const [dog, cat] = await store.addLibraryCards(set.id, [card('dog'), card('cat')])

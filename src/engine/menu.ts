@@ -1,7 +1,7 @@
 import type { GameId } from '../db/types'
 import { apart } from './label'
 import type { Snapshot, WordInfo } from './snapshot'
-import { basketPairs } from './sort'
+import { anyBaskets, basketPairs } from './sort'
 import { isSelection } from './stages'
 
 /** The order of the buttons on the main screen. */
@@ -40,8 +40,23 @@ export const knownWords = (s: Snapshot): WordInfo[] => s.inPlay.filter((w) => w.
 /** True or False also says wrong names, and a word that got in by luck could be learned wrong. */
 export const sureWords = (s: Snapshot): WordInfo[] => s.inPlay.filter((w) => w.stage >= 1 || rightInARow(w, 3, 2))
 
-/** What a game needs before it opens (spec §5.1). */
-const NEEDS: Record<GameId, { words: number; known?: number; sure?: number; baskets?: boolean }> = {
+/** What a game can't do without: with fewer words there is nothing to ask. All the rest is advice (spec §5.1). */
+const LEAST: Record<GameId, number> = {
+  teach: 1,
+  find: 2,
+  race: 2,
+  puzzle: 1,
+  memory: 2,
+  light: 2,
+  bubbles: 2,
+  peek: 2,
+  sort: 2,
+  truefalse: 2,
+  missing: 3,
+}
+
+/** What makes a good game. A parent can play with less. */
+const ADVISED: Record<GameId, { words: number; known?: number; sure?: number; baskets?: boolean }> = {
   teach: { words: 1 },
   find: { words: 2 },
   race: { words: 3 },
@@ -55,15 +70,22 @@ const NEEDS: Record<GameId, { words: number; known?: number; sure?: number; bask
   missing: { words: 5, known: 3 },
 }
 
-export type GameLock =
+export type Shortage =
   | { need: 'words' | 'known' | 'sure'; count: number; have: number }
-  /** Two kinds with enough words, that can stand side by side. */
+  /** Words of two kinds. */
   | { need: 'baskets' }
 
-/** Why a game can't be played yet, or undefined if it can. */
-export function lockOf(s: Snapshot, game: GameId): GameLock | undefined {
-  const { words, known = 0, sure = 0, baskets } = NEEDS[game]
+/** Why a game can't be played at all, or undefined if it can. */
+export function shortageOf(s: Snapshot, game: GameId): Shortage | undefined {
   // Words that can't be told apart don't make a question.
+  const have = apart(s.inPlay).length
+  if (have < LEAST[game]) return { need: 'words', count: LEAST[game], have }
+  return game === 'sort' && !anyBaskets(s.inPlay).length ? { need: 'baskets' } : undefined
+}
+
+/** What a game had better wait for, or undefined if nothing. It never stops anybody: the parent decides. */
+export function adviceOn(s: Snapshot, game: GameId): Shortage | undefined {
+  const { words, known = 0, sure = 0, baskets } = ADVISED[game]
   const playing = apart(s.inPlay).length
   if (playing < words) return { need: 'words', count: words, have: playing }
   const has = { known: apart(knownWords(s)).length, sure: apart(sureWords(s)).length }
@@ -72,11 +94,22 @@ export function lockOf(s: Snapshot, game: GameId): GameLock | undefined {
   return baskets && !basketPairs(s.inPlay).length ? { need: 'baskets' } : undefined
 }
 
-export const availableGames = (s: Snapshot): GameId[] => GAMES.filter((g) => !lockOf(s, g))
+export const advisedGames = (s: Snapshot): GameId[] => GAMES.filter((g) => !adviceOn(s, g))
+
+const ENOUGH = 3
+const FILLED = 5
+
+/** The words that suit a game. If a parent plays before there are enough, others join them, the most familiar first. */
+export function orFamiliar(suited: WordInfo[], s: Snapshot): WordInfo[] {
+  if (apart(suited).length >= ENOUGH) return suited
+  const right = (w: WordInfo) => Math.round(w.accuracy * w.n)
+  const others = [...s.inPlay].sort((a, b) => b.stage - a.stage || right(b) - right(a) || b.trials.length - a.trials.length)
+  return apart([...suited, ...others]).slice(0, FILLED)
+}
 
 /** The game that glows (spec §5.1). The child can still pick any other. */
 export function recommendGame(s: Snapshot): GameId | undefined {
-  const available = availableGames(s)
+  const available = advisedGames(s)
   if (!available.length) return undefined
   if (s.inPlay.some(needsTeaching)) return 'teach'
 

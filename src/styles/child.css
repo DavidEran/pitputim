@@ -293,18 +293,19 @@
   font-size: 22px;
 }
 
-/* Not open yet: gray, with a lock that explains itself. */
-.game-button.locked {
+/* Not enough cards for a single question: paler. */
+.game-button.short {
   --tint-light: #c3c9ce;
   --tint: #9da5ac;
 }
 
-.game-button.locked .art {
+.game-button.short .art {
   filter: grayscale(1);
   opacity: 0.5;
 }
 
-.game-lock {
+/* There is something to read before this game: an advice, or which cards are missing. */
+.game-note {
   position: absolute;
   top: 12px;
   inset-inline-start: 14px;
@@ -384,6 +385,10 @@
 
 .bubble p {
   margin: 0;
+}
+
+.bubble p + p {
+  margin-top: 12px;
 }
 
 .bubble-close {

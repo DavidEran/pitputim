@@ -177,7 +177,7 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
           onChange={(forms) => {
             // Nothing stays chosen out of sight.
             setChosen(chosen.filter((id) => fitsForm(cardOf(id), forms)))
-            nav.attempt(() => updateSettings(data.child, { verbForms: forms }))
+            nav.attempt(() => updateSettings(data.child.id, { verbForms: forms }))
           }}
         />
         <small>זכר: ישן. נקבה: ישנה. הבחירה חלה על כל המשחקים, ואפשר לשנות אותה בהגדרות.</small>
@@ -223,7 +223,7 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
   )
 }
 
-/** Marking the words the child already understands. Three of them open two more games. */
+/** Marking the words the child already understands. Two of the games are made for them. */
 export function KnownPage({ data, nav, wordIds = data.snapshot.inPlay.map((w) => w.word.id) }: PageProps & { wordIds?: string[] }) {
   const words = wordsById(data, wordIds)
   const known = words.filter((w) => w.stage > 0).length
@@ -231,7 +231,7 @@ export function KnownPage({ data, nav, wordIds = data.snapshot.inPlay.map((w) =>
     <PageFrame
       nav={nav}
       title={ofChild(data, 'אילו מילים כבר מוכרות?')}
-      about='מסמנים מילים שכבר ברורות כשאומרים אותן. מ-3 מילים מוכרות נפתחים גם "נכון / לא נכון" ו"מה חסר?".'
+      about='מסמנים מילים שכבר ברורות כשאומרים אותן. "נכון / לא נכון" ו"מה חסר?" מתאימים במיוחד למילים מוכרות.'
       footer={
         <>
           <span className="foot-note">{known ? `${countWords(known)} ${known === 1 ? 'מוכרת' : 'מוכרות'}` : 'אם אין, פשוט ממשיכים.'}</span>

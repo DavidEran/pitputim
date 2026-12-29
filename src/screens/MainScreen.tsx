@@ -1,28 +1,31 @@
 import { useState } from 'react'
 import type { GameId, WorldId } from '../db/types'
-import { GAMES, lockOf, type GameLock } from '../engine/menu'
-import { FEWEST } from '../engine/sort'
+import { adviceOn, GAMES, shortageOf, type Shortage } from '../engine/menu'
 import type { Kit } from '../game/kit'
 import type { ParentStart } from '../parent/ParentArea'
 import { WORLDS, WorldRacer } from '../theme/worlds'
+import { adviceText, shortageText } from '../ui/advice'
 import { AlbumArt } from '../ui/Album'
 import { Bubble } from '../ui/Bubble'
 import { GAME_NAMES, GameArt } from '../ui/GameArt'
-import { LockIcon, ParentIcon, PlusIcon, TipIcon } from '../ui/icons'
+import { ParentIcon, PlusIcon, TipIcon } from '../ui/icons'
 import { Tips } from '../ui/Tips'
 
-type Open = { bubble: 'tips' } | { bubble: 'children' } | { bubble: 'lock'; game: GameId; lock: GameLock }
+type Open = { bubble: 'tips' } | { bubble: 'children' } | { bubble: 'short'; game: GameId; short: Shortage } | { bubble: 'advice'; game: GameId; advice: Shortage }
 
 /** The child's main screen (spec §5.1): one big picture button per game, and the sticker album. */
 export function MainScreen({
   kit,
   onPlay,
+  onPlayAnyway,
   onAlbum,
   onOpenParent,
   onChild,
 }: {
   kit: Kit
   onPlay: (game: GameId) => void
+  /** The parent read the advice to wait, and decided to play. */
+  onPlayAnyway: (game: GameId) => void
   onAlbum: () => void
   onOpenParent: (start?: ParentStart) => void
   onChild: (id: string) => void
@@ -70,21 +73,23 @@ export function MainScreen({
       ) : (
         <nav className="game-grid" data-count={GAMES.length + 1}>
           {GAMES.map((game) => {
-            const lock = lockOf(snapshot, game)
+            const short = shortageOf(snapshot, game)
+            const advice = child.settings.playAnyway.includes(game) ? undefined : adviceOn(snapshot, game)
+            const tap = () => {
+              if (short) setOpen({ bubble: 'short', game, short })
+              else if (advice) setOpen({ bubble: 'advice', game, advice })
+              else onPlay(game)
+            }
             return (
               <button
                 key={game}
                 type="button"
-                className={`game-button tint-${game} ${lock ? 'locked' : game === recommended ? 'recommended' : ''}`}
-                onClick={() => (lock ? setOpen({ bubble: 'lock', game, lock }) : onPlay(game))}
+                className={`game-button tint-${game} ${short ? 'short' : game === recommended ? 'recommended' : ''}`}
+                onClick={tap}
               >
                 <GameArt game={game} world={world} />
                 <span className="game-name">{GAME_NAMES[game]}</span>
-                {lock && (
-                  <span className="game-lock">
-                    <LockIcon />
-                  </span>
-                )}
+                {(short || advice) && <span className="game-note">{short ? <PlusIcon /> : <TipIcon />}</span>}
               </button>
             )
           })}
@@ -95,7 +100,19 @@ export function MainScreen({
         </nav>
       )}
       {open?.bubble === 'tips' && <Tips onClose={close} />}
-      {open?.bubble === 'lock' && <LockBubble {...open} onClose={close} onOpenParent={onOpenParent} />}
+      {open?.bubble === 'short' && (
+        <Bubble title={`"${GAME_NAMES[open.game]}": חסרות כרטיסיות`} from="middle" onClose={close}>
+          <p>{shortageText(open.short)}</p>
+          <div className="bubble-buttons">
+            <button type="button" className="button primary" onClick={() => onOpenParent('add-cards')}>
+              להוסיף כרטיסיות
+            </button>
+          </div>
+        </Bubble>
+      )}
+      {open?.bubble === 'advice' && (
+        <AdviceBubble {...open} onClose={close} onOpenParent={onOpenParent} onPlay={() => onPlayAnyway(open.game)} />
+      )}
       {open?.bubble === 'children' && (
         <Bubble title="מי משחק?" from="right" onClose={close}>
           <div className="child-list">
@@ -125,38 +142,33 @@ export function MainScreen({
   )
 }
 
-function whyLocked(lock: GameLock): string {
-  switch (lock.need) {
-    case 'words':
-      return `במשחק הזה צריך ${lock.count} מילים שונות, ויש עכשיו ${lock.have}.`
-    case 'known':
-      return `במשחק הזה צריך ${lock.count} מילים מוכרות שונות, ויש עכשיו ${lock.have}. מילה נחשבת מוכרת כשמסמנים אותה, או אחרי שזוהתה נכון פעמיים ברצף במשחקים.`
-    case 'sure':
-      return `במשחק הזה נשמעים גם שמות לא נכונים, ולכן צריך ${lock.count} מילים שכבר מוכרות היטב. יש עכשיו ${lock.have}. מילה נחשבת מוכרת היטב כשמסמנים אותה, או אחרי שזוהתה נכון 3 פעמים ברצף, ביותר מיום אחד.`
-    case 'baskets':
-      return `במשחק הזה ממיינים לשני סלים, וצריך לפחות ${FEWEST} מילים לכל סל, למשל ${FEWEST} חיות ו-${FEWEST} בגדים. לתמונות שצילמתם בוחרים במסך של המילה לאן היא שייכת.`
-  }
-}
-
-/** Why a game is closed, and the way to open it. */
-function LockBubble({
+/** What the app advises before this game, and why. The parent decides, and is asked only once. */
+function AdviceBubble({
   game,
-  lock,
+  advice,
+  onPlay,
   onClose,
   onOpenParent,
 }: {
   game: GameId
-  lock: GameLock
+  advice: Shortage
+  onPlay: () => void
   onClose: () => void
   onOpenParent: (start: ParentStart) => void
 }) {
-  const known = lock.need === 'known' || lock.need === 'sure'
+  const known = advice.need === 'known' || advice.need === 'sure'
   return (
-    <Bubble title={`"${GAME_NAMES[game]}" עוד נעול`} from="middle" onClose={onClose}>
-      <p>{whyLocked(lock)}</p>
+    <Bubble title={`המלצה לפני "${GAME_NAMES[game]}"`} from="middle" onClose={onClose}>
+      <p>{adviceText(advice)}</p>
+      <p>
+        <b>ההחלטה שלכם.</b> אם בוחרים לשחק עכשיו, המשחק ייפתח ישר גם בפעמים הבאות.
+      </p>
       <div className="bubble-buttons">
-        <button type="button" className="button primary" onClick={() => onOpenParent(known ? 'known' : 'add-cards')}>
+        <button type="button" className="button" onClick={() => onOpenParent(known ? 'known' : 'add-cards')}>
           {known ? 'לסמן מילים מוכרות' : 'להוסיף כרטיסיות'}
+        </button>
+        <button type="button" className="button primary" onClick={onPlay}>
+          לשחק עכשיו
         </button>
       </div>
     </Bubble>

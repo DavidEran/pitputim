@@ -1,5 +1,5 @@
 import { cardFor, layOut, nextPosition, type Card } from '../engine/cards'
-import { knownWords } from '../engine/menu'
+import { knownWords, orFamiliar } from '../engine/menu'
 import { missingRound } from '../engine/missing'
 import { choose, type Choices } from '../game/choose'
 import type { Run } from '../game/run'
@@ -44,7 +44,7 @@ export function createMissing(run: Run) {
   const skips = new Inbox<void>()
 
   async function play(): Promise<void> {
-    const known = knownWords(run.snapshot)
+    const known = orFamiliar(knownWords(run.snapshot), run.snapshot)
     const used = new Set<string>()
     const places: number[] = []
     let right = 0
@@ -81,7 +81,7 @@ export function createMissing(run: Run) {
         await run.moment(run.tap(skips))
       }
 
-      const place = nextPosition(places, 3, run.rng)
+      const place = nextPosition(places, others.length + 1, run.rng)
       places.push(place)
       const options = layOut(targetCard, others.map((w) => cardFor(w, run.rng)), place)
       view.set({ asking: 'choices' })

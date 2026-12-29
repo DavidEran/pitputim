@@ -55,6 +55,10 @@ function keep(work: Promise<unknown>): void {
   work.catch((e: unknown) => recordError(browserStore(), 'save', describeError(e)))
 }
 
+/** The parent read the advice and wants to play now. From here on the game opens at once. */
+export const playAnyway = ({ child }: Kit, game: GameId): void =>
+  keep(updateSettings(child.id, { playAnyway: [...child.settings.playAnyway, game] }))
+
 export function startRun(kit: Kit, game: GameId): Run {
   const { child, data, snapshot } = kit
   return new Run(game, snapshot, child, {
@@ -71,7 +75,7 @@ export function startRun(kit: Kit, game: GameId): Run {
       session: (s) => keep(db.sessions.put(s)),
       dropSession: (id) => keep(db.sessions.delete(id)),
       trial: (t) => keep(db.trials.add(t)),
-      settings: (change) => keep(updateSettings(child, change)),
+      settings: (change) => keep(updateSettings(child.id, change)),
       said: (s) => keep(db.said.put(s)),
       unsaid: (id) => keep(db.said.delete(id)),
       stickers(session, trials, ended, winner) {

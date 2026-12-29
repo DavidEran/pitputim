@@ -1,6 +1,8 @@
 import { useEffect, type ComponentType } from 'react'
+import { adviceOn } from '../engine/menu'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
+import { adviceText } from '../ui/advice'
 import { Bubble } from '../ui/Bubble'
 import { GAME_NAMES } from '../ui/GameArt'
 import { HelpIcon, HomeIcon, PauseIcon, PlayIcon } from '../ui/icons'
@@ -73,12 +75,19 @@ export function GameScreen({ game, onAgain, onExit }: { game: Game; onAgain: () 
 
 function HelpBubble({ game: { run, help } }: { game: Game }) {
   const { how, say } = HELP[run.game]
+  const advice = adviceOn(run.snapshot, run.game)
   return (
     <Bubble title={GAME_NAMES[run.game]} onClose={() => run.resume()}>
       <h3>איך משחקים?</h3>
       <p>{how}</p>
       <h3>מה אומרים בינתיים?</h3>
       <p>{say}</p>
+      {advice && (
+        <>
+          <h3>המלצה</h3>
+          <p>{adviceText(advice)}</p>
+        </>
+      )}
       <div className="bubble-buttons">
         {help && (
           <button

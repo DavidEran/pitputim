@@ -9,16 +9,16 @@ import { useStore } from '../game/store'
 import { WorldRacer } from '../theme/worlds'
 import { createMemory, pairsOf, type Pairs } from './memoryScript'
 
-const PAIRS: Pairs[] = [3, 6, 8]
 /** Cards in a row. */
-const columnsFor = (pairs: number) => (pairs > 3 ? 4 : 3)
+const columnsFor = (pairs: number) => (pairs > 3 ? 4 : pairs)
 
 export function memoryGame(run: Run): Game {
   const { view, chosen, taps, play } = createMemory(run)
   const { world } = run.deps
   const names = playerNames(run)
   const words = apart(run.snapshot.inPlay).length
-  const sizes = PAIRS.map(
+  const pairs: Pairs[] = words < 3 ? [2, 3, 6] : [3, 6, 8]
+  const sizes = pairs.map(
     (value): Size<Pairs> => ({
       value,
       squares: value * 2,

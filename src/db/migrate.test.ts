@@ -80,6 +80,7 @@ async function check(db: PitputimDb) {
       raceSquares: 8,
       raceSide: 'right',
       memoryPairs: 3,
+      playAnyway: [],
       puzzlePieces: 4,
       puzzleGhost: true,
     },

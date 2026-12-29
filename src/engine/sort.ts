@@ -8,11 +8,11 @@ import { answerSequence } from './trueFalse'
 
 export type Kinds = [WordKind, WordKind]
 
-/** A basket opens with this many words, and gets at most `MOST` in one game. */
+/** A good basket has this many words, and gets at most `MOST` in one game. */
 export const FEWEST = 3
 const MOST = 4
 
-/** Kinds that share things: a plate goes with food as well as with the dishes. They never stand side by side. */
+/** Kinds that share things: a plate goes with food as well as with the dishes. They stand side by side only if there is nothing else. */
 const MIXED: Kinds[] = [
   ['dishes', 'food'],
   ['dishes', 'home'],
@@ -24,19 +24,18 @@ const MIXED: Kinds[] = [
 
 export const kindOf = ({ word }: WordInfo): WordKind | undefined => (word.category === 'noun' ? word.kind : undefined)
 
-/** The kinds with enough words for a basket. */
-function fullKinds(words: WordInfo[]): WordKind[] {
-  const kinds = words.map(kindOf)
-  return [...new Set(kinds)].filter((k): k is WordKind => k !== undefined && kinds.filter((x) => x === k).length >= FEWEST)
+const isMixed = (pair: Kinds): boolean => MIXED.some((m) => m.every((k) => pair.includes(k)))
+
+const countOf = (words: WordInfo[], kind: WordKind): number => words.filter((w) => kindOf(w) === kind).length
+
+/** Any two baskets that get at least `fewest` words each. */
+export function anyBaskets(words: WordInfo[], fewest = 1): Kinds[] {
+  const kinds = [...new Set(words.map(kindOf))].filter((k) => k !== undefined).filter((k) => countOf(words, k) >= fewest)
+  return kinds.flatMap((a, i) => kinds.slice(i + 1).map((b): Kinds => [a, b]))
 }
 
-/** Every two baskets that can stand side by side. */
-export function basketPairs(words: WordInfo[]): Kinds[] {
-  const kinds = fullKinds(words)
-  return kinds
-    .flatMap((a, i) => kinds.slice(i + 1).map((b): Kinds => [a, b]))
-    .filter((pair) => !MIXED.some((m) => m.every((k) => pair.includes(k))))
-}
+/** The baskets that make a good game: enough words for each, and no word that goes with both. */
+export const basketPairs = (words: WordInfo[]): Kinds[] => anyBaskets(words, FEWEST).filter((p) => !isMixed(p))
 
 export interface SortRun {
   kinds: Kinds
@@ -46,7 +45,12 @@ export interface SortRun {
 /** Two baskets, other ones than last time if possible, and as many cards for each. */
 export function sortRun(s: Snapshot, rng: Rng): SortRun {
   const last = s.trials.filter((t) => t.sort).at(-1)?.sort?.kinds
-  const [pair] = sortByKeys(basketPairs(s.inPlay), (p) => [last && p.every((k) => last.includes(k)) ? 1 : 0], rng)
+  const good = basketPairs(s.inPlay)
+  const pairs = good.length
+    ? good
+    : // A parent plays before there are good ones: the clearest baskets, and then the fullest.
+      sortByKeys(anyBaskets(s.inPlay), (p) => [Number(isMixed(p)), -Math.min(...p.map((k) => countOf(s.inPlay, k)))], rng).slice(0, 1)
+  const [pair] = sortByKeys(pairs, (p) => [last && p.every((k) => last.includes(k)) ? 1 : 0], rng)
   const kinds = shuffle(pair, rng) as Kinds
   const [a, b] = kinds.map((kind) => {
     const of = (words: WordInfo[]) => words.filter((w) => kindOf(w) === kind)
