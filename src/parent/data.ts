@@ -58,6 +58,15 @@ export const wordsById = (data: ParentData, ids: string[]): WordInfo[] =>
 export const allWords = (data: ParentData): WordInfo[] =>
   [...data.snapshot.info.values()].filter((w) => !w.word.hidden).sort((a, b) => a.word.label.localeCompare(b.word.label, 'he'))
 
+/** Photos can be added first and named later. */
+export const labelOf = (info: WordInfo): string => info.word.label || 'בלי שם'
+
+/** Can't be played yet: nobody could tell what the word is. */
+export const isWaiting = ({ word }: WordInfo): boolean => !word.label && !word.audioClipId
+
+/** Words that still need a recording or a name. */
+export const unfinished = (words: WordInfo[]): WordInfo[] => words.filter((w) => !w.word.audioClipId || !w.word.label)
+
 export const withoutRecording = (words: WordInfo[]): WordInfo[] => words.filter((w) => !w.word.audioClipId)
 
 /** The first free name: "סט 3". */

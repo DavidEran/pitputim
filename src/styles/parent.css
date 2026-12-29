@@ -147,6 +147,7 @@
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
   opacity: 0;
   font-size: 0;
 }
@@ -527,12 +528,19 @@
 
 .record-picture {
   aspect-ratio: 1;
+  /* A tall photo must not stretch the square. */
+  min-height: 0;
   width: min(100%, calc(100vh - 300px));
   padding: 12px;
   border: 6px solid transparent;
   border-radius: 28px;
   background: #fff;
   box-shadow: var(--shadow);
+}
+
+.record-page.photo .record-picture {
+  position: relative;
+  width: min(100%, calc(100vh - 385px));
 }
 
 .record-word .text-field {
@@ -651,7 +659,6 @@
 }
 
 /* ---------- Photos ---------- */
-.photo-start,
 .ready {
   flex: 1;
   display: flex;
@@ -673,22 +680,140 @@
   font-size: 50px;
 }
 
-.photo-edit {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 32px;
+/* The way from the ready-made drawings to the family's own pictures. */
+.photo-banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 18px 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--blue);
+  color: #fff;
+  text-align: start;
+  box-shadow: var(--shadow);
 }
 
-.photo-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+.photo-banner > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+
+.photo-banner b {
+  font-size: 25px;
+}
+
+.photo-banner small {
+  color: #fff;
+  font-size: 17px;
+}
+
+.photo-banner-icon {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--blue);
+  font-size: 34px;
+}
+
+/* The back arrow points forward here. */
+.photo-banner > .icon {
+  font-size: 28px;
+  transform: scaleX(-1);
+}
+
+.photo-ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
-.photo-side .field {
-  width: 100%;
+.photo-way {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 300px;
+  padding: 20px;
+  border: 3px solid var(--blue);
+  border-radius: 28px;
+  background: #fff;
+  color: var(--blue);
+  text-align: center;
+}
+
+.photo-way .icon {
+  width: 92px;
+  height: 92px;
+}
+
+.photo-way b {
+  font-size: 26px;
+}
+
+.photo-way small {
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.photo-way.camera {
+  background: var(--blue);
+  color: #fff;
+}
+
+.photo-way.camera small {
+  color: #fff;
+}
+
+.photo-way.disabled {
+  opacity: 0.5;
+}
+
+.photo-ways.small .photo-way {
+  min-height: 0;
+  padding: 14px;
+}
+
+.photo-ways.small .icon {
+  width: 40px;
+  height: 40px;
+}
+
+.photo-ways.small b {
+  font-size: 20px;
+}
+
+.photo-ways.small small {
+  display: none;
+}
+
+.tile-label.missing {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.notice {
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fff1cf;
+}
+
+.word-picture {
+  position: relative;
+}
+
+.crop-button {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
 }
 
 .cropper-area {
@@ -769,20 +894,13 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px;
+  padding: 6px 6px 6px 16px;
   border-radius: 16px;
   background: #fff1cf;
 }
 
 .twin p {
-  margin-bottom: 8px;
   font-weight: 600;
-}
-
-.twin-picture {
-  flex: none;
-  width: 84px;
-  height: 84px;
 }
 
 /* ---------- Speech ---------- */

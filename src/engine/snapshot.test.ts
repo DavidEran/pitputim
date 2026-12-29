@@ -26,6 +26,14 @@ describe('words in play', () => {
     expect(s.review).toEqual([])
   })
 
+  test('a photo waits for a name or a recording, and its set does not push the previous one out', () => {
+    const waiting = word('d', { label: '' })
+    const s = snapshot({ words: [...words.slice(0, 3), waiting], sets: [...sets.slice(0, 2), cardSet('new', ['d'], { createdAt: 3 })] })
+    expect(ids(s.current)).toEqual(['b', 'c'])
+    const recorded = snapshot({ words: [{ ...waiting, audioClipId: 'clip' }], sets: [cardSet('new', ['d'])] })
+    expect(ids(recorded.current)).toEqual(['d'])
+  })
+
   test('an empty new set does not push the previous one out', () => {
     const s = snapshot({ words, sets: [...sets, cardSet('empty', [], { createdAt: 4 })] })
     expect(ids(s.current)).toEqual(['d', 'c'])

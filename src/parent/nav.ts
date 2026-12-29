@@ -9,9 +9,10 @@ export type Page =
   /** Without a set, a new one is created when cards are added. */
   | { name: 'library'; setId?: string }
   | { name: 'photo'; setId?: string }
+  | { name: 'crop'; imageId: string }
   | { name: 'known'; wordIds: string[] }
-  /** 'back' returns to the page before, and otherwise the parent is asked to play. */
-  | { name: 'record'; wordIds: string[]; then?: 'back' }
+  /** 'back' returns to the page before, and otherwise the parent is asked to play. `at`: the word to start from. */
+  | { name: 'record'; wordIds: string[]; then?: 'back'; at?: number }
   | { name: 'ready' }
   | { name: 'word'; id: string }
   | { name: 'recap' }
@@ -28,8 +29,8 @@ export interface Nav {
   back(): void
   /** Back to the child's main screen. */
   exit(): void
-  /** After adding cards: marking the known words, and then recording. */
-  added(setId: string, wordIds: string[]): void
+  /** After adding cards: on to marking the known words and recording, straight to recording, or to the set. */
+  added(setId: string, wordIds: string[], then?: 'known' | 'record' | 'later'): void
   /** Runs a change, and shows the parent if it failed. */
   attempt(work: () => Promise<unknown>): void
 }

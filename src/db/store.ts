@@ -5,7 +5,6 @@ import { db, newId } from './db'
 import {
   DEFAULT_SETTINGS,
   type CardSet,
-  type Category,
   type Child,
   type Gender,
   type Settings,
@@ -140,28 +139,48 @@ export async function findByLabel(label: string): Promise<Word | undefined> {
   return (await db.words.toArray()).find((w) => !w.hidden && sameLabel(w, { label }))
 }
 
-/** Adds a photographed card to a set: as a new word, or as another picture of `existing`. Returns the word id. */
-export async function addPhotoCard(
-  setId: string,
-  card: { photo: Blob; label: string; category: Category; existing?: string },
-): Promise<string> {
+/** Adds photos to a set, each as a new word without a name. Returns the word ids. */
+export async function addPhotos(setId: string, photos: Blob[]): Promise<string[]> {
   return db.transaction('rw', db.sets, db.words, db.images, db.blobs, async () => {
-    const now = Date.now()
-    const wordId = card.existing ?? newId()
-    if (!card.existing) {
-      await db.words.add({
-        id: wordId,
-        label: card.label.trim(),
-        category: card.category,
-        hidden: false,
-        createdAt: now,
-      })
+    const ids: string[] = []
+    for (const data of photos) {
+      const [wordId, blobId, createdAt] = [newId(), newId(), Date.now()]
+      await db.words.add({ id: wordId, label: '', category: 'noun', hidden: false, createdAt })
+      await db.blobs.add({ id: blobId, kind: 'image', data })
+      await db.images.add({ id: newId(), wordId, source: 'photo', blobId, role: 'practice', createdAt })
+      ids.push(wordId)
     }
+    await addToSet(setId, ids)
+    return ids
+  })
+}
+
+/** Puts another photo, such as a cropped one, in place of a photo. */
+export async function replacePhoto(imageId: string, photo: Blob): Promise<void> {
+  await db.transaction('rw', db.images, db.blobs, async () => {
+    const old = (await db.images.get(imageId))?.blobId
     const blobId = newId()
-    await db.blobs.add({ id: blobId, kind: 'image', data: card.photo })
-    await db.images.add({ id: newId(), wordId, source: 'photo', blobId, role: 'practice', createdAt: now })
-    await addToSet(setId, [wordId])
-    return wordId
+    await db.blobs.add({ id: blobId, kind: 'image', data: photo })
+    await db.images.update(imageId, { blobId })
+    if (old) await db.blobs.delete(old)
+  })
+}
+
+/** Makes a new photo another picture of a word that is already there. Its recording is kept if the word has none. */
+export async function joinWord(photoWordId: string, wordId: string): Promise<void> {
+  await db.transaction('rw', db.sets, db.words, db.images, db.blobs, db.uses, async () => {
+    const [from, into] = await db.words.bulkGet([photoWordId, wordId])
+    if (!from || !into) return
+    await db.images.where('wordId').equals(from.id).modify({ wordId: into.id })
+    await db.uses.where('wordId').equals(from.id).modify({ wordId: into.id })
+    await db.sets.toCollection().modify((set) => {
+      set.wordIds = [...new Set(set.wordIds.map((id) => (id === from.id ? into.id : id)))]
+    })
+    if (from.audioClipId) {
+      if (into.audioClipId) await db.blobs.delete(from.audioClipId)
+      else await db.words.update(into.id, { audioClipId: from.audioClipId })
+    }
+    await db.words.delete(from.id)
   })
 }
 

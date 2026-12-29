@@ -6,5 +6,8 @@ export const normalizeLabel = (label: string): string =>
     .trim()
 
 /** Two words that sound the same can't be told apart by ear, so they never compete in one question. */
-export const sameLabel = (a: { label: string }, b: { label: string }): boolean =>
-  normalizeLabel(a.label) === normalizeLabel(b.label)
+export const sameLabel = (a: { label: string }, b: { label: string }): boolean => {
+  const label = normalizeLabel(a.label)
+  // Photos that nobody named yet are not the same word.
+  return label !== '' && label === normalizeLabel(b.label)
+}

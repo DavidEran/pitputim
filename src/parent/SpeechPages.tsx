@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { addUse, saveRecap } from '../db/store'
 import { wordsPracticedOn } from '../engine/progress'
-import { agoText, allWords, wordsById } from './data'
+import { agoText, allWords, labelOf, wordsById } from './data'
 import { useWork, type PageProps } from './nav'
 import { PageFrame, WordTile } from './parts'
 
@@ -74,7 +74,7 @@ export function HeardPage({ data, nav }: PageProps) {
       footer={
         info && (
           <>
-            <b className="picked-word">{info.word.label}</b>
+            <b className="picked-word">{labelOf(info)}</b>
             <input
               type="text"
               className="text-field grow"

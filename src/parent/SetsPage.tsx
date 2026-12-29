@@ -1,7 +1,7 @@
 import { deleteSet, updateSet } from '../db/store'
 import type { CardSet } from '../db/types'
 import { CameraIcon, CardsIcon, MicIcon, PlusIcon, StarIcon, TrashIcon } from '../ui/icons'
-import { countWords, withoutRecording, wordsOfSet } from './data'
+import { countWords, isWaiting, unfinished, withoutRecording, wordsOfSet } from './data'
 import type { PageProps } from './nav'
 import { Choice, ConfirmButton, PageFrame, TextField, WordPicture, WordTile } from './parts'
 
@@ -11,7 +11,7 @@ const statusOf = (set: CardSet): Status => (set.archived ? 'archived' : set.pinn
 
 export function SetsPage({ data, nav }: PageProps) {
   // The newest set in play is practiced most, and the others come back for review.
-  const newest = data.sets.find((s) => !s.archived && wordsOfSet(data, s).length > 0)
+  const newest = data.sets.find((s) => !s.archived && wordsOfSet(data, s).some((w) => !isWaiting(w)))
   const custom = data.child.settings.practiceScope.mode === 'custom'
   const statusText = (set: CardSet) =>
     set.archived ? 'בארכיון, לא במשחק' : custom ? '' : set === newest || set.pinned ? 'עכשיו במשחק' : 'חזרה מדי פעם'
@@ -29,6 +29,7 @@ export function SetsPage({ data, nav }: PageProps) {
         {data.sets.map((set) => {
           const words = wordsOfSet(data, set)
           const silent = withoutRecording(words).length
+          const waiting = words.length > 0 && words.every(isWaiting)
           return (
             <li key={set.id}>
               <button type="button" className={`set-row ${set.archived ? 'archived' : ''}`} onClick={() => nav.open({ name: 'set', id: set.id })}>
@@ -40,7 +41,7 @@ export function SetsPage({ data, nav }: PageProps) {
                 <span className="set-text">
                   <b>{set.name}</b>
                   <small>
-                    {[countWords(words.length), statusText(set), silent ? `${silent} בלי הקלטה` : ''].filter(Boolean).join(' · ')}
+                    {[countWords(words.length), waiting ? 'מחכה למילים או להקלטות' : statusText(set), silent ? `${silent} בלי הקלטה` : ''].filter(Boolean).join(' · ')}
                   </small>
                 </span>
               </button>
@@ -56,7 +57,8 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
   const set = data.sets.find((s) => s.id === id)
   if (!set) return null
   const words = wordsOfSet(data, set)
-  const silent = withoutRecording(words)
+  const todo = unfinished(words)
+  const waiting = words.filter(isWaiting).length
   return (
     <PageFrame
       nav={nav}
@@ -72,11 +74,15 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
           <CardsIcon /> הוספת ציורים
         </button>
         <button type="button" className="button" onClick={() => nav.open({ name: 'photo', setId: id })}>
-          <CameraIcon /> צילום כרטיסייה
+          <CameraIcon /> צילום והעלאת תמונות
         </button>
-        {silent.length > 0 && (
-          <button type="button" className="button" onClick={() => nav.open({ name: 'record', wordIds: silent.map((w) => w.word.id) })}>
-            <MicIcon /> הקלטת מילים חסרות ({silent.length})
+        {todo.length > 0 && (
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => nav.open({ name: 'record', wordIds: todo.map((w) => w.word.id), then: 'back' })}
+          >
+            <MicIcon /> השלמת מילים והקלטות ({todo.length})
           </button>
         )}
         {words.length > 0 && (
@@ -85,6 +91,12 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
           </button>
         )}
       </div>
+      {waiting > 0 && (
+        <p className="notice">
+          {waiting === 1 ? 'כרטיסייה אחת מחכה' : `${waiting} כרטיסיות מחכות`} למילה או להקלטה, ועד אז{' '}
+          {waiting === 1 ? 'היא לא מופיעה' : 'הן לא מופיעות'} במשחקים.
+        </p>
+      )}
       {words.length ? (
         <div className="tiles">
           {words.map((w) => (

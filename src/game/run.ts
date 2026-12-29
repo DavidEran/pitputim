@@ -243,7 +243,7 @@ export class Run {
   async naming(card: Card): Promise<void> {
     if (!this.settings.namingPrompt) return
     const { category, label } = this.word(card.wordId).word
-    const ask = category === 'verb' ? 'מה עושים פה?' : category === 'adjective' ? `איך זה? (${label})` : 'מה זה?'
+    const ask = category === 'verb' ? 'מה עושים פה?' : category === 'adjective' && label ? `איך זה? (${label})` : 'מה זה?'
     this.view.set({ naming: { card, phase: 'ask' }, hint: ask })
     const skipped = await Promise.race([
       this.wait(this.settings.namingPauseMs).then(() => false),

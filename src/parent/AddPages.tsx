@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addLibraryCards, createSet, setKnown } from '../db/store'
 import type { Category } from '../db/types'
 import { LIBRARY, libraryUrl } from '../library/library'
-import { CameraIcon, CheckIcon } from '../ui/icons'
+import { BackIcon, CameraIcon, CheckIcon } from '../ui/icons'
 import { countWords, nextSetName, withoutRecording, wordsById, wordsOfSet, type ParentData } from './data'
 import { useWork, type Nav, type PageProps } from './nav'
 import { PageFrame, WordTile } from './parts'
@@ -35,11 +35,6 @@ export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }
     <PageFrame
       nav={nav}
       title={set ? `ציורים ל"${set.name}"` : 'בוחרים כרטיסיות'}
-      actions={
-        <button type="button" className="button" onClick={() => nav.swap({ name: 'photo', setId })}>
-          <CameraIcon /> לצלם במקום
-        </button>
-      }
       footer={
         <>
           <span className="foot-note">
@@ -51,6 +46,17 @@ export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }
         </>
       }
     >
+      <button type="button" className="photo-banner" onClick={() => nav.swap({ name: 'photo', setId })}>
+        <span className="photo-banner-icon">
+          <CameraIcon />
+        </span>
+        <span>
+          <b>לצלם או להעלות תמונות משלכם</b>
+          <small>כרטיסיות שיש בבית, חפצים, אנשים. תמונה אחת או כמה יחד.</small>
+        </span>
+        <BackIcon />
+      </button>
+      <p className="lead">או לבחור מהציורים המוכנים:</p>
       {GROUPS.map(({ category, title }) => (
         <section key={category} className="group">
           <h2>{title}</h2>

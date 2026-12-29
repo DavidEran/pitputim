@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { gameSummaries, progressRows, type ProgressRow } from '../engine/progress'
 import { GAME_NAMES } from '../ui/GameArt'
-import { agoText, stageName } from './data'
+import { agoText, labelOf, stageName } from './data'
 import type { PageProps } from './nav'
 import { Choice, PageFrame, WordPicture } from './parts'
 
@@ -12,7 +12,7 @@ const TREND = { up: '▲ משתפר', down: '▼ יורד', same: '' }
 function sortRows(rows: ProgressRow[], order: Order): ProgressRow[] {
   const by: Record<Order, (a: ProgressRow, b: ProgressRow) => number> = {
     weakest: () => 0,
-    word: (a, b) => a.info.word.label.localeCompare(b.info.word.label, 'he'),
+    word: (a, b) => labelOf(a.info).localeCompare(labelOf(b.info), 'he'),
     stage: (a, b) => b.info.stage - a.info.stage,
     seen: (a, b) => b.info.lastSeen - a.info.lastSeen,
   }
@@ -62,7 +62,7 @@ export function ProgressPage({ data, nav }: PageProps) {
               </td>
               <td>
                 <button type="button" className="row-link">
-                  {info.word.label}
+                  {labelOf(info)}
                 </button>
               </td>
               <td>

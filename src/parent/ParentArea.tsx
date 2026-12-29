@@ -7,7 +7,7 @@ import { useParentData } from './data'
 import { GuidePage } from './GuidePage'
 import { MenuPage } from './MenuPage'
 import type { Nav, Page } from './nav'
-import { PhotoPage } from './PhotoPage'
+import { CropPage, PhotoPage } from './PhotoPage'
 import { ProgressPage } from './ProgressPage'
 import { RecordPage } from './RecordPage'
 import { SetPage, SetsPage } from './SetsPage'
@@ -39,8 +39,13 @@ export function ParentArea({
       swap: (page) => setPages((p) => [...p.slice(0, -1), page]),
       back: () => setPages((p) => (p.length > 1 ? p.slice(0, -1) : p)),
       exit: onExit,
-      added: (setId, wordIds) =>
-        setPages([MENU, { name: 'sets' }, { name: 'set', id: setId }, { name: 'known', wordIds }]),
+      added: (setId, wordIds, then = 'known') =>
+        setPages([
+          MENU,
+          { name: 'sets' },
+          { name: 'set', id: setId },
+          ...(then === 'later' ? [] : [{ name: then, wordIds }]),
+        ]),
       attempt: (work) => {
         setProblem('')
         work().catch((e: unknown) => {
@@ -68,10 +73,12 @@ export function ParentArea({
         return <LibraryPage {...props} setId={page.setId} />
       case 'photo':
         return <PhotoPage {...props} setId={page.setId} />
+      case 'crop':
+        return <CropPage {...props} key={page.imageId} imageId={page.imageId} />
       case 'known':
         return <KnownPage {...props} wordIds={page.wordIds} />
       case 'record':
-        return <RecordPage {...props} wordIds={page.wordIds} then={page.then} />
+        return <RecordPage {...props} wordIds={page.wordIds} then={page.then} at={page.at} />
       case 'ready':
         return <ReadyPage {...props} />
       case 'word':

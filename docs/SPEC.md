@@ -355,14 +355,15 @@ Up to 3 cards per run. Each card is covered by the theme's layer (mud, for the g
 ### 10.1 Adding cards
 
 - **From the library:** tap one or more drawings, grouped by category; drawings already in the set are marked. Each one arrives with its picture, its category and a label that can be edited. Picking both drawings of an opposite pair links them.
-- **By photographing:** photo → crop and turn → label (Hebrew, as printed on the card) and kind of word → next card. A set can mix photos and drawings.
-- **Then,** once for all the new cards: mark the words the child already knows (§7), and record the words one after another (a big picture and a big button: hold to record, red means that the microphone is on, it plays back once at once, and a button plays it again).
+- **The family's own pictures:** a wide banner on top of the drawings leads to three big buttons: take a photo, upload one picture, or upload many at once. A single photo is cropped and turned, and many are stored as they are and can be cropped later. Nothing asks what is in the picture. The photos are stored right away, and then the parent chooses: write the words, their kind, and record them now, or later. A set can mix photos and drawings.
+- **A photo that waits:** without a written word and without a recording nobody can tell what the word is, so the card stays out of the games. The set says how many cards wait, and "השלמת מילים והקלטות" goes through them.
+- **After choosing drawings,** once for all the new cards: mark the words the child already knows (§7), and record the words one after another (a big picture and a big button: hold to record, red means that the microphone is on, it plays back once at once, and a button plays it again).
 - **Sets** are named by themselves ("סט 1", "סט 2") and can be renamed. The first cards create the first set.
 - **Labels of library verbs** are in the present tense and match the child in the picture: ישן for a boy, קוראת for a girl.
-- **Skipping the recording** is allowed. The set list and the card list mark words with no recording, and "הקלטת מילים חסרות" goes through them one after another.
+- **Skipping the recording** is allowed. The set list and the card list mark words with no recording, and "השלמת מילים והקלטות" goes through them one after another.
 - **What to record:** say the word the way you'd like the child to say it. For verbs that's usually the present tense that answers "מה עושים פה?" (מטאטאים), even when the card says לטאטא. The label stays as printed.
 - **Opposites:** on an adjective's page, pick its opposite from the words already entered. The link is set both ways.
-- **Reuse:** a card with a label that already exists joins that word as another picture, so a word never competes with itself in a game. For a photo the parent can choose to keep it as a separate word.
+- **Reuse:** a card with a label that already exists joins that word as another picture, so a word never competes with itself in a game. For a photo, writing a word that already exists offers to join it. Until then it is a separate word.
 - Words and sets can be edited at any time. Deleting a word that has trials hides it. Deleting a set asks for confirmation; its words stay if another set uses them, and otherwise are hidden (if they have trials) or deleted.
 - The newest set is current automatically. Each set can be set to automatic, always (pinned as current) or archived.
 - **Phase 2:** marking one image of a word as the probe.

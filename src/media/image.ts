@@ -100,6 +100,9 @@ export const openPhoto = (file: Blob): Promise<Photo> => redraw(file, WORKING_SI
 /** A quarter turn clockwise. */
 export const turnPhoto = (photo: Photo): Promise<Photo> => redraw(photo.blob, WORKING_SIDE, 0.92, WHOLE, true)
 
+/** A photo that is stored as it is. It can be cropped later. */
+export const wholePhoto = (file: Blob): Promise<Photo> => redraw(file, MAX_IMAGE_SIDE, 0.85)
+
 /** The picture to store. */
 export const cropPhoto = (photo: Photo, crop: Crop): Promise<Photo> => redraw(photo.blob, MAX_IMAGE_SIDE, 0.85, crop)
 

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { audio } from '../audio/audio'
 import { db } from '../db/db'
-import { setRecording, updateWord } from '../db/store'
+import { joinWord, setRecording, updateWord } from '../db/store'
+import type { Category } from '../db/types'
+import { sameLabel } from '../engine/label'
 import type { WordInfo } from '../engine/snapshot'
-import { SoundIcon } from '../ui/icons'
-import { useLive, wordsById } from './data'
+import { CropIcon, SoundIcon } from '../ui/icons'
+import { allWords, CATEGORY_NAMES, useLive, wordsById } from './data'
 import type { Nav, PageProps } from './nav'
-import { PageFrame, TextField, WordPicture } from './parts'
+import { Choice, PageFrame, TextField, WordPicture } from './parts'
 import { RecordButton } from './RecordButton'
 
 /** Plays the recording of a word. */
@@ -43,15 +45,33 @@ function WordRecorder({ info, nav }: { info: WordInfo; nav: Nav }) {
   )
 }
 
-/** Records words one after another. Any word can be skipped. */
-export function RecordPage({ data, nav, wordIds, then }: PageProps & { wordIds: string[]; then?: 'back' }) {
-  const [index, setIndex] = useState(0)
+/** Records words one after another, and names photos that have no name yet. Any word can be skipped. */
+export function RecordPage({
+  data,
+  nav,
+  wordIds,
+  then,
+  at = 0,
+}: PageProps & { wordIds: string[]; then?: 'back'; at?: number }) {
+  const [index, setIndex] = useState(at)
   const words = wordsById(data, wordIds)
   const info = words[index]
   if (!info) return null
   const last = index === words.length - 1
+  const { word, images } = info
+  const photo = images.at(-1)?.source === 'photo' ? images.at(-1) : undefined
+  // Only a photo that wasn't played yet can become another picture of a word that is already there.
+  const twin =
+    photo && images.length === 1 && !info.trials.length
+      ? allWords(data).find((w) => w.word.id !== word.id && sameLabel(w.word, word))
+      : undefined
   const recorded = info.word.audioClipId !== undefined
   const leave = () => (then === 'back' ? nav.back() : nav.swap({ name: 'ready' }))
+  const crop = (imageId: string) => {
+    // Coming back from there starts this page again, at the same word.
+    nav.swap({ name: 'record', wordIds: words.map((w) => w.word.id), then, at: index })
+    nav.open({ name: 'crop', imageId })
+  }
   const next = () => {
     audio.stop()
     if (last) leave()
@@ -75,17 +95,48 @@ export function RecordPage({ data, nav, wordIds, then }: PageProps & { wordIds: 
         </>
       }
     >
-      <div className="record-page" key={info.word.id}>
+      <div className={`record-page ${photo ? 'photo' : ''}`} key={word.id}>
         <div className="record-word">
           <div className="record-picture">
             <WordPicture info={info} />
+            {photo && (
+              <button type="button" className="button crop-button" onClick={() => crop(photo.id)}>
+                <CropIcon /> חיתוך
+              </button>
+            )}
           </div>
           <TextField
             label="המילה"
             className="big"
-            value={info.word.label}
-            onSave={(label) => nav.attempt(() => updateWord(info.word.id, { label }))}
+            placeholder="מה המילה?"
+            value={word.label}
+            onSave={(label) => nav.attempt(() => updateWord(word.id, { label }))}
           />
+          {twin && (
+            <div className="twin">
+              <p>המילה הזו כבר קיימת.</p>
+              <button
+                type="button"
+                className="button"
+                onClick={() =>
+                  nav.attempt(async () => {
+                    await joinWord(word.id, twin.word.id)
+                    if (last) leave()
+                  })
+                }
+              >
+                לצרף אליה את התמונה
+              </button>
+            </div>
+          )}
+          {photo && !twin && (
+            <Choice<Category>
+              label="סוג המילה"
+              value={word.category}
+              options={(Object.keys(CATEGORY_NAMES) as Category[]).map((value) => ({ value, text: CATEGORY_NAMES[value] }))}
+              onChange={(category) => nav.attempt(() => updateWord(word.id, { category }))}
+            />
+          )}
         </div>
         <WordRecorder info={info} nav={nav} />
       </div>

@@ -1,8 +1,8 @@
 import { deleteWord, setKnown, setOpposite, updateWord } from '../db/store'
 import type { Category } from '../db/types'
-import { MicIcon, TrashIcon } from '../ui/icons'
+import { CropIcon, MicIcon, TrashIcon } from '../ui/icons'
 import { Picture } from '../ui/Picture'
-import { agoText, allWords, CATEGORY_NAMES, stageName } from './data'
+import { agoText, allWords, CATEGORY_NAMES, labelOf, stageName } from './data'
 import type { PageProps } from './nav'
 import { Choice, ConfirmButton, PageFrame, TextField } from './parts'
 import { PlayButton } from './RecordPage'
@@ -15,12 +15,17 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
   const marked = word.knownSince !== undefined
   const others = allWords(data).filter((w) => w.word.category === 'adjective' && w.word.id !== id)
   return (
-    <PageFrame nav={nav} title={word.label}>
+    <PageFrame nav={nav} title={labelOf(info)}>
       <div className="word-page">
         <div className="word-pictures">
           {info.images.map((image) => (
             <div key={image.id} className="word-picture">
               <Picture image={image} />
+              {image.source === 'photo' && (
+                <button type="button" className="button crop-button" onClick={() => nav.open({ name: 'crop', imageId: image.id })}>
+                  <CropIcon /> חיתוך
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -41,7 +46,7 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
           <section className="panel">
             <div className="field">
               <span>המילה</span>
-              <TextField label="המילה" value={word.label} onSave={(label) => nav.attempt(() => updateWord(id, { label }))} />
+              <TextField label="המילה" placeholder="מה המילה?" value={word.label} onSave={(label) => nav.attempt(() => updateWord(id, { label }))} />
             </div>
             <div className="field">
               <span>סוג המילה</span>
@@ -63,7 +68,7 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
                   <option value="">אין</option>
                   {others.map((w) => (
                     <option key={w.word.id} value={w.word.id}>
-                      {w.word.label}
+                      {labelOf(w)}
                     </option>
                   ))}
                 </select>

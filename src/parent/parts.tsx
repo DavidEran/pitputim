@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { WordInfo } from '../engine/snapshot'
 import { BackIcon, CheckIcon } from '../ui/icons'
 import { Picture } from '../ui/Picture'
+import { labelOf } from './data'
 import type { Nav } from './nav'
 
 /** The frame of a page: a title with a way back, the content, and buttons that stay in view. */
@@ -61,7 +62,7 @@ export function WordTile({
           </span>
         )}
       </span>
-      <span className="tile-label">{info.word.label}</span>
+      <span className={`tile-label ${info.word.label ? '' : 'missing'}`}>{labelOf(info)}</span>
       {badge && <span className="tile-badge">{badge}</span>}
     </button>
   )
@@ -103,12 +104,14 @@ export function TextField({
   value,
   onSave,
   optional = false,
+  placeholder,
   className = '',
 }: {
   label: string
   value: string
   onSave: (value: string) => void
   optional?: boolean
+  placeholder?: string
   className?: string
 }) {
   const [draft, setDraft] = useState(value)
@@ -122,6 +125,7 @@ export function TextField({
       type="text"
       className={`text-field ${className}`}
       aria-label={label}
+      placeholder={placeholder}
       value={draft}
       maxLength={40}
       enterKeyHint="done"

@@ -114,8 +114,9 @@ export function buildSnapshot(data: GameData, scope: PracticeScope, now: number)
   return { today, info, current, review, inPlay: [...current, ...review], sessions: data.sessions, trials }
 }
 
+/** A photo waits until it has a name or a recording: before that, nobody can tell what the word is. */
 const playable = (w: WordInfo | undefined): w is WordInfo =>
-  w !== undefined && !w.word.hidden && w.images.some((i) => i.role === 'practice')
+  w !== undefined && !w.word.hidden && (w.word.label !== '' || w.word.audioClipId !== undefined) && w.images.some((i) => i.role === 'practice')
 
 function wordsOf(sets: CardSet[], info: Map<string, WordInfo>): WordInfo[] {
   const ids = new Set(sets.flatMap((s) => s.wordIds))

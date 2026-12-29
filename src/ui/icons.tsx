@@ -99,6 +99,25 @@ export const CameraIcon = () => (
     <circle cx="12" cy="13" r="3.200" />
   </Icon>
 )
+export const PhotoIcon = () => (
+  <Icon>
+    <rect x="3.500" y="5" width="17" height="14" rx="2.500" />
+    <circle cx="8.500" cy="9.800" r="1.500" />
+    <path d="m4 17 5-4.500 3.500 3 3-2.500 5 4.500" />
+  </Icon>
+)
+export const PhotosIcon = () => (
+  <Icon>
+    <rect x="2.500" y="8" width="15" height="12" rx="2.300" />
+    <path d="M6.500 8V6.300A2.300 2.300 0 0 1 8.800 4h10.400a2.300 2.300 0 0 1 2.300 2.300v7.400a2.300 2.300 0 0 1-2.300 2.300H17.500" />
+    <path d="m3 18 4.300-4 3 2.500 2.500-2 4.500 3.700" />
+  </Icon>
+)
+export const CropIcon = () => (
+  <Icon>
+    <path d="M7 2.500V17h14.500M2.500 7H17v14.500" />
+  </Icon>
+)
 export const CardsIcon = () => (
   <Icon>
     <rect x="8" y="4" width="12" height="12" rx="2.500" />
