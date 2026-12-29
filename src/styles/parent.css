@@ -592,6 +592,53 @@
   gap: 12px;
 }
 
+.topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.topic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 10px;
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+}
+
+.topic.selected {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.topic:disabled {
+  opacity: 0.55;
+}
+
+.topic b {
+  font-size: 19px;
+}
+
+.topic small {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.topic-pictures {
+  position: relative;
+  display: flex;
+  gap: 6px;
+}
+
+.topic-pictures img {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+}
+
 /* ---------- Recording ---------- */
 .record-page {
   flex: 1;

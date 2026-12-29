@@ -1,5 +1,6 @@
 import { tooClose } from './label'
 import { pickOne, shuffle, type Rng } from './random'
+import { inPicture } from './shown'
 import type { WordInfo } from './snapshot'
 
 export interface TrueFalseTrial {
@@ -32,7 +33,9 @@ export function trueFalseTrials(known: WordInfo[], count: number, rng: Rng): Tru
   return answerSequence(count, rng).map((wanted, i) => {
     const card = cards[i]
     const others = known.filter((w) => !tooClose(w.word, card.word))
+    // "A ball" about a child who kicks one is not simply wrong.
+    const clear = others.filter((w) => !inPicture(w, card))
     const expected = wanted || others.length === 0
-    return { card, expected, spoken: expected ? card : pickOne(others, rng) }
+    return { card, expected, spoken: expected ? card : pickOne(clear.length ? clear : others, rng) }
   })
 }

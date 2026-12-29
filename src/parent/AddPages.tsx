@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addLibraryCards, createSet, moveToSet, setKnown, updateSettings } from '../db/store'
 import type { Settings } from '../db/types'
 import { fitsForm } from '../engine/snapshot'
-import { LIBRARY, libraryUrl, type LibraryCard } from '../library/library'
+import { LIBRARY, libraryUrl, TOPICS, type LibraryCard } from '../library/library'
 import { BackIcon, CameraIcon, CardsIcon, CheckIcon, PencilIcon } from '../ui/icons'
 import {
   allWords,
@@ -48,7 +48,7 @@ export function NewSetPage({ data, nav }: PageProps) {
         <button type="button" className="photo-way" onClick={from('library')}>
           <PencilIcon />
           <b>ציורים מוכנים</b>
-          <small>{LIBRARY.length} מילים לבחירה</small>
+          <small>סטים לפי נושא, או {LIBRARY.filter((c) => fitsForm(c, data.child.settings.verbForms)).length} ציורים לבחירה</small>
         </button>
         {data.sets.length > 0 && (
           <button type="button" className="photo-way" onClick={from('existing')}>
@@ -120,10 +120,20 @@ function groupsOf(forms: Settings['verbForms']): { title: string; cards: Library
           { title: 'פעולות: היא', cards: verbs.filter((c) => c.form === 'f') },
         ]
       : [{ title: 'פעולות', cards: verbs }]),
-    { title: 'חיות, אוכל, חפצים וכלי תחבורה', cards: of('noun') },
+    { title: 'חיות, אוכל, חפצים וחלקי הגוף', cards: of('noun') },
     { title: 'הפכים', cards: of('adjective') },
   ]
 }
+
+/** The ready-made sets, with the verbs in the forms that the child practices. */
+const topicsOf = (forms: Settings['verbForms']): { name: string; ids: string[] }[] =>
+  TOPICS.map(({ name, words }) => ({
+    name,
+    ids: words.flatMap((word) => LIBRARY.filter((c) => (c.verb ?? c.id) === word && fitsForm(c, forms)).map((c) => c.id)),
+  }))
+
+/** More than this many words in one set is a lot to start with. */
+const PLENTY = 10
 
 const cardOf = (id: string): LibraryCard => LIBRARY.find((c) => c.id === id)!
 
@@ -132,13 +142,19 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
   const [chosen, setChosen] = useState<string[]>([])
   const [saving, work] = useWork(nav)
   const set = data.sets.find((s) => s.id === target.setId)
-  const name = setTitle(data, target)
   const { verbForms } = data.child.settings
+  const topics = topicsOf(verbForms)
   const inSet = new Set(set ? wordsOfSet(data, set).flatMap((w) => w.images.map((i) => i.libraryId)) : [])
+
+  // A new set that nobody named gets the name of its topic.
+  const unnamed = !target.setId && (!target.setName || target.setName === nextSetName(data.sets))
+  const topic = unnamed && topics.find(({ ids }) => ids.length === chosen.length && ids.every((id) => chosen.includes(id)))
+  const to = topic && !data.sets.some((s) => s.name === topic.name) ? { setName: topic.name } : target
+  const name = setTitle(data, to)
 
   const add = () =>
     work(async () => {
-      const id = await targetSet(data, target)
+      const id = await targetSet(data, to)
       nav.added(id, await addLibraryCards(id, chosen.map(cardOf)))
     })
 
@@ -149,7 +165,8 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
       footer={
         <>
           <span className="foot-note">
-            {chosen.length ? chosenText(chosen.length) : 'מקישים על כל כרטיסייה שרוצים לתרגל. 5 עד 10 זו התחלה טובה.'}
+            {chosen.length ? chosenText(chosen.length) : 'מקישים על נושא, או על כל ציור שרוצים לתרגל'}
+            {(!chosen.length || chosen.length > PLENTY) && `. 5 עד ${PLENTY} זו התחלה טובה.`}
           </span>
           <button type="button" className="button primary wide" disabled={!chosen.length || saving} onClick={add}>
             המשך
@@ -167,7 +184,6 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
         </span>
         <BackIcon />
       </button>
-      <p className="lead">או לבחור מהציורים המוכנים:</p>
       <div className="toolbar">
         <span>פעלים שמתרגלים:</span>
         <Choice<Settings['verbForms']>
@@ -182,6 +198,41 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
         />
         <small>זכר: ישן. נקבה: ישנה. הבחירה חלה על כל המשחקים, ואפשר לשנות אותה בהגדרות.</small>
       </div>
+      <section className="group">
+        <h2>סטים מוכנים לפי נושא</h2>
+        <p className="lead">הקשה מסמנת את כל הציורים של הנושא. אחר כך אפשר להוריד או להוסיף.</p>
+        <div className="topics">
+          {topics.map(({ name, ids }) => {
+            const left = ids.filter((id) => !inSet.has(id))
+            const selected = left.length > 0 && left.every((id) => chosen.includes(id))
+            const others = chosen.filter((id) => !left.includes(id))
+            return (
+              <button
+                key={name}
+                type="button"
+                className={`topic ${selected ? 'selected' : ''}`}
+                aria-pressed={selected || !left.length}
+                disabled={!left.length}
+                onClick={() => setChosen(selected ? others : [...others, ...left])}
+              >
+                <span className="topic-pictures">
+                  {ids.slice(0, 3).map((id) => (
+                    <img key={id} src={libraryUrl(id)} alt="" draggable={false} />
+                  ))}
+                  {selected && (
+                    <span className="tile-check">
+                      <CheckIcon />
+                    </span>
+                  )}
+                </span>
+                <b>{name}</b>
+                <small>{left.length ? `${ids.length} ציורים` : 'כבר בסט'}</small>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+      <p className="lead">או לבחור אחד אחד:</p>
       {groupsOf(verbForms).map(({ title, cards }) => (
         <section key={title} className="group">
           <h2>{title}</h2>

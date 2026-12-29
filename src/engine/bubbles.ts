@@ -1,6 +1,7 @@
 import { tooClose } from './label'
 import { pickBoard } from './pick'
 import { sortByKeys, type Rng } from './random'
+import { inPicture } from './shown'
 import type { Snapshot, WordInfo } from './snapshot'
 
 /** Bubbles (spec §9, G8): the pictures that float at once. */
@@ -14,6 +15,7 @@ export function nextTarget(air: WordInfo[], newcomer: WordInfo | undefined, aske
 /** The word that comes up instead of a popped one. `others` stay in the air. */
 export function nextBubble(s: Snapshot, others: WordInfo[], asked: Set<string>, rng: Rng): WordInfo {
   const fits = (w: WordInfo) => others.every((o) => o !== w && !tooClose(o.word, w.word))
-  const left = { current: s.current.filter(fits), review: s.review.filter(fits), inPlay: s.inPlay.filter(fits) }
-  return pickBoard(left, 1, rng, asked)[0]
+  const pick = (ok: (w: WordInfo) => boolean): WordInfo | undefined =>
+    pickBoard({ current: s.current.filter(ok), review: s.review.filter(ok), inPlay: s.inPlay.filter(ok) }, 1, rng, asked)[0]
+  return pick((w) => fits(w) && !others.some((o) => inPicture(o, w))) ?? pick(fits)!
 }

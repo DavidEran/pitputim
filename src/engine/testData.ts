@@ -99,7 +99,7 @@ export function snapshot(
   return buildSnapshot(
     {
       sets: [cardSet('set', words.map((w) => w.id))],
-      images: words.map((w) => ({ id: `${w.id}-image`, wordId: w.id, source: 'library', role: 'practice', createdAt: 0 })),
+      images: words.map((w) => ({ id: `${w.id}-image`, wordId: w.id, source: 'library', libraryId: w.id, role: 'practice', createdAt: 0 })),
       trials: [],
       sessions: [],
       said: [],

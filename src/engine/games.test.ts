@@ -113,6 +113,37 @@ describe('two words with the same label', () => {
   })
 })
 
+describe('a drawing that shows another word too', () => {
+  // The ids of the library: a ball is in the picture of "kicks".
+  const ball = word('ball', { label: 'כדור', knownSince: 1 })
+  const kick = word('kick', { label: 'בועטת', category: 'verb', knownSince: 1 })
+  const others = wordsOf(names(4), { knownSince: 1 })
+
+  test('does not stand next to that word, or get its name, as long as there are others', () => {
+    // It was picked for the ball again and again, because the ball is there.
+    const trials = Array.from({ length: 3 }, () => trial('ball', { firstTryCorrect: false, chosenWordId: 'kick', ts: NOW - DAY }))
+    for (const words of [[ball, kick, ...others], [word('ball', { label: 'כדור' }), word('kick', { label: 'בועטת' }), ...others]]) {
+      const s = snapshot({ words, trials })
+      for (const rng of rngs) {
+        expect(ids(pickDistractors(s.info.get('ball')!, s.inPlay, 2, rng))).not.toContain('kick')
+        expect(ids(pickDistractors(s.info.get('kick')!, s.inPlay, 2, rng))).not.toContain('ball')
+        for (const t of trueFalseTrials(s.inPlay, 8, rng)) expect(ids([t.card, t.spoken]).sort()).not.toEqual(['ball', 'kick'])
+        const board = pickBoard(s, 4, rng)
+        expect(board).toHaveLength(4)
+        expect(ids(board).filter((id) => id === 'ball' || id === 'kick').length).toBeLessThan(2)
+        expect(ids([nextBubble(s, [s.info.get('ball')!, ...s.inPlay.filter((w) => w.word.id.startsWith('w')).slice(0, 2)], new Set(), rng)])).not.toContain('kick')
+      }
+    }
+  })
+
+  test('is used after all if there is nothing else', () => {
+    const s = snapshot({ words: [ball, kick] })
+    expect(ids(pickDistractors(s.info.get('ball')!, s.inPlay, 2, seeded()))).toEqual(['kick'])
+    expect(pickBoard(s, 2, seeded())).toHaveLength(2)
+    expect(trueFalseTrials(s.inPlay, 8, seeded()).some((t) => !t.expected)).toBe(true)
+  })
+})
+
 describe('Find', () => {
   const s = snapshot({ words: [...wordsOf(names(5)), ...wordsOf(names(5, 'k'), { knownSince: 1 })] })
 

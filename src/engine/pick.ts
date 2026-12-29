@@ -1,5 +1,6 @@
 import { apart } from './label'
 import { shuffle, sortByKeys, type Rng } from './random'
+import { withoutDoubles } from './shown'
 import type { WordInfo } from './snapshot'
 import { THRESHOLDS } from './stages'
 
@@ -36,5 +37,5 @@ export function pickBoard(
   const fresh = (words: WordInfo[]) => words.filter((w) => !skip.has(w.word.id))
   const first = pickWords({ current: fresh(from.current), review: fresh(from.review) }, count, rng)
   const rest = sortByKeys(from.inPlay, (w) => [skip.has(w.word.id) ? 1 : 0], rng)
-  return apart([...first, ...rest]).slice(0, count)
+  return withoutDoubles(apart([...first, ...rest]), count)
 }

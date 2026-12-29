@@ -42,7 +42,7 @@ def desk(body,front,s=1.42,y=372,ty=-120):
     """A child behind a table: `body` is behind it, `front` lies on it or is held over it."""
     t=rc(-60,y,760,320,0,grad([(0,'#E6BB85'),(1,'#CF9A60')]))+rc(-60,y-2,760,5,0,'#B98352')
     return rc(0,0,600,600,0,WALL)+grp(body+t+front,f'translate({300-300*s} {ty}) scale({s})')
-def closeup(body,bg,s=2.1,y=95): return rc(0,0,600,600,0,bg)+grp(body,f'translate({300-112*s} {y}) scale({s})')
+def closeup(body,bg,s=2.1,y=95): return rc(0,0,600,600,0,bg)+grp(body,f'translate({300-112*s:g} {y}) scale({s})')
 
 def brush_teeth():
     C=PURPLE; b=Body((112,232),0,41); H=b.at(b.n+60); m=(H[0],H[1]+36)
@@ -153,3 +153,112 @@ def sleep():
     C=YELLOW; b=Body((225,512),0,50); o+=b.neck()+b.shirt(C)+head(*b.at(b.n+56,2),1.12,5,0,'short','smile','down')
     bl=spl([(54,452,'c'),(140,440),(225,446),(310,440),(396,452,'c'),(402,610,'c'),(48,610,'c')]); o+=p(bl,grad([(0,'#5C9C8C'),(1,'#33705F')]))+inside(bl,''.join(ln(spl([(40,y),(140,y-10),(225,y-2),(310,y-10),(410,y)],False),'#A9D3C5',7,.55) for y in(516,556,596)))+p(spl([(54,440,'c'),(140,426),(225,432),(310,426),(396,440,'c'),(398,478,'c'),(310,468),(225,474),(140,468),(52,478,'c')]),grad([(0,'#fff'),(1,'#DCE3EE')]))
     return svg(look('dark-hair',o))
+
+# ---------- with an arrow or lines that show the movement ----------
+def arrow(P,c='#F08A3C',w=11):
+    """A curved arrow through the points of P."""
+    (a,b),(x,y)=P[-2:]; t=math.atan2(y-b,x-a); tip=lambda q,r:(x+r*math.cos(t+q),y+r*math.sin(t+q))
+    return ln(spl(P,False),c,w)+p(poly(tip(0,24),tip(2.1,19),tip(-2.1,19)),c,f'stroke="{c}" stroke-width="5" stroke-linejoin="round"')
+def around(c,r,angles): return [(c[0]-r*math.cos(math.radians(a)),c[1]-r*math.sin(math.radians(a))) for a in angles]
+def lines(*Q,c='#8FA9B8',w=6): return ''.join(ln(q,c,w,.85) for q in Q)
+
+def chest(lid,mood,lean,sweep):
+    """A toy box whose lid is open by `lid` degrees. The arrow turns with the lid."""
+    C=GREEN; b=Body((214,352),lean,36); h=(486,398); wood=grad([(0,'#D9A566'),(1,'#B07A3F')]); e=around(h,206,[lid])[0]
+    toys=grp(ball_art(),'translate(362 330) scale(.2)')+''.join(el(x,352,13,13,'#A06C3B') for x in(324,364))+el(344,376,34,32,'#B9824E')+el(344,386,15,11,'#E9CFA6')+el(344,381,5,4,'#2B211D')+''.join(el(x,369,3.4,3.8,'#2B211D') for x in(332,356)) if lid>40 else ''
+    top=grp(p(spl([(-214,0,'c'),(-208,-24),(-104,-34),(-8,-26),(4,0,'c')]),grad([(0,'#C98F55'),(1,'#9A6432')]))+ln('M-210 -3H2','#7E5128',5),f'translate({h[0]} {h[1]}) rotate({lid})')
+    front=rc(278,398,212,132,8,wood)+''.join(ln(f'M282 {y}H486','#8A5F33',3,.5) for y in(442,486))+''.join(rc(x,398,20,132,5,'#C4483E') for x in(278,470))+el(384,462,27,27,'#F4C95D')+p(poly(*[(384+(19 if i%2==0 else 8)*math.sin(i*.628),462-(19 if i%2==0 else 8)*math.cos(i*.628)) for i in range(10)]),'#fff')
+    far,near=((-6,-4),(14,8)) if lid>40 else ((86,-16),(74,-10)); u=[around(h,214-d,[lid+3])[0] for d,_ in(far,near)]
+    o=room()+shadow(218,540,90,10)+shadow(384,536,130,10)+arrow(around(h,150,sweep))
+    o+=leg(b.at(-6,10),82,92,NAVY,'#C4483E',0,back=True)+b.neck()+leg(b.at(-6,-8),102,96,NAVY,'#C4483E',0)+b.hips(NAVY)
+    o+=reach(b.at(104,22),(u[0][0],u[0][1]+far[1]),C,1 if lid>40 else -1,back=True,hang=-10 if lid>40 else 34,l1=66,l2=64)+b.shirt(C)+head(*b.at(b.n+58,5),.95,6,.65,'short',*mood)
+    return svg(look('tan',o+top+toys+front+reach(b.at(102,-14),(u[1][0],u[1][1]+near[1]),C,1 if lid>40 else -1,l1=74,l2=70,hang=-14 if lid>40 else 38)))
+def opening(): return chest(60,('open',),8,range(74,126,6))
+def closing(): return chest(17,('smile',),14,range(104,46,-6))
+
+def push():
+    C=PURPLE; b=Body((190,372),32,36); H=b.at(b.n+56,8); X=372; w=grad([(0,'#D2A46C'),(1,'#B98850')])
+    o=room()+shadow(440,536,130,10)+shadow(150,540,110,9)+lines('M30 300H86','M18 350H70','M34 400H82')
+    box=rc(X,322,196,208,8,w)+rc(X,322,196,34,8,'#E3BC88')+rc(X+80,322,36,208,0,'#F0E2BF','opacity=".85"')+ln(f'M{X} 356H{X+196}','#8A5F33',3,.5)
+    o+=reach(b.at(104,20),(X-12,372),C,1,back=True,hang=-80,l1=62,l2=60)+leg(b.at(-6,12),66,96,TEAL,'#C4483E',2,back=True)+b.neck()+leg(b.at(-6,-8),128,138,TEAL,'#C4483E',42)+b.hips(TEAL)+b.shirt(C)
+    return svg(look('dark-hair',o+box+head(*H,.95,16,.7,'pony','smile',swing=-14)+reach(b.at(103,-14),(X-12,412),C,1,hang=-80,l1=66,l2=64)))
+
+def pull():
+    C=RED; b=Body((436,366),18,36); H=b.at(b.n+56,8); X,Y=74,404
+    o=room()+shadow(170,540,130,10)+shadow(440,540,110,9)+lines('M20 330H62','M8 372H52')
+    bear=''.join(el(x,Y-108,15,15,'#A06C3B')+el(x,Y-108,8,8,'#E9CFA6') for x in(X+62,X+114))+el(X+88,Y-22,46,48,'#B9824E')+el(X+88,Y-80,40,37,'#C08A54')+el(X+88,Y-66,18,14,'#E9CFA6')+el(X+88,Y-72,6,4.6,'#2B211D')+''.join(el(x,Y-88,4,4.6,'#2B211D') for x in(X+74,X+102))
+    cart=rc(X,Y-10,196,76,10,grad([(0,'#4C8AC9'),(1,'#2A5F9B')]))+rc(X-6,Y-16,208,16,8,'#6FA9DE')+''.join(el(x,Y+94,31,31,'#3A4048')+el(x,Y+94,15,15,'#E6EBF0')+el(x,Y+94,5,5,'#79838D') for x in(X+40,X+156))
+    r=(336,352)
+    o+=bear+cart+leg(b.at(-6,12),62,84,NAVY,'#3E6A9C',-6,back=True)+b.neck()+leg(b.at(-6,-8),112,130,NAVY,'#3E6A9C',40)+b.hips(NAVY)+reach(b.at(104,18),(r[0]+18,r[1]-8),C,-1,'fist',back=True,l1=64,l2=62)+b.shirt(C)
+    rope=ln(f'M{X+200} {Y+30}Q{X+236} {Y+10} {r[0]} {r[1]}L{r[0]+20} {r[1]-12}','#8A5F33',9)+ln(f'M{X+200} {Y+29}Q{X+236} {Y+9} {r[0]} {r[1]-1}L{r[0]+20} {r[1]-13}','#D9B27C',4)
+    return svg(look('brown',o+head(*H,.95,8,.65,'short','smile')+rope+reach(b.at(103,-16),(r[0]+4,r[1]+2),C,-1,'fist',l1=66,l2=64)))
+
+def pour():
+    C=YELLOW; b=Body((212,346),4,36); H=b.at(b.n+58,5); random.seed(3)
+    o=grass(500)+shadow(210,540,90,9)+p(spl([(330,556),(382,534),(470,530),(552,542),(574,560),(500,576),(390,576)]),grad([(0,'#A9D3E6'),(1,'#5FA3C6')]))+ln('M400 552q36 -8 70 -3','#fff',4,.8)
+    o+=leg(b.at(-6,10),80,90,BLUE,'#C4483E',0,back=True)+b.neck()+leg(b.at(-6,-8),100,94,BLUE,'#C4483E',0)+b.hips(BLUE)
+    k=(372,236); bucket=grp(p('M-52 -46L52 -46L38 56Q0 66 -38 56Z',grad([(0,'#E0665A'),(1,'#B23E36')],0,0,1,0))+el(0,-46,52,13,'#8E2E28')+el(0,-43,45,10,'#6FB7DE')+ln('M-46 -14Q0 0 46 -14','#fff',5,.6),f'translate({k[0]} {k[1]}) rotate(104)')
+    w=spl([(414,190,'c'),(452,196),(478,240),(486,330),(494,440),(506,546,'c'),(424,546,'c'),(430,440),(428,340),(424,300,'c')])
+    water=p(w,grad([(0,'#7FC0E3'),(1,'#4F9CC4')]),'opacity=".92"')+inside(w,''.join(ln(q,'#fff',5,.6) for q in('M446 220Q462 300 462 540','M466 240Q476 340 484 540','M438 300Q446 420 444 540')))+''.join(el(x,y,r,r*1.25,'#6FB7DE') for x,y,r in((408,510,8),(396,478,6),(526,500,8),(536,526,6),(516,460,5),(412,440,5)))
+    return svg(look('deep',o+reach(b.at(104,20),(352,196),C,-1,back=True,l1=70,l2=66)+b.shirt(C)+head(*H,.95,6,.6,'bunches','smile')+water+bucket+reach(b.at(102,-14),(356,284),C,1,l1=72,l2=70,hang=-20)))
+
+def catch_():
+    C=BLUE; b=Body((262,350),-4,40); Y=grass(510); H=b.at(b.n+58,3)
+    o=Y+shadow(262,546,110,9)+leg(b.at(-6,16),70,98,GREY,'#C4483E',4)+leg(b.at(-6,-16),112,84,GREY,'#C4483E',176,-1)+b.neck()+b.hips(GREY)+b.shirt(C)+head(*H,.95,4,.6,'short','open')
+    a,c=(424,196),66; g=(a[0]-34,a[1]+38),(a[0]+30,a[1]+44)
+    return svg(look('tan',o+lines('M484 118Q520 88 566 74','M508 158Q544 134 584 126','M452 96Q474 62 510 40')+reach(b.at(104,34),(a[0]+16,a[1]+64),C,1,l1=80,l2=78,hang=-70)+grp(ball_art(),f'translate({a[0]-300*.3} {a[1]-300*.3}) scale(.3)')+reach(b.at(104,-30),(a[0]-62,a[1]+34),C,1,l1=86,l2=84,hang=-48)))
+
+def soccer(x,y,r):
+    pent=lambda cx,cy,q,a:poly(*[(cx+q*math.cos(a+i*1.2566),cy+q*math.sin(a+i*1.2566)) for i in range(5)])
+    body=el(0,0,50,50,rad([(0,'#fff'),(.7,'#E9EDF0'),(1,'#B9C2C9')])); seams=''.join(ln(f'M{16*math.cos(t):.1f} {16*math.sin(t):.1f}L{34*math.cos(t):.1f} {34*math.sin(t):.1f}','#2B3138',2.6) for t in(-1.57+i*1.2566 for i in range(5)))
+    out=''.join(p(pent(47*math.cos(t),47*math.sin(t),15,t+3.14),'#2B3138') for t in(-1.57+i*1.2566 for i in range(5)))
+    c='M50 0A50 50 0 1 1 -50 0A50 50 0 1 1 50 0Z'
+    return grp(body+inside(c,p(pent(0,0,17,-1.57),'#2B3138')+seams+out)+ln(c,'#8F9AA3',2.4),f'translate({x} {y}) scale({r/50}) rotate(14)')
+def kick():
+    C=RED; b=Body((226,340),-14,36); H=b.at(b.n+58,6)
+    o=grass(505)+shadow(218,546,100,9)+shadow(536,522,44,7)
+    o+=arm(b.at(104,20),20,-20,C,back=True)[0]+leg(b.at(-6,-4),98,96,NAVY,'#3E6A9C',0,shorts=True,back=True)+b.neck()+leg(b.at(-6,10),22,10,NAVY,'#3E6A9C',-36,shorts=True)+b.hips(NAVY)+b.shirt(C)
+    return svg(look('fair',o+head(*H,.95,-4,.7,'pony','open',swing=12)+arm(b.at(103,-18),150,120,C,flip=-1)[0]+lines('M456 366H488','M462 424H490')+soccer(538,394,44)))
+
+def fall():
+    C=GREEN; b=Body((214,358),58,36); H=b.at(b.n+54,-10)
+    stone=p(spl([(84,540),(96,508),(130,496),(160,512),(172,540)]),grad([(0,'#A9B0B6'),(1,'#79838D')]))+ln('M106 518q14 -12 30 -10','#fff',4,.5)
+    o=grass(500)+shadow(330,552,150,10)+stone+lines('M150 244Q176 206 222 186','M96 330Q104 288 130 258')
+    o+=leg(b.at(-6,10),128,150,NAVY,'#C4483E',108,back=True)+arm(b.at(102,22),36,20,C,back=True)[0]+b.neck()+leg(b.at(-6,-8),158,118,NAVY,'#C4483E',72)+b.hips(NAVY)+b.shirt(C)
+    return svg(look('brown',o+head(*H,.95,22,.7,'short','open')+arm(b.at(102,-12),52,34,C)[0]))
+
+def hug():
+    C=TEAL; b=Body((112,288),0,41,178); H=b.at(b.n+56,-12)
+    f=lambda:grad([(0,'#CB9560'),(1,'#A06C3B')]); L='#E9CFA6'
+    bear=''.join(el(x,164,11,11,f())+el(x,165,6,6,L) for x in(118,164))+el(141,240,38,44,f())+el(141,186,32,28,f())+el(141,197,14.5,11,L)+el(141,191.5,5,3.8,'#2B211D')+ln('M141 195v4M141 199q-5 4 -9 1M141 199q5 4 9 1','#5B3A20',1.6)+''.join(el(x,182,3,3.4,'#2B211D')+el(x+1,181,1,1,'#fff') for x in(129,153))+''.join(p(limb([(141+m*30,226,10),(141+m*44,246,11),(141+m*40,262,10)]),f()) for m in(1,))
+    hearts=''.join(grp(p('M0 9C-14 -2 -10 -13 -4 -13C-1 -13 0 -10 0 -9C0 -10 1 -13 4 -13C10 -13 14 -2 0 9Z','#E0665A'),f'translate({x} {y}) scale({s}) rotate({r})') for x,y,s,r in((36,30,1,-12),(200,46,1.2,12),(212,16,.8,6)))
+    return svg(look('dark-hair',closeup(hearts+b.neck()+b.shirt(C)+reach(b.at(160,34),(186,214),C,-1,l1=60,l2=56)+head(*H,1,9,.25,'long','smile','happy')+bear+reach(b.at(160,-34),(146,232),C,1,l1=62,l2=60,hang=-14)+hand(168,226,186,flip=-1),'#FBEDE6',1.8,70)))
+
+def ride():
+    C=YELLOW; b=Body((262,300),26,36); H=b.at(b.n+54,8); W=((170,470),(452,470)); R=74; F='#C4483E'
+    wheel=lambda x,y:f'<circle cx="{x}" cy="{y}" r="{R}" fill="none" stroke="#2B3138" stroke-width="12"/><circle cx="{x}" cy="{y}" r="{R-9}" fill="none" stroke="#C6CCD2" stroke-width="4"/>'+''.join(ln(f'M{x} {y}L{x+(R-10)*math.cos(i*.5236):.0f} {y+(R-10)*math.sin(i*.5236):.0f}','#AEB7BE',1.8) for i in range(12))+el(x,y,8,8,'#59636D')
+    pedal=(300,468); seat=(246,330); bar=(412,300)
+    frame=ln(f'M{W[0][0]} {W[0][1]}L{pedal[0]} {pedal[1]}L{seat[0]+6} {seat[1]+30}Z',F,10)+ln(f'M{pedal[0]} {pedal[1]}L{bar[0]+6} {bar[1]+58}L{seat[0]+8} {seat[1]+44}',F,11)+ln(f'M{W[1][0]} {W[1][1]}L{bar[0]} {bar[1]}',F,10)+ln(f'M{seat[0]+6} {seat[1]+30}L{seat[0]} {seat[1]}','#79838D',9)+p(spl([(212,322),(250,316),(286,324),(284,334),(246,340),(214,340)]),'#2B3138')+ln(f'M{bar[0]} {bar[1]}L{bar[0]-10} {bar[1]-18}L{bar[0]-40} {bar[1]-14}','#59636D',9)+el(*pedal,17,17,'none','stroke="#59636D" stroke-width="6"')
+    foot=(pedal[0]+20,pedal[1]+26); a=aim(b.at(-6,-2),(foot[0]-14,foot[1]-22),-1,92,86); far=aim(b.at(-6,6),(pedal[0]-20,pedal[1]-48),-1,92,86)
+    helmet=grp(p(spl([(-54,-20,'c'),(-52,-50),(-24,-82),(18,-86),(50,-62),(62,-24,'c'),(20,-34),(-20,-34)]),grad([(0,'#4C8AC9'),(1,'#2A5F9B')]))+''.join(ln(q,'#fff',6,.8) for q in('M-22 -74Q-26 -56 -24 -42','M14 -80Q14 -60 14 -42')),f'translate({H[0]:.0f} {H[1]:.0f}) rotate(8) scale(.95)')
+    hd=(bar[0]-38,bar[1]-14)
+    o=grass(520)+p('M0 548Q300 534 600 548V584Q300 572 0 584Z','#E4D3B0')+lines('M22 330H78','M8 380H60','M30 430H74')+shadow(310,552,220,9)
+    o+=leg(b.at(-6,6),*far,NAVY,'#3E6A9C',0,back=True)+wheel(*W[0])+wheel(*W[1])+frame+ln(f'M{pedal[0]} {pedal[1]}L{foot[0]} {foot[1]}','#59636D',7)+reach(b.at(104,18),(hd[0]+8,hd[1]-6),C,1,'fist',back=True)+b.neck()+leg(b.at(-6,-2),*a,NAVY,'#3E6A9C',0)+b.hips(NAVY)+b.shirt(C)
+    return svg(look('fair',o+head(*H,.95,6,.65,'short','smile')+helmet+reach(b.at(103,-12),hd,C,1,'fist',l1=60,l2=58)))
+
+def comb():
+    C=PURPLE; b=Body((112,232),0,41); H=b.at(b.n+60); c=(H[0]+56,H[1]-46)
+    cm=grp(rc(-7,-38,12,96,5,'#E0665A')+''.join(rc(-30,-35+i*7.2,25,3.4,1.7,'#E0665A') for i in range(9))+rc(-5,-34,3,88,1.5,'#fff','opacity=".45"'),f'translate({c[0]} {c[1]}) rotate(-24)')
+    h=(c[0]+22,c[1]+48); m=rc(-36,46,56,100,12,'#B98352')+rc(-30,52,44,88,8,grad([(0,'#EAF5FA'),(1,'#BFD9E6')]))+ln('M-22 76L2 60M-22 96L8 76','#fff',4,.8)
+    return svg(look('tan',closeup(m+b.neck()+b.shirt(C)+head(*H,1,-5,0,'long','smile')+arm(b.at(104,-34),100,96,C)[0]+cm+reach(b.at(104,34),(h[0]+4,h[1]+12),C,1,'fist',56,54,hang=-104),'#F6EDE3')))
+
+def wash_hands():
+    C=BLUE; b=Body((300,390),0,41); H=b.at(b.n+58); x,y=300,424; random.seed(2)
+    tap=ln(f'M{x+92} 372V330Q{x+92} 300 {x+60} 300H{x+22}Q{x} 300 {x} 326','#79838D',19)+ln(f'M{x+90} 372V330Q{x+90} 302 {x+60} 301H{x+22}Q{x+2} 302 {x+2} 326','#D3D8DC',8)+rc(x+74,366,36,14,5,'#8A939C')+rc(x+38,280,12,20,3,'#8A939C')+rc(x+22,272,44,12,6,'#C4483E')
+    water=p(poly((x-8,328),(x+8,328),(x+10,456),(x-10,456)),grad([(0,'#A9DAF0'),(1,'#6FB7DE')]),'opacity=".9"')+ln(f'M{x-2} 334V450','#fff',3,.8)
+    sink=rc(168,440,264,150,24,grad([(0,'#fff'),(1,'#D5DDE4')]))+el(x,446,138,30,'#E9EFF3','stroke="#C2CDD6" stroke-width="3"')+el(x,452,116,21,'#BFD3DE')
+    hands=p(limb([(x-50,y-12,12),(x-18,y-4,15),(x+16,y,10)]),SK)+p(limb([(x+52,y-8,12),(x+20,y+5,15),(x-14,y+10,10)]),SK)+''.join(ln(f'M{x+6-i*2} {y-9+i*7}L{x-20-i} {y-6+i*7}',SO,1.6,.5) for i in range(3))
+    foam=''.join(el(f'{x+u:.0f}',f'{y+v:.0f}',r,r,'#fff','stroke="#BBD9E5" stroke-width="1.6"') for u,v,r in((-30,-14,10),(-14,-20,9),(4,-18,8),(26,-14,10),(-34,2,8),(34,4,9),(-10,14,9),(12,16,8),(-24,14,7),(28,18,7),(-52,-26,6),(56,-30,6),(-44,-40,4.5)))
+    A=reach(b.at(104,-36),(x-54,y-14),C,1,'fist',l1=66,l2=64)+reach(b.at(104,36),(x+56,y-10),C,-1,'fist',l1=66,l2=64)
+    tiles=''.join(ln(f'M{t} -60V640','#fff',3.4,.8) for t in range(60,560,60))+''.join(ln(f'M0 {t}H600','#fff',3.4,.8) for t in range(60,560,60))
+    return svg(look('deep',rc(0,0,600,600,0,'#CDE4EA')+grp(tiles+b.neck()+b.shirt(C)+head(*H,.95,0,0,'short','smile','down')+sink+A+tap+water+hands+foam,'translate(-132 -140) scale(1.44)')))

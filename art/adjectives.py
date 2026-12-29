@@ -79,3 +79,84 @@ def towel(is_wet):
     return svg(o)
 def wet(): return towel(True)
 def dry(): return towel(False)
+
+
+# ---------- pairs that show both, with the other one faded ----------
+def pencil(y, x1, x2, faded):
+    a,b,d,h='#4C8AC9','#6FA9DE','#2A5F9B',34
+    o=shadow((x1+x2)/2,y+h+16,(x2-x1)/2+10,8)+rc(x1,y-h,40,h*2,14,'#F0A7A0')+rc(x1+32,y-h,26,h*2,0,'#C6CCD2')+ln(f'M{x1+40} {y-h}V{y+h}M{x1+50} {y-h}V{y+h}','#8F9AA3',2.4)
+    o+=rc(x1+56,y-h,x2-x1-126,h*2/3,0,b)+rc(x1+56,y-h/3,x2-x1-126,h*2/3,0,a)+rc(x1+56,y+h/3,x2-x1-126,h*2/3,0,d)
+    o+=p(f'M{x2-70} {y-h}Q{x2-60} {y-h*.66} {x2-70} {y-h/3}Q{x2-58} {y} {x2-70} {y+h/3}Q{x2-60} {y+h*.66} {x2-70} {y+h}L{x2} {y}Z','#F0D2A6')+p(poly((x2-20,y-h*.286),(x2,y),(x2-20,y+h*.286)),d)
+    return f'<g opacity="{.25 if faded else 1}">{o}</g>'
+def lengths(long_faded): return svg(pencil(210,40,560,long_faded)+pencil(400,40,222,not long_faded))
+def long(): return lengths(False)
+def short(): return lengths(True)
+
+
+def heights(high_faded):
+    from kid import BLUE, GREEN, PURPLE, RED, YELLOW
+    def tower(x,n,faded):
+        w,K=112,(BLUE,YELLOW,GREEN,RED,PURPLE); o=shadow(x+w/2,532,78,9)
+        for i in range(n):
+            c=K[i%5]; y=528-86*(i+1); o+=rc(x+(i%2)*4-2,y,w,86,9,grad([(0,c[0]),(1,c[1])]))+rc(x+(i%2)*4+16,y+17,w-36,52,6,'none',f'stroke="{c[2]}" stroke-width="5" opacity=".5"')
+        return f'<g opacity="{.25 if faded else 1}">{o}</g>'
+    return svg(rc(0,0,600,600,0,'#F4EFE4')+rc(0,500,600,100,0,'#D9BC95')+tower(116,6,high_faded)+tower(372,2,not high_faded))
+def high(): return heights(False)
+def low(): return heights(True)
+
+
+def weather(is_hot):
+    """The same child in the sun and in the snow."""
+    from kid import BLUE, Body, RED, YELLOW, arm, head, look, reach
+    b=Body((112,232),0,41); H=b.at(b.n+58); random.seed(7)
+    if is_hot:
+        C=YELLOW; bg=rc(0,0,600,600,0,grad([(0,'#FFE08A'),(1,'#FFF4D6')]))+el(500,96,66,66,'#FDB52B')+''.join(ln(f'M{500+84*math.cos(t*.524):.0f} {96+84*math.sin(t*.524):.0f}L{500+116*math.cos(t*.524):.0f} {96+116*math.sin(t*.524):.0f}','#F79A1E',12) for t in range(12))
+        drop=lambda x,y,r:p(f'M{x} {y-r*1.9}Q{x+r*1.25} {y-r*.2} {x+r} {y+r*.35}A{r} {r} 0 0 1 {x-r} {y+r*.35}Q{x-r*1.25} {y-r*.2} {x} {y-r*1.9}Z','#5DB0DC','stroke="#fff" stroke-width="1.2"')
+        red=''.join(el(H[0]+m*28,H[1]+24,14,10,'#EE6A4E','opacity=".5"') for m in(-1,1)); fan=grp(p(spl([(-34,-44),(0,-58),(34,-44),(38,-8),(20,16),(-20,16),(-38,-8)]),RED[0])+rc(-4,14,8,34,3,'#B98352')+ln('M-22 -36L-12 10M0 -46V12M22 -36L12 10','#fff',2.4,.7),'translate(192 92) rotate(16) scale(.8)')
+        body=b.neck()+b.shirt(C)+head(*H,1,4,0,'short','open')+red+arm(b.at(104,-34),100,94,C)[0]+''.join(drop(*q) for q in((82,28,4.6),(140,24,4.2),(70,70,4.4),(160,66,4),(96,14,3.6)))+fan+reach(b.at(104,34),(186,130),C,1,'fist',54,48,hang=-70)+ln('M224 50q8 8 6 20M150 96q-6 -8 -4 -18','#8FA9B8',3)
+    else:
+        C=BLUE; flake=lambda x,y,r:grp(''.join(ln(f'M0 0L{r*math.cos(a):.1f} {r*math.sin(a):.1f}M{r*.6*math.cos(a):.1f} {r*.6*math.sin(a):.1f}L{r*.85*math.cos(a+.4):.1f} {r*.85*math.sin(a+.4):.1f}M{r*.6*math.cos(a):.1f} {r*.6*math.sin(a):.1f}L{r*.85*math.cos(a-.4):.1f} {r*.85*math.sin(a-.4):.1f}','#fff',max(2.4,r*.13)) for a in(i*1.0472 for i in range(6))),f'translate({x} {y})')
+        bg=rc(0,0,600,600,0,grad([(0,'#7FA6C9'),(1,'#C9DDEB')]))+''.join(flake(*q) for q in((70,90,34),(170,40,20),(520,80,36),(430,40,20),(60,260,22),(545,240,26),(90,420,26),(540,400,22),(30,540,18),(566,540,20)))
+        cap=p(spl([(-57,-18,'c'),(-56,-48),(-34,-78),(0,-88),(34,-78),(56,-48),(57,-18,'c'),(0,-26)]),grad([(0,RED[0]),(1,RED[1])]))+''.join(ln(f'M{x} -28Q{x*.8:.0f} -62 {x*.3:.0f} -84',RED[2],2.6,.45) for x in(-40,-20,0,20,40))+rc(-62,-34,124,24,11,'#fff','stroke="#D5DDE4" stroke-width="2"')+el(0,-92,15,15,'#fff','stroke="#D5DDE4" stroke-width="2"')
+        scarf=p(spl([(78,104),(112,116),(146,104),(152,122),(134,136),(112,139),(90,136),(72,122)]),RED[0])+p(poly((74,124),(94,130),(88,164),(66,160)),RED[1])+ln('M72 138l18 4M70 150l18 4','#fff',4,.8)
+        teeth=rc(H[0]-14,H[1]+30,28,11,5,'#fff','stroke="#A65B4C" stroke-width="2.4"')+ln(f'M{H[0]-7} {H[1]+31}v9M{H[0]} {H[1]+31}v9M{H[0]+7} {H[1]+31}v9M{H[0]-13} {H[1]+35.5}h26','#A65B4C',1.4,.7)
+        def sleeve(P,c,m):
+            (x,y)=P[2]; return p(limb([(*P[0],19),(*P[1],17),(x,y,14)]),c)+p(limb([(x+m*14,y,11),(x+m*30,y-3,11)]),RED[0])+p(limb([(x+m*16,y-8,5),(x+m*22,y-17,5)]),RED[0])+rc(x-6,y-16,13,32,6,'#fff')
+        arms=ln('M112 128V244',C[2],4,.7)+sleeve(((148,130),(164,190),(106,214)),C[1],-1)+sleeve(((76,130),(60,180),(118,184)),C[0],1)
+        shake=ln('M30 58q-8 10 0 20q8 10 0 20M194 58q8 10 0 20q-8 10 0 20','#fff',4.4); body=shake+b.neck()+b.shirt(C)+head(*H,1,-3,0,'short','')+el(H[0],H[1]+18,7,5,'#E2604E','opacity=".55"')+grp(cap,f'translate({H[0]} {H[1]}) rotate(-3)')+teeth+arms+scarf
+    return svg(look('tan',bg+grp(body,'translate(64.8 95) scale(2.1)' if is_hot else 'translate(76 118) scale(2)')))
+def hot(): return weather(True)
+def cold(): return weather(False)
+
+
+def seesaw(heavy_faded):
+    f=lambda d,faded:f'<g opacity="{.25 if faded else 1}">{d}</g>'; t=-13; end=lambda q:(300+q*math.cos(math.radians(t)),392+q*math.sin(math.radians(t)))
+    a,b=end(-182),end(182); base=p(poly((300,398),(244,540),(356,540)),grad([(0,'#E0665A'),(1,'#B23E36')]))
+    plank=grp(rc(-262,-13,524,26,12,grad([(0,'#D9A566'),(1,'#A97438')])),f'translate(300 392) rotate({t})')+el(300,392,13,13,'#F4C95D','stroke="#A87A1E" stroke-width="3"')
+    R=spl([(-92,-6),(-84,-70),(-40,-122),(24,-128),(76,-94),(96,-36),(88,-2),(0,2)]); rock=grp(p(R,grad([(0,'#B4BBC1'),(1,'#747E87')]))+inside(R,p(spl([(-70,-70),(-36,-112),(18,-116),(-10,-76),(-40,-50)]),'#D6DBDF','opacity=".8"')+p(spl([(30,-40),(90,-80),(110,0),(20,10)]),'#59636D','opacity=".45"'))+ln('M-6 -70L18 -48L10 -20M46 -84L58 -60','#59636D',5,.7),f'translate({a[0]:.0f} {a[1]-12:.0f}) rotate({t})')
+    q=spl([(-86,-16,'c'),(-40,-52),(28,-62),(92,-40,'c'),(40,-8),(-30,2)]); feather=grp(p(q,grad([(0,'#8CC4E4'),(1,'#4C87AC')]))+inside(q,''.join(ln(f'M{x} {-20-(x+86)*.14:.0f}l22 -34M{x} {-20-(x+86)*.14:.0f}l30 24','#fff',3,.55) for x in range(-70,90,17)))+ln('M-112 -4Q-20 -32 92 -40','#fff',6)+ln('M-112 -4Q-20 -32 92 -40','#33617E',2.4),f'translate({b[0]:.0f} {b[1]-10:.0f}) rotate({t})')
+    return svg(rc(0,0,600,600,0,'#EAF2F6')+rc(0,520,600,80,0,'#A9CB84')+shadow(300,548,120,9)+base+plank+f(rock,heavy_faded)+f(feather,not heavy_faded))
+def heavy(): return seesaw(False)
+def light(): return seesaw(True)
+
+
+def hare(x, y, s):
+    A,D,L='#B98D66','#8A6240','#F1E3D0'; g=lambda:grad([(0,'#CBA27C'),(1,'#A87A53')])
+    o=p(limb([(88,-86,22),(128,-60,13),(176,-50,9)]),D)+p(limb([(-70,-78,26),(-116,-44,15),(-160,-20,10)]),D)
+    o+=el(-112,-112,20,18,L)+p(spl([(-110,-104),(-74,-146),(-8,-150),(60,-146),(108,-140),(116,-100),(70,-70),(0,-66),(-66,-62),(-104,-74)]),g())+p(spl([(-20,-74),(60,-84),(100,-104),(84,-74),(20,-60)]),L,'opacity=".9"')
+    o+=p(limb([(-62,-98,36),(-90,-50,20),(-146,-52,11),(-178,-68,9)]),g())+p(limb([(90,-98,22),(146,-86,13),(200,-94,9)]),g())
+    o+=p(limb([(118,-176,12),(84,-214,17),(38,-232,9)]),D)+p(limb([(128,-178,12),(104,-226,18),(66,-256,9)]),g())+p(limb([(124,-184,5),(103,-222,8),(76,-246,4)]),'#E8B9A8')
+    h=spl([(88,-150),(108,-186),(148,-190),(182,-164),(196,-140),(180,-120),(136,-112),(100,-120)]); o+=p(h,g())+p(spl([(140,-122),(170,-138),(196,-138),(182,-120),(150,-113)]),L)+el(150,-158,7,8.4,'#2B211D')+el(152.5,-161,2.6,2.6,'#fff')+el(194,-142,7,5.6,'#7A3E32')+ln('M190 -134Q182 -124 170 -128',D,3)
+    return grp(o,f'translate({x} {y}) scale({s})')
+def turtle(x, y, s):
+    G,D='#86B56A','#55823E'
+    o=''.join(p(limb([(q,-40,20),(q+6,-6,17)]),c) for q,c in((-66,D),(58,D)))+p(limb([(82,-54,20),(122,-78,19),(146,-92,17)]),G)+el(156,-98,30,25,G)+el(166,-104,5.4,6.4,'#2B211D')+el(168,-106,2,2,'#fff')+ln('M172 -86Q164 -78 154 -82',D,3.4)+p(limb([(-92,-36,10),(-124,-24,3)]),G)
+    S=spl([(-104,-40,'c'),(-96,-96),(-44,-142),(16,-144),(72,-104),(92,-40,'c'),(0,-30)]); o+=p(S,grad([(0,'#C08A54'),(1,'#7E5128')]))+inside(S,''.join(ln(q,'#5E3B1C',6,.55) for q in('M-40 -150L-54 -96L-20 -34','M-54 -96L-110 -80','M24 -150L32 -96L10 -34','M32 -96L100 -80','M-54 -96L32 -96')))+rc(-110,-48,208,17,8,'#E3BC88')
+    o+=''.join(p(limb([(q,-34,21),(q+5,0,18)]),G)+''.join(ln(f'M{q-4+i*9} 12v-7',D,2.6,.6) for i in range(3)) for q in(-44,40))
+    return grp(o,f'translate({x} {y}) scale({s})')
+def track(hare_faded):
+    f=lambda d,faded:f'<g opacity="{.38 if faded else 1}">{d}</g>'
+    o=rc(0,0,600,600,0,grad([(0,'#CFE7F2'),(1,'#F4F8F5')]))+p('M0 250Q300 236 600 250V600H0Z',grad([(0,'#9CC46F'),(1,'#7BAA54')]))+p('M0 272Q300 262 600 272V330Q300 320 0 330Z','#E4D3B0')+p('M0 500Q300 490 600 500V566Q300 556 0 566Z','#E4D3B0')
+    return svg(o+f(''.join(ln(q,'#fff',9,.95) for q in('M24 146H132','M10 196H112','M36 244H120'))+shadow(340,300,170,9)+hare(336,302,1.02),hare_faded)+f(shadow(214,536,150,10)+turtle(206,528,1.12),not hare_faded))
+def fast(): return track(False)
+def slow(): return track(True)
