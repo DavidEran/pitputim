@@ -78,7 +78,34 @@ export const RotateIcon = () => (
     <path d="M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4" />
   </Icon>
 )
+export const SwapIcon = () => (
+  <Icon>
+    <path d="M4 8.500h15M15 4.500l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+  </Icon>
+)
+export const PencilIcon = () => (
+  <Icon>
+    <path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.500.500a2.100 2.100 0 0 1 0 3L8.500 19ZM14.500 6l3.500 3.500" />
+  </Icon>
+)
+export const EyeOffIcon = () => (
+  <Icon>
+    <path d="M3.500 12S7 6 12 6s8.500 6 8.500 6-3.500 6-8.500 6-8.500-6-8.500-6ZM4.500 4.500l15 15" />
+    <circle cx="12" cy="12" r="2.500" />
+  </Icon>
+)
+export const LockIcon = () => (
+  <Icon>
+    <rect x="5" y="10.500" width="14" height="10" rx="2.500" fill="currentColor" />
+    <path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" />
+  </Icon>
+)
 export const HelpIcon = () => (
+  <Icon>
+    <path d="M8 9a4 4 0 1 1 5.600 3.700c-1 .500-1.600 1.200-1.600 2.300v.500M12 19.500v.010" strokeWidth={2.6} />
+  </Icon>
+)
+export const TipIcon = () => (
   <Icon>
     <path d="M12 4a5.500 5.500 0 0 0-3 10c.7.500 1 1.200 1 2h4c0-.8.300-1.500 1-2a5.500 5.500 0 0 0-3-10zM10.500 19.500h3" />
   </Icon>

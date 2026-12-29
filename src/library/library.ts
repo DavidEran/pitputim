@@ -1,5 +1,5 @@
 import list from '../../art/cards.json'
-import type { Category } from '../db/types'
+import type { Category, VerbForm } from '../db/types'
 
 /** The ready-made drawings that ship with the app (spec §10.1). */
 export interface LibraryCard {
@@ -8,6 +8,9 @@ export interface LibraryCard {
   category: Category
   /** The id of the opposite adjective. */
   opposite?: string
+  /** Verbs come in two forms, which share `verb`. */
+  verb?: string
+  form?: VerbForm
 }
 
 export const LIBRARY = list as LibraryCard[]

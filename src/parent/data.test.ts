@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { cardSet } from '../engine/testData'
-import { agoText, countWords, nextSetName } from './data'
+import { agoText, countWords, dayText, nextSetName } from './data'
 
 test('a new set gets the first free name', () => {
   const named = (name: string) => ({ ...cardSet(name, []), name })
@@ -21,4 +21,10 @@ test('says how long ago in local days', () => {
 test('counts words in Hebrew', () => {
   expect(countWords(1)).toBe('מילה אחת')
   expect(countWords(4)).toBe('4 מילים')
+})
+
+test('names a day of the journal', () => {
+  const now = new Date(2026, 4, 20, 8).getTime()
+  expect(dayText('2026-05-20', now)).toMatch(/^היום, .*20/)
+  expect(dayText('2026-05-12', now)).toMatch(/^יום .*12/)
 })

@@ -1,12 +1,12 @@
 import { useEffect, type ComponentType } from 'react'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
-import { Truck } from '../theme/Truck'
-import { AlbumArt } from '../ui/Album'
+import { Bubble } from '../ui/Bubble'
+import { GAME_NAMES } from '../ui/GameArt'
 import { HelpIcon, HomeIcon, PauseIcon, PlayIcon } from '../ui/icons'
-import { CardImage } from './Choices'
-import { Confetti } from './Confetti'
-import type { Run, RunView } from './run'
+import { EndScreen } from './EndScreen'
+import { HELP } from './help'
+import type { Run } from './run'
 import { useStore } from './store'
 
 /** One mini-game: its script, its screen, and for the puzzle a parent's help. */
@@ -26,12 +26,10 @@ export function startScript(game: Game): Game {
   return game
 }
 
-const END_MS = 5200
-
-/** What every game has around it: the pause button, the naming moment and the end (spec §5.2). */
-export function GameScreen({ game, onExit }: { game: Game; onExit: () => void }) {
+/** What every game has around it: the pause and help buttons, and the end (spec §5.2). */
+export function GameScreen({ game, onAgain, onExit }: { game: Game; onAgain: () => void; onExit: () => void }) {
   const { run, View } = game
-  const { paused, hint, naming, ended } = useStore(run.view)
+  const { paused, sayNow, ended } = useStore(run.view)
 
   useEffect(() => {
     const leave = () => {
@@ -41,89 +39,77 @@ export function GameScreen({ game, onExit }: { game: Game; onExit: () => void })
     return () => document.removeEventListener('visibilitychange', leave)
   }, [run])
 
+  const nothing = ended !== null && !ended.played
   useEffect(() => {
-    if (!ended) return
-    const timer = setTimeout(onExit, ended.sticker ? END_MS : 0)
-    return () => clearTimeout(timer)
-  }, [ended, onExit])
+    if (nothing) onExit()
+  }, [nothing, onExit])
 
-  if (ended) return ended.sticker ? <EndScreen sticker={ended.sticker} onExit={onExit} /> : null
+  if (nothing) return null
+  if (ended) return <EndScreen run={run} onAgain={onAgain} onHome={onExit} />
   return (
     <main className={`game game-${run.game} ${paused ? 'is-paused' : ''}`}>
-      <button type="button" className="corner-button" aria-label="עצירה" onClick={() => run.pause('menu')}>
-        <PauseIcon />
-      </button>
-      <p className="hint-corner" aria-hidden={!hint}>
-        {hint}
-      </p>
+      <div className="corner">
+        <button type="button" className="corner-button" aria-label="עצירה" onClick={() => run.pause('menu')}>
+          <PauseIcon />
+        </button>
+        <button type="button" className="corner-button" aria-label="איך משחקים?" onClick={() => run.pause('help')}>
+          <HelpIcon />
+        </button>
+        {sayNow && (
+          <p className="say-now">
+            אִמרו: <b>{sayNow}</b>
+          </p>
+        )}
+      </div>
       <View />
-      {naming && <NamingMoment run={run} naming={naming} />}
-      {paused && (
-        <PauseMenu
-          onResume={() => run.resume()}
-          onHome={() => run.quit()}
-          onHelp={
-            game.help && paused === 'menu'
-              ? () => {
-                  run.resume()
-                  game.help!()
-                }
-              : undefined
-          }
-        />
+      {paused === 'help' ? (
+        <HelpBubble game={game} />
+      ) : (
+        paused && <PauseMenu onResume={() => run.resume()} onHome={() => run.quit()} />
       )}
     </main>
   )
 }
 
-function NamingMoment({ run, naming }: { run: Run; naming: NonNullable<RunView['naming']> }) {
+function HelpBubble({ game: { run, help } }: { game: Game }) {
+  const { how, say } = HELP[run.game]
   return (
-    <div className={`naming naming-${naming.phase}`} onPointerDown={() => run.namingTap.send()}>
-      <div className="naming-card">
-        <CardImage run={run} card={naming.card} />
+    <Bubble title={GAME_NAMES[run.game]} onClose={() => run.resume()}>
+      <h3>איך משחקים?</h3>
+      <p>{how}</p>
+      <h3>מה אומרים בינתיים?</h3>
+      <p>{say}</p>
+      <div className="bubble-buttons">
+        {help && (
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              run.resume()
+              help()
+            }}
+          >
+            עזרה בחלק אחד
+          </button>
+        )}
+        <button type="button" className="button primary" onClick={() => run.resume()}>
+          הבנתי, ממשיכים
+        </button>
       </div>
-      <Truck className={naming.phase === 'dump' ? 'dumping' : ''} />
-    </div>
+    </Bubble>
   )
 }
 
-function PauseMenu({ onResume, onHome, onHelp }: { onResume: () => void; onHome: () => void; onHelp?: () => void }) {
+function PauseMenu({ onResume, onHome }: { onResume: () => void; onHome: () => void }) {
   return (
     <div className="pause-menu">
       <button type="button" className="pause-resume" onClick={onResume} aria-label="להמשיך">
         <PlayIcon />
         <span>להמשיך</span>
       </button>
-      <div className="pause-row">
-        {onHelp && (
-          <button type="button" className="pause-small" onClick={onHelp}>
-            <HelpIcon /> עזרה בחלק אחד
-          </button>
-        )}
-        <button type="button" className="pause-small" onClick={onHome}>
-          <HomeIcon /> למסך הראשי
-        </button>
-      </div>
+      <button type="button" className="pause-small" onClick={onHome}>
+        <HomeIcon /> לסיים את המשחק
+      </button>
     </div>
   )
-}
-
-/** Confetti, and a new sticker that flies into the album. */
-function EndScreen({ sticker, onExit }: { sticker: string; onExit: () => void }) {
-  return (
-    <main className="end-screen" onClick={onExit}>
-      <div className="end-rays" aria-hidden="true" />
-      <div className="end-sticker">
-        <Sticker emoji={sticker} />
-      </div>
-      <div className="end-album">
-        <AlbumArt />
-      </div>
-      <Confetti />
-    </main>
-  )
-}
-
-export function Sticker({ emoji }: { emoji: string }) {
-  return <span className="sticker">{emoji}</span>
 }

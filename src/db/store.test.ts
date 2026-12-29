@@ -83,16 +83,38 @@ describe('cards', () => {
     expect(await db.images.where('wordId').equals(id).count()).toBe(2)
   })
 
-  test('a new set joins the ones chosen for practice, and a deleted one leaves them', async () => {
-    const child = await store.createChild({ name: '', gender: 'boy', teachByDefault: true })
-    const chosen = async () => (await store.getChild())!.settings.practiceScope
+  test('a set goes in and out of play, and a deleted one is forgotten', async () => {
+    const { id } = await store.createChild({ name: '', worlds: [] })
+    const off = async () => (await store.getChild())!.setsOff
     const a = await store.createSet('a')
-    expect(await chosen()).toEqual({ mode: 'auto' })
-    await store.updateSettings(child, { practiceScope: { mode: 'custom', setIds: [a.id], categories: [] } })
-    const b = await store.createSet('b')
-    expect(await chosen()).toMatchObject({ setIds: [a.id, b.id] })
+    await store.setInPlay(id, a.id, false)
+    await store.setInPlay(id, a.id, false)
+    expect(await off()).toEqual([a.id])
+    await store.setInPlay(id, a.id, true)
+    expect(await off()).toEqual([])
+    await store.setInPlay(id, a.id, false)
     await store.deleteSet(a.id)
-    expect(await chosen()).toMatchObject({ setIds: [b.id] })
+    expect(await off()).toEqual([])
+  })
+
+  test('words move, are copied, and leave a set without being deleted', async () => {
+    const a = await store.createSet('a')
+    const [dog, cat, fish] = await store.addLibraryCards(a.id, [card('dog'), card('cat'), card('fish')])
+    const b = await store.createSet('b', [fish])
+    const of = async (id: string) => (await db.sets.get(id))!.wordIds
+    await store.moveToSet([dog], b.id, a.id)
+    await store.moveToSet([cat], b.id)
+    expect([await of(a.id), await of(b.id)]).toEqual([[cat, fish], [fish, dog, cat]])
+    await store.takeFromSet(b.id, [dog])
+    expect(await of(b.id)).toEqual([fish, cat])
+    expect(await db.words.get(dog)).toMatchObject({ hidden: false })
+  })
+
+  test('the two forms of a verb are two words, also when they are spelled alike', async () => {
+    const set = await store.createSet('a')
+    const [he, she] = await store.addLibraryCards(set.id, [card('drink'), card('drink_f')])
+    expect(he).not.toBe(she)
+    expect(await db.words.get(she)).toMatchObject({ label: 'שותה', form: 'f', verb: 'drink' })
   })
 
   test('a word has one opposite, linked both ways', async () => {
@@ -146,6 +168,34 @@ test('runs cut off by closing the app are closed, and empty ones are dropped', a
   expect(await db.sessions.get('done')).toMatchObject({ endedReason: 'completed' })
 })
 
+describe('children', () => {
+  test('share the cards, and nothing else', async () => {
+    const set = await store.createSet('a')
+    const [dog, cat] = await store.addLibraryCards(set.id, [card('dog'), card('cat')])
+    const one = await store.createChild({ name: ' One ', worlds: ['space'] })
+    const two = await store.createChild({ name: 'Two', worlds: [] })
+    expect(await store.getChild()).toMatchObject({ name: 'Two', worlds: ['vehicles'] })
+    await store.setKnown(one.id, dog, true)
+    await store.setHidden(one.id, [dog, cat], true)
+    await db.trials.add(trial(dog, { childId: two.id }))
+    await store.addSaid({ childId: two.id, wordId: dog })
+
+    const [a, b] = [await store.loadGameData(one.id), await store.loadGameData(two.id)]
+    expect([a.words.length, b.words.length]).toEqual([2, 2])
+    expect(a.marks).toMatchObject([{ hidden: true }, { hidden: true }])
+    expect(a.marks.find((m) => m.wordId === dog)!.knownSince).toBeGreaterThan(0)
+    expect([a.trials.length, a.said.length, b.marks.length, b.trials.length, b.said.length]).toEqual([0, 0, 0, 1, 1])
+
+    await store.chooseChild(one.id)
+    expect((await store.getChild())!.name).toBe('One')
+    await store.deleteChild(one.id)
+    expect((await store.getChild())!.name).toBe('Two')
+    expect(await db.marks.count()).toBe(0)
+    expect(await db.words.count()).toBe(2)
+    expect((await store.loadGameData(two.id)).trials).toHaveLength(1)
+  })
+})
+
 describe('backup', () => {
   const dump = async () =>
     Object.fromEntries(
@@ -163,16 +213,15 @@ describe('backup', () => {
     )
 
   async function fill() {
-    await store.createChild({ name: 'Test', gender: 'girl', teachByDefault: false })
+    const child = await store.createChild({ name: 'Test', worlds: ['sea'] })
     const set = await store.createSet('a')
     const [dog] = await store.addLibraryCards(set.id, [card('dog'), card('cat')])
     await store.setRecording(dog, clip('dog'))
     await store.addPhotos(set.id, [new Blob(['jpg'], { type: 'image/jpeg' })])
-    await store.setKnown(dog, true)
+    await store.setKnown(child.id, dog, true)
     await db.trials.add(trial(dog))
-    await store.saveRecap('2026-01-20', [dog])
-    await store.addUse(dog, 'at lunch')
-    await db.stickers.add({ id: 's', sessionId: 's', sticker: '🚛', ts: 1 })
+    await store.addSaid({ childId: child.id, wordId: dog, note: 'at lunch', outside: true })
+    await db.stickers.add({ id: 's', childId: child.id, sessionId: 's', sticker: '🚛', reason: 'perfect', ts: 1 })
   }
 
   test('restores exactly what was backed up', async () => {

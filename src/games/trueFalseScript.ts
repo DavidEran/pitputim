@@ -12,7 +12,7 @@ export interface TrueFalseView {
   spokenId: string
   trial: number
   expected: boolean
-  /** The wrong button was tapped: it dims, and the right one wiggles. */
+  /** The wrong button was tapped, and it dims. */
   missed: boolean
   answered: boolean
   /** After a "no": the card that belongs to the word. */
@@ -34,7 +34,6 @@ export function createTrueFalse(run: Run) {
 
   async function play(): Promise<void> {
     const known = knownWords(run.snapshot)
-    const named = new Set<string>()
     for (const { card: shown, spoken, expected } of trueFalseTrials(known, TRIALS, run.rng)) {
       if (run.timeUp()) return run.finish('time')
       const card = cardFor(shown, run.rng)
@@ -68,7 +67,7 @@ export function createTrueFalse(run: Run) {
       if (answered !== expected) {
         run.unfinished = save
         view.set({ missed: true })
-        void run.say(spokenId)
+        void run.mistake(spokenId)
         while ((await run.tap(taps)) !== expected);
         attempts++
         run.unfinished = null
@@ -82,13 +81,9 @@ export function createTrueFalse(run: Run) {
         await run.wait(250)
         view.set({ card: cardFor(spoken, run.rng), correction: true })
         await run.wait(500)
-        await run.say(spokenId)
-        await run.wait(900)
-      } else if (!named.has(spokenId)) {
-        named.add(spokenId)
-        await run.naming(card)
       }
-      await run.wait(250)
+      await run.say(spokenId)
+      await run.wait(expected ? 300 : 900)
     }
     run.finish('completed')
   }

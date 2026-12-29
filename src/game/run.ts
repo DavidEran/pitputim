@@ -1,9 +1,9 @@
-import type { Child, EndReason, GameId, NamingEvent, Session, Settings, Trial } from '../db/types'
-import type { Card } from '../engine/cards'
+import type { Child, EndReason, GameId, Said, Session, Settings, StickerReason, Trial, WorldId } from '../db/types'
 import { dayKey } from '../engine/days'
+import { wordResults, type WordResult } from '../engine/progress'
 import type { Rng } from '../engine/random'
 import type { Snapshot, WordInfo } from '../engine/snapshot'
-import { createStore, Inbox } from './store'
+import { createStore, type Inbox } from './store'
 
 /** No new trial starts after this much active time, so a run stays under 5 minutes (spec §5.2). */
 export const TIME_CAP_MS = 270_000
@@ -11,10 +11,26 @@ export const TIME_CAP_MS = 270_000
 /** How long the app waits for the parent to say a word that has no recording. */
 const SILENT_WORD_MS = 1500
 
-/** How long the naming animation lasts. Matches the CSS. */
-export const DUMP_MS = 1900
+export type SoundName = 'chime' | 'oops' | 'pop' | 'whoosh' | 'fanfare' | 'tick'
 
-export type SoundName = 'chime' | 'pop' | 'whoosh' | 'truck' | 'drive' | 'fanfare' | 'tick'
+export type Player = 'child' | 'parent'
+
+export interface EarnedSticker {
+  sticker: string
+  reason: StickerReason
+  setName?: string
+}
+
+/** How a run ended: what the end screen shows. */
+export interface Ended {
+  /** Without it nothing was played, and there is nothing to show. */
+  played: boolean
+  /** Played to its end, and not stopped by the parent. */
+  completed: boolean
+  results: WordResult[]
+  stickers: EarnedSticker[]
+  winner?: Player
+}
 
 /** What a run needs from the outside. Tests pass stand-ins. */
 export interface RunDeps {
@@ -22,6 +38,8 @@ export interface RunDeps {
   newId(): string
   rng: Rng
   appVersion: string
+  /** The world of this run: its racer and its celebration. */
+  world: WorldId
   /** Plays to the end. Says whether something cut it off. */
   play(clip: Blob): Promise<{ interrupted: boolean }>
   stopAudio(): void
@@ -32,23 +50,25 @@ export interface RunDeps {
     session(session: Session): void
     dropSession(id: string): void
     trial(trial: Trial): void
-    naming(event: NamingEvent): void
-    /** Picks and stores a sticker for the run, and returns it. */
-    sticker(sessionId: string): string
+    /** The stickers that were earned, already stored. */
+    stickers(session: Session, trials: Trial[], ended: EndReason, winner?: Player): EarnedSticker[]
+    settings(change: Partial<Settings>): void
+    said(said: Said): void
+    unsaid(id: string): void
   }
 }
 
 export interface RunView {
-  /** 'menu' when a parent paused, 'away' when the app was left. */
-  paused: false | 'menu' | 'away'
-  /** Small print for the parent: what to say now. */
-  hint: string
-  naming: { card: Card; phase: 'ask' | 'say' | 'dump' } | null
-  /** Set when the run is over. Without a sticker, nothing was played. */
-  ended: { sticker?: string } | null
+  /** 'menu' when a parent paused, 'help' when they asked how to play, 'away' when the app was left. */
+  paused: false | 'menu' | 'help' | 'away'
+  /** A word without a recording, for the parent to say now. */
+  sayNow: string
+  ended: Ended | null
+  /** The words that were said aloud, as marked on the end screen. */
+  said: string[]
 }
 
-type TrialDetails = Omit<Trial, 'id' | 'sessionId' | 'dayKey' | 'game' | 'ts' | 'probe'>
+type TrialDetails = Omit<Trial, 'id' | 'childId' | 'sessionId' | 'dayKey' | 'game' | 'ts' | 'probe'>
 
 const timer = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -57,9 +77,7 @@ const timer = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * script awaits here stops during a pause, and never continues after the end.
  */
 export class Run {
-  readonly view = createStore<RunView>({ paused: false, hint: '', naming: null, ended: null })
-  /** Taps on the big card during the "what is this?" moment. */
-  readonly namingTap = new Inbox<void>()
+  readonly view = createStore<RunView>({ paused: false, sayNow: '', ended: null, said: [] })
   readonly session: Session
   /** Logs the trial that was cut off, when a parent ends the run in the middle of it. */
   unfinished: (() => void) | null = null
@@ -69,14 +87,16 @@ export class Run {
   private pauses = 0
   private onPause: (() => void)[] = []
   private onResume: (() => void)[] = []
-  private played = false
+  private trials: Trial[] = []
+  /** Changes whenever something else is played. */
+  private voice: object = {}
   private spoken: { wordId: string; source: 'clip' | 'silent'; endedAt?: number } | null = null
   private replays = 0
 
   constructor(
     readonly game: GameId,
     readonly snapshot: Snapshot,
-    readonly child: Pick<Child, 'id' | 'gender' | 'settings'>,
+    readonly child: Pick<Child, 'id' | 'name' | 'settings'>,
     readonly deps: RunDeps,
   ) {
     const startedAt = deps.now()
@@ -115,7 +135,7 @@ export class Run {
     return this.activeMs() >= TIME_CAP_MS
   }
 
-  pause(why: 'menu' | 'away'): void {
+  pause(why: 'menu' | 'help' | 'away'): void {
     const { paused, ended } = this.view.get()
     if (paused || ended) return
     this.activeBefore = this.activeMs()
@@ -174,11 +194,13 @@ export class Run {
   }
 
   sound(name: SoundName): Promise<void> {
+    this.voice = {}
     return this.playThrough(this.deps.sound(name))
   }
 
   /** Says the word, or shows it to the parent to say. */
   async say(wordId: string): Promise<void> {
+    this.voice = {}
     const clip = this.deps.clip(wordId)
     const spoken = { wordId, source: clip ? ('clip' as const) : ('silent' as const) }
     this.spoken = spoken
@@ -186,9 +208,16 @@ export class Run {
       await this.playThrough(clip)
       if (this.spoken === spoken) this.spoken = { ...spoken, endedAt: this.activeMs() }
     } else {
-      this.view.set({ hint: this.word(wordId).word.label })
+      this.view.set({ sayNow: this.word(wordId).word.label })
       await this.wait(SILENT_WORD_MS)
     }
+  }
+
+  /** After a mistake: a low sound, and then the word again, unless the game went on meanwhile. */
+  async mistake(wordId: string): Promise<void> {
+    const voice = (this.voice = {})
+    await this.playThrough(this.deps.sound('oops'))
+    if (this.voice === voice) await this.say(wordId)
   }
 
   canReplay(wordId: string): boolean {
@@ -205,7 +234,7 @@ export class Run {
   newTrial(): void {
     this.replays = 0
     this.spoken = null
-    this.view.set({ hint: '' })
+    this.view.set({ sayNow: '' })
   }
 
   /** How the word was heard, for the trial's log. Called at the first tap. */
@@ -221,72 +250,66 @@ export class Run {
   // ---------- Log ----------
 
   log(details: TrialDetails): void {
-    this.played = true
-    const { id, dayKey, game } = this.session
-    this.deps.save.trial({
+    const { id, childId, dayKey, game } = this.session
+    const trial: Trial = {
       id: this.deps.newId(),
+      childId,
       sessionId: id,
       dayKey,
       game,
       probe: false,
       ts: this.deps.now(),
       ...details,
-    })
-  }
-
-  // ---------- The naming moment (spec §8.5) ----------
-
-  /**
-   * The card grows and waits while the parent asks and the child may answer. Then
-   * the app says the word, and the truck takes the card. Nothing is required.
-   */
-  async naming(card: Card): Promise<void> {
-    if (!this.settings.namingPrompt) return
-    const { category, label } = this.word(card.wordId).word
-    const ask = category === 'verb' ? 'מה עושים פה?' : category === 'adjective' && label ? `איך זה? (${label})` : 'מה זה?'
-    this.view.set({ naming: { card, phase: 'ask' }, hint: ask })
-    const skipped = await Promise.race([
-      this.wait(this.settings.namingPauseMs).then(() => false),
-      this.tap(this.namingTap).then(() => true),
-    ])
-    this.played = true
-    this.deps.save.naming({
-      id: this.deps.newId(),
-      sessionId: this.session.id,
-      dayKey: this.session.dayKey,
-      wordId: card.wordId,
-      ts: this.deps.now(),
-      skippedByParent: skipped,
-    })
-    this.view.set({ naming: { card, phase: 'say' }, hint: '' })
-    await this.say(card.wordId)
-    this.view.set({ naming: { card, phase: 'dump' }, hint: '' })
-    void this.sound('truck')
-    await this.wait(DUMP_MS)
-    this.view.set({ naming: null })
+    }
+    this.trials.push(trial)
+    this.deps.save.trial(trial)
   }
 
   // ---------- The end ----------
 
-  finish(reason: Exclude<EndReason, 'abandoned'>): void {
+  finish(reason: Exclude<EndReason, 'abandoned'>, winner?: Player): void {
     if (this.view.get().ended) return
     const activeMs = Math.round(this.activeMs())
     this.activeBefore = activeMs
     this.activeSince = null
     this.deps.stopAudio()
-    this.deps.save.session({ ...this.session, endedAt: this.deps.now(), activeMs, endedReason: reason })
-    const sticker = this.deps.save.sticker(this.session.id)
-    this.view.set({ ended: { sticker }, paused: false, naming: null, hint: '' })
-    void this.deps.play(this.deps.sound('fanfare'))
+    const session = { ...this.session, endedAt: this.deps.now(), activeMs, endedReason: reason }
+    this.deps.save.session(session)
+    this.view.set({
+      ended: {
+        played: true,
+        completed: reason !== 'parent',
+        results: wordResults(this.trials),
+        stickers: this.deps.save.stickers(session, this.trials, reason, winner),
+        winner,
+      },
+      paused: false,
+      sayNow: '',
+    })
+    if (reason !== 'parent') void this.deps.play(this.deps.sound('fanfare'))
   }
 
-  /** A parent ends the run. It still earns a sticker, unless nothing was played (spec §5.2). */
+  /** A parent ends the run (spec §5.2). */
   quit(): void {
     if (this.view.get().ended) return
     this.unfinished?.()
-    if (this.played) return this.finish('parent')
+    if (this.trials.length) return this.finish('parent')
     this.deps.stopAudio()
     this.deps.save.dropSession(this.session.id)
-    this.view.set({ ended: {}, paused: false })
+    this.view.set({ ended: { played: false, completed: false, results: [], stickers: [] }, paused: false })
+  }
+
+  /** On the end screen, a parent marks a word that was said aloud, or takes the mark back. */
+  toggleSaid(wordId: string): void {
+    const { said } = this.view.get()
+    const { id: sessionId, childId, dayKey } = this.session
+    const id = `${sessionId}-${wordId}`
+    if (said.includes(wordId)) {
+      this.view.set({ said: said.filter((w) => w !== wordId) })
+      this.deps.save.unsaid(id)
+    } else {
+      this.view.set({ said: [...said, wordId] })
+      this.deps.save.said({ id, childId, wordId, dayKey, ts: this.deps.now(), sessionId })
+    }
   }
 }

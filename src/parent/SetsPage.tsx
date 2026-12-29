@@ -1,26 +1,42 @@
-import { deleteSet, updateSet } from '../db/store'
+import { useState } from 'react'
+import { createSet, deleteSet, moveToSet, renameSet, setHidden, setInPlay, takeFromSet } from '../db/store'
 import type { CardSet } from '../db/types'
-import { CameraIcon, CardsIcon, MicIcon, PlusIcon, StarIcon, TrashIcon } from '../ui/icons'
-import { countWords, isWaiting, unfinished, withoutRecording, wordsOfSet } from './data'
-import type { PageProps } from './nav'
-import { Choice, ConfirmButton, PageFrame, TextField, WordPicture, WordTile } from './parts'
+import { CameraIcon, CardsIcon, CheckIcon, EyeOffIcon, MicIcon, PlusIcon, PencilIcon, StarIcon, TrashIcon } from '../ui/icons'
+import {
+  allWords,
+  countWords,
+  isWaiting,
+  nextSetName,
+  ofChild,
+  outOfPlay,
+  unfinished,
+  withoutRecording,
+  wordsOfSet,
+  type ParentData,
+} from './data'
+import type { Nav, PageProps } from './nav'
+import { ConfirmButton, PageFrame, Switch, TextField, WordPicture, WordTile } from './parts'
 
-type Status = 'auto' | 'pinned' | 'archived'
-
-const statusOf = (set: CardSet): Status => (set.archived ? 'archived' : set.pinned ? 'pinned' : 'auto')
+/** Whether a set is in the games of the child who plays now. */
+function SetSwitch({ data: { child }, nav, set }: PageProps & { set: CardSet }) {
+  return (
+    <Switch
+      label={`"${set.name}" במשחק`}
+      on={!child.setsOff.includes(set.id)}
+      texts={['במשחק', 'לא במשחק']}
+      onChange={(on) => nav.attempt(() => setInPlay(child.id, set.id, on))}
+    />
+  )
+}
 
 export function SetsPage({ data, nav }: PageProps) {
-  // The newest set in play is practiced most, and the others come back for review.
-  const newest = data.sets.find((s) => !s.archived && wordsOfSet(data, s).some((w) => !isWaiting(w)))
-  const custom = data.child.settings.practiceScope.mode === 'custom'
-  const statusText = (set: CardSet) =>
-    set.archived ? 'בארכיון, לא במשחק' : custom ? '' : set === newest || set.pinned ? 'עכשיו במשחק' : 'חזרה מדי פעם'
   return (
     <PageFrame
       nav={nav}
-      title="כרטיסיות"
+      title={ofChild(data, 'כרטיסיות')}
+      about='המילים בסטים שמסומנים "במשחק" הן אלה שמופיעות במשחקים. הקשה על סט פותחת אותו.'
       actions={
-        <button type="button" className="button primary" onClick={() => nav.open({ name: 'library' })}>
+        <button type="button" className="button primary" onClick={() => nav.open({ name: 'new-set' })}>
           <PlusIcon /> סט חדש
         </button>
       }
@@ -30,9 +46,10 @@ export function SetsPage({ data, nav }: PageProps) {
           const words = wordsOfSet(data, set)
           const silent = withoutRecording(words).length
           const waiting = words.length > 0 && words.every(isWaiting)
+          const off = data.child.setsOff.includes(set.id)
           return (
-            <li key={set.id}>
-              <button type="button" className={`set-row ${set.archived ? 'archived' : ''}`} onClick={() => nav.open({ name: 'set', id: set.id })}>
+            <li key={set.id} className={`set-item ${off ? 'off' : ''}`}>
+              <button type="button" className="set-row" onClick={() => nav.open({ name: 'set', id: set.id })}>
                 <span className="set-pictures">
                   {words.slice(0, 4).map((w) => (
                     <WordPicture key={w.word.id} info={w} />
@@ -41,10 +58,13 @@ export function SetsPage({ data, nav }: PageProps) {
                 <span className="set-text">
                   <b>{set.name}</b>
                   <small>
-                    {[countWords(words.length), waiting ? 'מחכה למילים או להקלטות' : statusText(set), silent ? `${silent} בלי הקלטה` : ''].filter(Boolean).join(' · ')}
+                    {[countWords(words.length), waiting ? 'מחכה למילים או להקלטות' : silent ? `${silent} בלי הקלטה` : '']
+                      .filter(Boolean)
+                      .join(' · ')}
                   </small>
                 </span>
               </button>
+              <SetSwitch data={data} nav={nav} set={set} />
             </li>
           )
         })}
@@ -54,28 +74,29 @@ export function SetsPage({ data, nav }: PageProps) {
 }
 
 export function SetPage({ data, nav, id }: PageProps & { id: string }) {
+  /** The cards that were chosen, or null while no choice is made. */
+  const [chosen, setChosen] = useState<string[] | null>(null)
   const set = data.sets.find((s) => s.id === id)
   if (!set) return null
   const words = wordsOfSet(data, set)
   const todo = unfinished(words)
   const waiting = words.filter(isWaiting).length
+  const others = allWords(data).length > words.length
   return (
     <PageFrame
       nav={nav}
-      title={<TextField label="שם הסט" value={set.name} onSave={(name) => nav.attempt(() => updateSet(id, { name }))} />}
+      title={<TextField label="שם הסט" value={set.name} onSave={(name) => nav.attempt(() => renameSet(id, name))} />}
       actions={
-        <button type="button" className="button primary" onClick={nav.exit}>
-          לשחק
-        </button>
+        <>
+          <SetSwitch data={data} nav={nav} set={set} />
+          <button type="button" className="button primary" onClick={nav.exit}>
+            לשחק
+          </button>
+        </>
       }
+      footer={chosen && <ChosenActions data={data} nav={nav} set={set} chosen={chosen} onDone={() => setChosen(null)} />}
     >
       <div className="toolbar">
-        <button type="button" className="button" onClick={() => nav.open({ name: 'library', setId: id })}>
-          <CardsIcon /> הוספת ציורים
-        </button>
-        <button type="button" className="button" onClick={() => nav.open({ name: 'photo', setId: id })}>
-          <CameraIcon /> צילום והעלאת תמונות
-        </button>
         {todo.length > 0 && (
           <button
             type="button"
@@ -85,10 +106,26 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
             <MicIcon /> השלמת מילים והקלטות ({todo.length})
           </button>
         )}
-        {words.length > 0 && (
-          <button type="button" className="button" onClick={() => nav.open({ name: 'known', wordIds: words.map((w) => w.word.id) })}>
-            <StarIcon /> מילים מוכרות
+        <button type="button" className="button" onClick={() => nav.open({ name: 'photo', setId: id })}>
+          <CameraIcon /> צילום והעלאת תמונות
+        </button>
+        <button type="button" className="button" onClick={() => nav.open({ name: 'library', setId: id })}>
+          <PencilIcon /> הוספת ציורים
+        </button>
+        {others && (
+          <button type="button" className="button" onClick={() => nav.open({ name: 'existing', setId: id })}>
+            <CardsIcon /> מסטים אחרים
           </button>
+        )}
+        {words.length > 0 && (
+          <>
+            <button type="button" className="button" onClick={() => nav.open({ name: 'known', wordIds: words.map((w) => w.word.id) })}>
+              <StarIcon /> מילים מוכרות
+            </button>
+            <button type="button" className="button" aria-pressed={chosen !== null} onClick={() => setChosen(chosen ? null : [])}>
+              <CheckIcon /> {chosen ? 'ביטול הבחירה' : 'בחירת כרטיסיות'}
+            </button>
+          </>
         )}
       </div>
       {waiting > 0 && (
@@ -99,54 +136,115 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
       )}
       {words.length ? (
         <div className="tiles">
-          {words.map((w) => (
-            <WordTile
-              key={w.word.id}
-              info={w}
-              badge={
-                (w.stage > 0 || !w.word.audioClipId) && (
+          {words.map((w) => {
+            const out = outOfPlay(data, w)
+            const wordId = w.word.id
+            return (
+              <WordTile
+                key={wordId}
+                info={w}
+                faded={out !== undefined}
+                selected={chosen?.includes(wordId)}
+                badge={
                   <>
+                    {out && <span className="badge">{out}</span>}
                     {!w.word.audioClipId && <span className="badge warn">בלי הקלטה</span>}
                     {w.stage > 0 && <span className="badge good">מוכרת</span>}
                   </>
-                )
-              }
-              onClick={() => nav.open({ name: 'word', id: w.word.id })}
-            />
-          ))}
+                }
+                onClick={() =>
+                  chosen
+                    ? setChosen(chosen.includes(wordId) ? chosen.filter((x) => x !== wordId) : [...chosen, wordId])
+                    : nav.open({ name: 'word', id: wordId })
+                }
+              />
+            )
+          })}
         </div>
       ) : (
         <p className="empty-note">עוד אין כאן כרטיסיות. אפשר לבחור ציורים מוכנים או לצלם.</p>
       )}
-      <section className="panel">
-        <h2>מתי הסט במשחק?</h2>
-        <Choice<Status>
-          label="מתי הסט במשחק"
-          value={statusOf(set)}
-          options={[
-            { value: 'auto', text: 'אוטומטי' },
-            { value: 'pinned', text: 'תמיד' },
-            { value: 'archived', text: 'בארכיון' },
-          ]}
-          onChange={(s) => nav.attempt(() => updateSet(id, { pinned: s === 'pinned', archived: s === 'archived' }))}
-        />
-        <p className="note">
-          אוטומטי: הסט החדש ביותר מופיע הכי הרבה, ומילים מהסטים הקודמים חוזרות מדי פעם. בארכיון: המילים לא מופיעות, אבל
-          שום דבר לא נמחק.
-        </p>
-        <ConfirmButton
-          question="למחוק את הסט? מילים שנמצאות גם בסט אחר יישארו."
-          confirm="כן, למחוק"
-          onConfirm={() =>
-            nav.attempt(async () => {
-              await deleteSet(id)
-              nav.back()
-            })
-          }
-        >
-          <TrashIcon /> מחיקת הסט
-        </ConfirmButton>
-      </section>
+      <ConfirmButton
+        question={`למחוק את הסט${data.children.length > 1 ? ' אצל כל הילדים' : ''}? מילים שנמצאות גם בסט אחר יישארו.`}
+        confirm="כן, למחוק"
+        onConfirm={() =>
+          nav.attempt(async () => {
+            await deleteSet(id)
+            nav.back()
+          })
+        }
+      >
+        <TrashIcon /> מחיקת הסט
+      </ConfirmButton>
     </PageFrame>
+  )
+}
+
+/** What can be done with several cards at once. */
+function ChosenActions({
+  data,
+  nav,
+  set,
+  chosen,
+  onDone,
+}: {
+  data: ParentData
+  nav: Nav
+  set: CardSet
+  chosen: string[]
+  onDone: () => void
+}) {
+  const [sending, setSending] = useState<'move' | 'copy' | null>(null)
+  const { info } = data.snapshot
+  const run = (work: () => Promise<unknown>) => {
+    nav.attempt(work)
+    onDone()
+  }
+  if (!chosen.length) return <span className="foot-note">מקישים על הכרטיסיות שרוצים להסתיר, להעביר או להוציא מהסט.</span>
+
+  if (sending) {
+    const send = (to: () => Promise<string>) => () =>
+      run(async () => moveToSet(chosen, await to(), sending === 'move' ? set.id : undefined))
+    return (
+      <>
+        <span className="foot-note">{sending === 'move' ? 'להעביר לאיזה סט?' : 'להעתיק לאיזה סט?'}</span>
+        <div className="foot-choices">
+          {data.sets
+            .filter((s) => s.id !== set.id)
+            .map((s) => (
+              <button key={s.id} type="button" className="button" onClick={send(async () => s.id)}>
+                {s.name}
+              </button>
+            ))}
+          <button type="button" className="button" onClick={send(async () => (await createSet(nextSetName(data.sets))).id)}>
+            <PlusIcon /> סט חדש
+          </button>
+        </div>
+        <button type="button" className="button" onClick={() => setSending(null)}>
+          ביטול
+        </button>
+      </>
+    )
+  }
+
+  const allHidden = chosen.every((id) => info.get(id)?.hidden)
+  return (
+    <>
+      <span className="foot-note">
+        {chosen.length === 1 ? 'נבחרה' : 'נבחרו'} {countWords(chosen.length)}
+      </span>
+      <button type="button" className="button" onClick={() => run(() => setHidden(data.child.id, chosen, !allHidden))}>
+        <EyeOffIcon /> {allHidden ? 'להחזיר למשחק' : 'להסתיר מהמשחק'}
+      </button>
+      <button type="button" className="button" onClick={() => setSending('move')}>
+        העברה לסט אחר
+      </button>
+      <button type="button" className="button" onClick={() => setSending('copy')}>
+        העתקה לסט אחר
+      </button>
+      <button type="button" className="button" onClick={() => run(() => takeFromSet(set.id, chosen))}>
+        הוצאה מהסט
+      </button>
+    </>
   )
 }

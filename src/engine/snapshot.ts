@@ -1,14 +1,4 @@
-import type {
-  CardSet,
-  Category,
-  DayRecap,
-  PracticeScope,
-  Session,
-  SpontaneousUse,
-  Trial,
-  Word,
-  WordImage,
-} from '../db/types'
+import type { CardSet, Child, Said, Session, Settings, Trial, VerbForm, Word, WordImage, WordMark } from '../db/types'
 import { dayKey } from './days'
 import { isSelection, recentAccuracy, stageOf, type Stage } from './stages'
 
@@ -17,6 +7,10 @@ export interface WordInfo {
   word: Word
   images: WordImage[]
   trials: Trial[]
+  /** Hidden for this child. */
+  hidden: boolean
+  /** When a parent marked the word as already known. */
+  knownSince?: number
   stage: Stage
   /** Selection trials in the last 10, and how many were right on the first try. */
   n: number
@@ -32,18 +26,19 @@ export interface GameData {
   sets: CardSet[]
   words: Word[]
   images: WordImage[]
+  /** From here on: only this child's. */
+  marks: WordMark[]
   trials: Trial[]
   sessions: Session[]
-  recaps: DayRecap[]
-  uses: SpontaneousUse[]
+  said: Said[]
 }
 
 export interface Snapshot {
   today: string
   info: Map<string, WordInfo>
-  /** Words of the newest set and the pinned sets, or of the chosen practice scope. */
+  /** The words in play that are still new. */
   current: WordInfo[]
-  /** Older words whose turn it is. */
+  /** The words in play that are already known. */
   review: WordInfo[]
   /** current and review together. */
   inPlay: WordInfo[]
@@ -72,15 +67,13 @@ export function confusionOf(t: Trial): { target: string; chosen: string } | unde
   return undefined
 }
 
-/** Play days a known word rests between reviews, by stage. */
-const REST_DAYS: Record<Stage, number> = { 0: 0, 1: 0, 2: 1, 3: 3 }
-
-export function buildSnapshot(data: GameData, scope: PracticeScope, now: number): Snapshot {
+export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'settings'>, now: number): Snapshot {
   const today = dayKey(now)
   const trials = [...data.trials].sort((a, b) => a.ts - b.ts)
   const byWord = groupBy(trials, (t) => t.wordId)
   const imagesByWord = groupBy(data.images, (i) => i.wordId)
-  const usesByWord = groupBy(data.uses, (u) => u.wordId)
+  const saidByWord = groupBy(data.said, (x) => x.wordId)
+  const marks = new Map(data.marks.map((m) => [m.wordId, m]))
   const confusions = new Map<string, Map<string, number>>()
   for (const t of trials) {
     const c = confusionOf(t)
@@ -93,16 +86,16 @@ export function buildSnapshot(data: GameData, scope: PracticeScope, now: number)
   const info = new Map<string, WordInfo>()
   for (const word of data.words) {
     const own = byWord.get(word.id) ?? []
+    const said = saidByWord.get(word.id) ?? []
+    const { knownSince, hidden = false } = marks.get(word.id) ?? {}
+    const days = (of: Said[]) => new Set(of.map((x) => x.dayKey)).size
     info.set(word.id, {
       word,
       images: imagesByWord.get(word.id) ?? [],
       trials: own,
-      stage: stageOf({
-        trials: own,
-        knownSince: word.knownSince,
-        saidDays: data.recaps.filter((r) => r.saidWordIds.includes(word.id)).length,
-        useDays: new Set((usesByWord.get(word.id) ?? []).map((u) => dayKey(u.ts))).size,
-      }),
+      hidden,
+      knownSince,
+      stage: stageOf({ trials: own, knownSince, saidDays: days(said), useDays: days(said.filter((x) => x.outside)) }),
       ...recentAccuracy(own),
       selectionsToday: own.filter((t) => isSelection(t) && t.dayKey === today).length,
       lastSeen: own.length ? own[own.length - 1].ts : 0,
@@ -110,45 +103,43 @@ export function buildSnapshot(data: GameData, scope: PracticeScope, now: number)
     })
   }
 
-  const { current, review } = wordsInPlay(data, info, scope, today)
-  return { today, info, current, review, inPlay: [...current, ...review], sessions: data.sessions, trials }
-}
-
-/** A photo waits until it has a name or a recording: before that, nobody can tell what the word is. */
-const playable = (w: WordInfo | undefined): w is WordInfo =>
-  w !== undefined && !w.word.hidden && (w.word.label !== '' || w.word.audioClipId !== undefined) && w.images.some((i) => i.role === 'practice')
-
-function wordsOf(sets: CardSet[], info: Map<string, WordInfo>): WordInfo[] {
-  const ids = new Set(sets.flatMap((s) => s.wordIds))
-  return [...ids].map((id) => info.get(id)).filter(playable)
-}
-
-/** Spec §8.1. */
-function wordsInPlay(
-  data: GameData,
-  info: Map<string, WordInfo>,
-  scope: PracticeScope,
-  today: string,
-): { current: WordInfo[]; review: WordInfo[] } {
-  if (scope.mode === 'custom') {
-    const chosen = data.sets.filter((s) => scope.setIds.includes(s.id))
-    const sets = chosen.length ? chosen : data.sets.filter((s) => !s.archived)
-    const fits = (c: Category) => scope.categories.length === 0 || scope.categories.includes(c)
-    return { current: wordsOf(sets, info).filter((w) => fits(w.word.category)), review: [] }
+  const inPlay = wordsInPlay(data.sets, info, child)
+  return {
+    today,
+    info,
+    current: inPlay.filter((w) => w.stage === 0),
+    review: inPlay.filter((w) => w.stage > 0),
+    inPlay,
+    sessions: data.sessions,
+    trials,
   }
-  const active = data.sets
-    .filter((s) => !s.archived && wordsOf([s], info).length > 0)
-    .sort((a, b) => b.createdAt - a.createdAt)
-  const currentSets = active.filter((s, i) => i === 0 || s.pinned)
-  const current = wordsOf(currentSets, info)
-  const inCurrent = new Set(current.map((w) => w.word.id))
+}
 
-  const playDays = [...new Set(data.sessions.map((s) => s.dayKey))].filter((d) => d < today).sort()
-  const review = wordsOf(active, info).filter((w) => {
-    if (inCurrent.has(w.word.id)) return false
-    const rest = REST_DAYS[w.stage]
-    const recent = rest ? playDays.slice(-rest) : []
-    return !w.trials.some((t) => recent.includes(t.dayKey))
-  })
-  return { current, review }
+/** Whether a child practices this form of the verb. Every other word fits. */
+export const fitsForm = ({ form }: { form?: VerbForm }, forms: Settings['verbForms']): boolean => !form || forms === 'both' || form === forms
+
+/** The words of the sets that are in play, without hidden ones and verbs in the other form (spec §8.1). */
+function wordsInPlay(
+  sets: CardSet[],
+  info: Map<string, WordInfo>,
+  { setsOff, settings }: Pick<Child, 'setsOff' | 'settings'>,
+): WordInfo[] {
+  const ids = new Set(
+    [...sets]
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .filter((s) => !setsOff.includes(s.id))
+      .flatMap((s) => s.wordIds),
+  )
+  return [...ids]
+    .map((id) => info.get(id))
+    .filter(
+      (w): w is WordInfo =>
+        w !== undefined &&
+        !w.word.hidden &&
+        !w.hidden &&
+        fitsForm(w.word, settings.verbForms) &&
+        // A photo waits for a name or a recording: before that, nobody can tell what the word is.
+        (w.word.label !== '' || w.word.audioClipId !== undefined) &&
+        w.images.some((i) => i.role === 'practice'),
+    )
 }

@@ -8,9 +8,12 @@ import { createStore, Inbox } from '../game/store'
 const MAX_CARDS = 10
 const BETWEEN_MS = 700
 
-/** Meet the words (spec §9, G0): one big card at a time, said twice. No wrong answers. */
+/**
+ * Meet the words (spec §9, G0): one big card at a time, said twice. Then it waits,
+ * for as long as it takes to talk about it. No wrong answers.
+ */
 export function createTeach(run: Run) {
-  const view = createStore<{ card: Card | null; step: number }>({ card: null, step: 0 })
+  const view = createStore<{ card: Card | null; step: number; ready: boolean }>({ card: null, step: 0, ready: false })
   /** A tap anywhere moves on to the next card. */
   const taps = new Inbox<void>()
 
@@ -25,7 +28,7 @@ export function createTeach(run: Run) {
       const card = cardFor(w, run.rng)
       const id = w.word.id
       run.newTrial()
-      view.set({ card, step: view.get().step + 1 })
+      view.set({ card, step: view.get().step + 1, ready: false })
       let moveOn = false
       const tapped = run.tap(taps).then(() => {
         moveOn = true
@@ -35,7 +38,6 @@ export function createTeach(run: Run) {
         () => run.say(id),
         () => run.wait(BETWEEN_MS),
         () => run.say(id),
-        () => run.wait(BETWEEN_MS),
       ]
       for (const step of steps) {
         await Promise.race([step(), tapped])
@@ -47,8 +49,8 @@ export function createTeach(run: Run) {
       }
       run.log({ kind: 'activity', wordId: id, imageId: card.imageId })
       if (moveOn) continue
-      if (run.settings.namingPrompt) await run.naming(card)
-      else await tapped
+      view.set({ ready: true })
+      await tapped
     }
     run.finish('completed')
   }

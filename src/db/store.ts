@@ -1,4 +1,5 @@
 import { sameLabel } from '../engine/label'
+import { dayKey } from '../engine/days'
 import type { GameData } from '../engine/snapshot'
 import type { LibraryCard } from '../library/library'
 import { db, newId } from './db'
@@ -6,77 +7,120 @@ import {
   DEFAULT_SETTINGS,
   type CardSet,
   type Child,
-  type Gender,
+  type Said,
   type Settings,
+  type VerbForm,
   type Word,
+  type WordMark,
+  type WorldId,
 } from './types'
 
 /** Everything that changes the stored cards and settings. Each change is one transaction. */
 
+// ---------- Children ----------
+
+/** Settings added in a later version get their defaults. */
+const whole = (child: Child): Child => ({ ...child, settings: { ...DEFAULT_SETTINGS, ...child.settings } })
+
+export const getChildren = async (): Promise<Child[]> => (await db.children.toArray()).map(whole).sort((a, b) => a.createdAt - b.createdAt)
+
+/** The child who plays now: the last one chosen. */
 export async function getChild(): Promise<Child | undefined> {
-  const child = await db.children.toCollection().first()
-  // Settings added in a later version get their defaults.
-  return child && { ...child, settings: { ...DEFAULT_SETTINGS, ...child.settings } }
+  const [children, active] = await Promise.all([getChildren(), db.meta.get('activeChild')])
+  return children.find((c) => c.id === active?.value) ?? children[0]
 }
 
-export async function createChild(about: { name: string; gender: Gender; teachByDefault: boolean }): Promise<Child> {
+export async function chooseChild(id: string): Promise<void> {
+  await db.meta.put({ key: 'activeChild', value: id })
+}
+
+/** A new child, who plays next. */
+export async function createChild(about: { name: string; worlds: WorldId[] }): Promise<Child> {
   const child: Child = {
     id: newId(),
     name: about.name.trim(),
-    gender: about.gender,
-    themeId: 'garbage-truck',
+    worlds: about.worlds.length ? about.worlds : ['vehicles'],
+    setsOff: [],
     createdAt: Date.now(),
-    settings: { ...DEFAULT_SETTINGS, teachByDefault: about.teachByDefault },
+    settings: DEFAULT_SETTINGS,
   }
-  await db.children.add(child)
+  await db.transaction('rw', db.children, db.meta, async () => {
+    await db.children.add(child)
+    await chooseChild(child.id)
+  })
   return child
 }
 
-export async function updateChild(child: Child, change: Partial<Pick<Child, 'name' | 'gender'>>): Promise<void> {
-  await db.children.update(child.id, change)
+export async function updateChild(id: string, change: Partial<Pick<Child, 'name' | 'worlds'>>): Promise<void> {
+  await db.children.update(id, change)
 }
 
 export async function updateSettings(child: Child, change: Partial<Settings>): Promise<void> {
   await db.children.update(child.id, { settings: { ...child.settings, ...change } })
 }
 
-export async function loadGameData(): Promise<GameData> {
-  const [sets, words, images, trials, sessions, recaps, uses] = await Promise.all([
+/** Deletes a child with everything that belongs to that child. The cards stay. */
+export async function deleteChild(id: string): Promise<void> {
+  await db.transaction('rw', [db.children, db.marks, db.sessions, db.trials, db.said, db.stickers], async () => {
+    await db.children.delete(id)
+    await db.marks.where('[childId+wordId]').between([id, ''], [id, '\uffff']).delete()
+    for (const table of [db.sessions, db.trials, db.said, db.stickers]) await table.where('childId').equals(id).delete()
+  })
+}
+
+/** The cards, and what this child did with them. */
+export async function loadGameData(childId: string): Promise<GameData> {
+  const [sets, words, images, marks, trials, sessions, said] = await Promise.all([
     db.sets.toArray(),
     db.words.toArray(),
     db.images.toArray(),
-    db.trials.toArray(),
-    db.sessions.toArray(),
-    db.recaps.toArray(),
-    db.uses.toArray(),
+    db.marks.where('[childId+wordId]').between([childId, ''], [childId, '\uffff']).toArray(),
+    db.trials.where('childId').equals(childId).toArray(),
+    db.sessions.where('childId').equals(childId).toArray(),
+    db.said.where('childId').equals(childId).toArray(),
   ])
-  return { sets, words, images, trials, sessions, recaps, uses }
+  return { sets, words, images, marks, trials, sessions, said }
 }
 
-/** A new set. When the parent practices only chosen sets, it joins them: new cards are there to be played. */
-export async function createSet(name: string): Promise<CardSet> {
-  const set: CardSet = {
-    id: newId(),
-    name: name.trim(),
-    createdAt: Date.now(),
-    wordIds: [],
-    pinned: false,
-    archived: false,
-  }
-  await db.transaction('rw', db.sets, db.children, async () => {
-    await db.sets.add(set)
-    await db.children.toCollection().modify(({ settings: { practiceScope: scope } }) => {
-      if (scope?.mode === 'custom' && scope.setIds.length) scope.setIds.push(set.id)
-    })
-  })
+// ---------- Sets ----------
+
+export async function createSet(name: string, wordIds: string[] = []): Promise<CardSet> {
+  const set: CardSet = { id: newId(), name: name.trim(), createdAt: Date.now(), wordIds }
+  await db.sets.add(set)
   return set
 }
 
-export async function updateSet(
-  id: string,
-  change: Partial<Pick<CardSet, 'name' | 'pinned' | 'archived'>>,
-): Promise<void> {
-  await db.sets.update(id, change)
+export async function renameSet(id: string, name: string): Promise<void> {
+  await db.sets.update(id, { name })
+}
+
+/** Puts a set in play for a child, or takes it out. */
+export async function setInPlay(childId: string, setId: string, on: boolean): Promise<void> {
+  await db.children
+    .where('id')
+    .equals(childId)
+    .modify((child) => {
+      child.setsOff = child.setsOff.filter((id) => id !== setId)
+      if (!on) child.setsOff.push(setId)
+    })
+}
+
+/** Takes words out of a set. They stay among the cards. */
+export async function takeFromSet(setId: string, wordIds: string[]): Promise<void> {
+  await db.sets
+    .where('id')
+    .equals(setId)
+    .modify((set) => {
+      set.wordIds = set.wordIds.filter((id) => !wordIds.includes(id))
+    })
+}
+
+/** Adds words to another set, and takes them out of `from` if it is given. */
+export async function moveToSet(wordIds: string[], to: string, from?: string): Promise<void> {
+  await db.transaction('rw', db.sets, async () => {
+    await addToSet(to, wordIds)
+    if (from) await takeFromSet(from, wordIds)
+  })
 }
 
 async function addToSet(setId: string, wordIds: string[]): Promise<void> {
@@ -106,11 +150,21 @@ export async function addLibraryCards(setId: string, cards: LibraryCard[]): Prom
       if (wordId) {
         await db.words.update(wordId, { hidden: false })
       } else {
-        wordId = (await findByLabel(card.label))?.id
-        if (!wordId) {
+        wordId = (await findByLabel(card.label, card.form))?.id
+        const verb = card.form && { form: card.form, verb: card.verb }
+        if (wordId) {
+          if (verb) await db.words.update(wordId, verb)
+        } else {
           wordId = newId()
           // One millisecond apart, so the cards keep the order they were picked in.
-          await db.words.add({ id: wordId, label: card.label, category: card.category, hidden: false, createdAt: now + i })
+          await db.words.add({
+            id: wordId,
+            label: card.label,
+            category: card.category,
+            ...verb,
+            hidden: false,
+            createdAt: now + i,
+          })
         }
         await db.images.add({
           id: newId(),
@@ -134,9 +188,14 @@ export async function addLibraryCards(setId: string, cards: LibraryCard[]): Prom
   })
 }
 
-/** A visible word with this label, so a new picture can join it. */
-export async function findByLabel(label: string): Promise<Word | undefined> {
-  return (await db.words.toArray()).find((w) => !w.hidden && sameLabel(w, { label }))
+/**
+ * A word with this label, so a new picture can join it. "He drinks" and "she drinks"
+ * are spelled alike in Hebrew, so a verb of the other form is another word.
+ */
+export async function findByLabel(label: string, form?: VerbForm): Promise<Word | undefined> {
+  return (await db.words.toArray()).find(
+    (w) => !w.hidden && sameLabel(w, { label }) && (!form || !w.form || w.form === form),
+  )
 }
 
 /** Adds photos to a set, each as a new word without a name. Returns the word ids. */
@@ -168,11 +227,11 @@ export async function replacePhoto(imageId: string, photo: Blob): Promise<void> 
 
 /** Makes a new photo another picture of a word that is already there. Its recording is kept if the word has none. */
 export async function joinWord(photoWordId: string, wordId: string): Promise<void> {
-  await db.transaction('rw', db.sets, db.words, db.images, db.blobs, db.uses, async () => {
+  await db.transaction('rw', db.sets, db.words, db.images, db.blobs, db.said, async () => {
     const [from, into] = await db.words.bulkGet([photoWordId, wordId])
     if (!from || !into) return
     await db.images.where('wordId').equals(from.id).modify({ wordId: into.id })
-    await db.uses.where('wordId').equals(from.id).modify({ wordId: into.id })
+    await db.said.where('wordId').equals(from.id).modify({ wordId: into.id })
     await db.sets.toCollection().modify((set) => {
       set.wordIds = [...new Set(set.wordIds.map((id) => (id === from.id ? into.id : id)))]
     })
@@ -184,7 +243,7 @@ export async function joinWord(photoWordId: string, wordId: string): Promise<voi
   })
 }
 
-export async function updateWord(id: string, change: Partial<Pick<Word, 'label' | 'category'>>): Promise<void> {
+export async function updateWord(id: string, change: Partial<Pick<Word, 'label' | 'category' | 'form'>>): Promise<void> {
   await db.words.update(id, change)
 }
 
@@ -217,10 +276,21 @@ export async function setRecording(wordId: string, clip: Blob): Promise<void> {
   })
 }
 
-/** Marks a word as already known, or takes the mark back. */
-export async function setKnown(wordId: string, known: boolean): Promise<void> {
-  await db.words.update(wordId, { knownSince: known ? Date.now() : undefined })
+async function mark(childId: string, wordIds: string[], change: Omit<WordMark, 'childId' | 'wordId'>): Promise<void> {
+  await db.transaction('rw', db.marks, async () => {
+    for (const wordId of wordIds) {
+      await db.marks.put({ ...(await db.marks.get([childId, wordId])), childId, wordId, ...change })
+    }
+  })
 }
+
+/** Marks a word as already known, or takes the mark back. */
+export const setKnown = (childId: string, wordId: string, known: boolean): Promise<void> =>
+  mark(childId, [wordId], { knownSince: known ? Date.now() : undefined })
+
+/** Takes words out of play for one child, or brings them back. */
+export const setHidden = (childId: string, wordIds: string[], hidden: boolean): Promise<void> =>
+  mark(childId, wordIds, { hidden })
 
 /** Takes words out of every set. A word with history is hidden, and any other is deleted with its files. */
 async function removeWords(wordIds: string[]): Promise<void> {
@@ -228,7 +298,7 @@ async function removeWords(wordIds: string[]): Promise<void> {
     set.wordIds = set.wordIds.filter((id) => !wordIds.includes(id))
   })
   for (const id of wordIds) {
-    if (await db.trials.where('wordId').equals(id).count()) {
+    if ((await db.trials.where('wordId').equals(id).count()) || (await db.said.where('wordId').equals(id).count())) {
       await db.words.update(id, { hidden: true })
       continue
     }
@@ -236,29 +306,33 @@ async function removeWords(wordIds: string[]): Promise<void> {
     const images = await db.images.where('wordId').equals(id).toArray()
     await db.blobs.bulkDelete([word?.audioClipId, ...images.map((i) => i.blobId)].filter((x) => x !== undefined))
     await db.images.bulkDelete(images.map((i) => i.id))
-    await db.uses.where('wordId').equals(id).delete()
+    await db.marks.filter((m) => m.wordId === id).delete()
     if (word?.oppositeWordId) await db.words.update(word.oppositeWordId, { oppositeWordId: undefined })
     await db.words.delete(id)
   }
 }
 
+const WORD_TABLES = [db.sets, db.words, db.images, db.blobs, db.trials, db.said, db.marks]
+
 export async function deleteWord(id: string): Promise<void> {
-  await db.transaction('rw', [db.sets, db.words, db.images, db.blobs, db.trials, db.uses], () => removeWords([id]))
+  await db.transaction('rw', WORD_TABLES, () => removeWords([id]))
 }
 
 /** Deletes a set. Its words stay if another set has them. */
 export async function deleteSet(id: string): Promise<void> {
-  await db.transaction('rw', [db.sets, db.words, db.images, db.blobs, db.trials, db.uses, db.children], async () => {
+  await db.transaction('rw', [...WORD_TABLES, db.children], async () => {
     const set = await db.sets.get(id)
     if (!set) return
     await db.sets.delete(id)
-    await db.children.toCollection().modify(({ settings: { practiceScope: scope } }) => {
-      if (scope?.mode === 'custom') scope.setIds = scope.setIds.filter((x) => x !== id)
+    await db.children.toCollection().modify((child) => {
+      child.setsOff = child.setsOff.filter((x) => x !== id)
     })
     const kept = new Set((await db.sets.toArray()).flatMap((s) => s.wordIds))
     await removeWords(set.wordIds.filter((w) => !kept.has(w)))
   })
 }
+
+// ---------- Play ----------
 
 /** Runs cut off by closing the app get an end (spec §5.2). Called when the app opens. */
 export async function closeAbandonedRuns(): Promise<void> {
@@ -275,10 +349,12 @@ export async function markBackedUp(now: number): Promise<void> {
   await db.meta.put({ key: 'lastBackupAt', value: now })
 }
 
-export async function saveRecap(dayKey: string, saidWordIds: string[]): Promise<void> {
-  await db.recaps.put({ dayKey, saidWordIds, ts: Date.now() })
+/** Notes that the child said a word, on a day in the past or now. */
+export async function addSaid(about: Omit<Said, 'id' | 'ts' | 'dayKey'> & { dayKey?: string }): Promise<void> {
+  const ts = Date.now()
+  await db.said.add({ dayKey: dayKey(ts), ...about, id: newId(), ts })
 }
 
-export async function addUse(wordId: string, note: string): Promise<void> {
-  await db.uses.add({ id: newId(), wordId, ts: Date.now(), ...(note.trim() ? { note: note.trim() } : {}) })
+export async function removeSaid(id: string): Promise<void> {
+  await db.said.delete(id)
 }

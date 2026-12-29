@@ -1,15 +1,16 @@
 import { cardFor, type Card } from '../engine/cards'
-import { grid, pickRewardWords, puzzlePieces, trayOrder } from '../engine/puzzle'
+import { pickRewardWords, trayOrder, type Pieces } from '../engine/puzzle'
 import { pickOne } from '../engine/random'
 import { TIME_CAP_MS, type Run } from '../game/run'
-import { createStore } from '../game/store'
+import { createStore, Inbox } from '../game/store'
 
 export interface PuzzleView {
+  /** Null while the number of pieces is chosen. */
   card: Card | null
   /** Width divided by height. */
   aspect: number
-  rows: number
-  cols: number
+  /** Pieces in a row, and in a column. */
+  size: number
   /** The pieces in the order they lie in the tray. */
   tray: number[]
   placed: number[]
@@ -18,7 +19,9 @@ export interface PuzzleView {
 
 /** The puzzle (spec §9, G4): a reward, not a test. No clock is shown, and it can't fail. */
 export function createPuzzle(run: Run, aspectOf: (card: Card) => Promise<number>) {
-  const view = createStore<PuzzleView>({ card: null, aspect: 1, rows: 0, cols: 0, tray: [], placed: [], solved: false })
+  const view = createStore<PuzzleView>({ card: null, aspect: 1, size: 0, tray: [], placed: [], solved: false })
+  /** The number of pieces that was chosen. */
+  const chosen = new Inbox<Pieces>()
   let helpsUsed = 0
   let onSolved = () => {}
 
@@ -44,10 +47,8 @@ export function createPuzzle(run: Run, aspectOf: (card: Card) => Promise<number>
     const [w] = pickRewardWords(run.snapshot, 'puzzle', 1, run.snapshot.today, run.rng)
     const card = cardFor(w, run.rng)
     const aspect = await aspectOf(card)
-    const wanted = run.settings.puzzlePieces
-    const pieces =
-      wanted === 'auto' ? puzzlePieces(run.snapshot.trials.filter((t) => t.game === 'puzzle')) : wanted
-    const { rows, cols } = grid(pieces, aspect >= 1)
+    const pieces = await run.tap(chosen)
+    if (pieces !== run.settings.puzzlePieces) run.deps.save.settings({ puzzlePieces: pieces })
     const from = run.activeMs()
     const log = (completed: boolean) =>
       run.log({
@@ -59,7 +60,7 @@ export function createPuzzle(run: Run, aspectOf: (card: Card) => Promise<number>
     const solved = new Promise<boolean>((resolve) => {
       onSolved = () => resolve(true)
     })
-    view.set({ card, aspect, rows, cols, tray: trayOrder(pieces, run.rng) })
+    view.set({ card, aspect, size: Math.sqrt(pieces), tray: trayOrder(pieces, run.rng) })
     run.unfinished = () => {
       // Opened by mistake and left at once is not a puzzle that was too hard.
       if (view.get().placed.length) log(false)
@@ -70,14 +71,11 @@ export function createPuzzle(run: Run, aspectOf: (card: Card) => Promise<number>
     // At the time cap, the pieces that are left fly into place.
     view.set({ placed: view.get().tray, solved: true })
     await run.sound('chime')
-    await run.wait(900)
-    if (run.settings.namingPrompt) await run.naming(card)
-    else {
-      await run.say(w.word.id)
-      await run.wait(1000)
-    }
+    await run.wait(400)
+    await run.say(w.word.id)
+    await run.wait(1200)
     run.finish(completed ? 'completed' : 'time')
   }
 
-  return { view, place, help, play }
+  return { view, chosen, place, help, play }
 }

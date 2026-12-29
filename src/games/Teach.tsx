@@ -2,6 +2,7 @@ import { CardImage } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import type { Run } from '../game/run'
 import { useStore } from '../game/store'
+import { BackIcon } from '../ui/icons'
 import { createTeach } from './teachScript'
 
 export function teachGame(run: Run): Game {
@@ -10,7 +11,7 @@ export function teachGame(run: Run): Game {
     run,
     play,
     View: function Teach() {
-      const { card, step } = useStore(view)
+      const { card, step, ready } = useStore(view)
       if (!card) return null
       return (
         <div className="stage" onPointerDown={() => taps.send()}>
@@ -19,6 +20,9 @@ export function teachGame(run: Run): Game {
               <CardImage run={run} card={card} />
             </span>
           </div>
+          <button type="button" className={`next-button ${ready ? 'ready' : ''}`} aria-label="לכרטיסייה הבאה">
+            <BackIcon />
+          </button>
         </div>
       )
     },

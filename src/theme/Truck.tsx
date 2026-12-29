@@ -1,21 +1,8 @@
-import { useId, type SVGProps } from 'react'
+import { useId } from 'react'
+import { PAINT, type RacerProps } from './paint'
 
-export type Paint = 'green' | 'orange'
-
-const PAINT: Record<Paint, { light: string; mid: string; dark: string; cab: string; cabDark: string }> = {
-  green: { light: '#7cc576', mid: '#4fa351', dark: '#2f7a3a', cab: '#ffffff', cabDark: '#d9e4e8' },
-  orange: { light: '#ffc061', mid: '#f29a2e', dark: '#c66f12', cab: '#fff6e6', cabDark: '#ecd9b8' },
-}
-
-/**
- * The garbage truck, facing left, the way Hebrew reads. The parts that move have
- * classes: wheel, lid (the back opens), and body (bounces).
- */
-export function Truck({
-  paint = 'green',
-  className = '',
-  ...place
-}: { paint?: Paint; className?: string } & Pick<SVGProps<SVGSVGElement>, 'x' | 'y' | 'width' | 'height'>) {
+/** The garbage truck, facing left, the way Hebrew reads. */
+export function Truck({ paint, className = '', ...place }: RacerProps) {
   const id = useId()
   const c = PAINT[paint]
   const url = (name: string) => `url(#${id}${name})`
@@ -26,16 +13,16 @@ export function Truck({
     </linearGradient>
   )
   return (
-    <svg className={`truck ${className}`} viewBox="0 0 400 250" aria-hidden="true" {...place}>
+    <svg className={`racer-art ${className}`} viewBox="0 0 400 250" aria-hidden="true" {...place}>
       <defs>
         {gradient('body', c.light, c.mid)}
         {gradient('rear', c.mid, c.dark)}
-        {gradient('cab', c.cab, c.cabDark)}
+        {gradient('cab', '#ffffff', '#dbe4e8')}
         {gradient('glass', '#d6eef9', '#8fc3de')}
         {gradient('metal', '#8b96a0', '#59636d')}
       </defs>
-      <ellipse className="truck-shadow" cx="200" cy="236" rx="180" ry="9" fill="#000" opacity="0.14" />
-      <g className="truck-body">
+      <ellipse cx="200" cy="236" rx="180" ry="9" fill="#000" opacity="0.14" />
+      <g>
         <rect x="26" y="182" width="344" height="18" rx="6" fill={url('metal')} />
         {/* the container */}
         <path d="M128 46Q128 34 140 34H300Q318 34 324 52L346 124V188H128Z" fill={url('body')} />
@@ -55,7 +42,7 @@ export function Truck({
         {/* the back, where the cards go in */}
         <path d="M306 60L324 52L352 128V188H306Z" fill={url('rear')} />
         <path d="M322 78L350 134V170H322Z" fill="#2b3036" />
-        <g className="truck-lid">
+        <g>
           <path d="M304 58Q304 46 316 46L330 50Q337 52 340 60L374 150Q377 160 367 162L352 164Q344 165 341 157Z" fill={url('rear')} />
           <path d="M322 62L358 152" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.35" />
         </g>
@@ -77,7 +64,7 @@ export function Truck({
         <g key={x} transform={`translate(${x} 204)`}>
           <path d="M-36 -8A36 36 0 0 1 36 -8Z" fill="#3b434a" />
           <circle r="28" fill="#2c3136" />
-          <g className="truck-wheel">
+          <g className="wheel">
             <circle r="15" fill="#d8dfe4" />
             {[0, 72, 144, 216, 288].map((a) => (
               <circle key={a} cx={9 * Math.cos((a * Math.PI) / 180)} cy={9 * Math.sin((a * Math.PI) / 180)} r="2.600" fill="#6c7a84" />

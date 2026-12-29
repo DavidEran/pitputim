@@ -8,9 +8,12 @@ LOOKS = {  # what replaces the default skin, shadow, outline, hair, dark hair, l
     'deep': {'#F0C3A0': '#97633F', '#DDA07A': '#7B4C2E', '#B9775A': '#4F2E1C', '#5A3A25': '#2A2321', '#3F2717': '#120E0D', '#80573A': '#463B37', '#E58F78': '#8A4630', '#CF8673': '#7C4436', '#D9937F': '#87503F', '#A65B4C': '#4F2420', '#F9DDC8': '#BF8C69'},
     'fair': {'#F0C3A0': '#F6D3B6', '#DDA07A': '#E5B08C', '#B9775A': '#C48A68', '#5A3A25': '#C08335', '#3F2717': '#94601F', '#80573A': '#E3B463'},
 }
+# The other form of a verb is drawn with another child: other hair, skin and hair color.
+other = {'hair': None}
+NEXT_LOOK = {'brown': 'tan', 'tan': 'fair', 'fair': 'dark-hair', 'dark-hair': 'deep', 'deep': 'brown'}
 def look(name, body):
     """Gives the child in `body` other skin and hair colors."""
-    recolor.update(LOOKS[name]); return body
+    recolor.update(LOOKS[NEXT_LOOK[name] if other['hair'] else name]); return body
 
 BLUE, NAVY, RED, GREEN, YELLOW, PURPLE, TEAL, GREY = ('#6A9ACC','#3C6EA3','#2C5684'),('#4C73A8','#33557F','#274468'),('#E0665A','#B23E36','#8E2E28'),('#6DB37C','#3B8450','#255C36'),('#F4C95D','#DDA63A','#A87A1E'),('#A98BC9','#7E5FA6','#5B4180'),('#6DB0A6','#3E857A','#2A5F57'),('#A3ACB5','#79838D','#58616A')
 
@@ -27,11 +30,15 @@ def bend(a,j,b,ra,rj,rb):
     return [(*a,ra),(m(a[0],j[0],.6),m(a[1],j[1],.6),m(ra,rj,.6)),(m(a[0],j[0],.94)*.9+b[0]*.1*.5+j[0]*.05,m(a[1],j[1],.94)*.9+b[1]*.1*.5+j[1]*.05,rj),(m(j[0],b[0],.4),m(j[1],b[1],.4),m(rj,rb,.35)),(*b,rb)]
 
 def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0):
-    dx=yaw*13; g=grad([(0,HL),(.5,HR),(1,HD)]); o=''
+    hair=other['hair'] or hair; dx=yaw*13; g=grad([(0,HL),(.5,HR),(1,HD)]); o=''
     strand=lambda *q:ln(spl(list(q),False),HD,2,.4)
     if hair=='pigtails':
         for m in(-1,1):
             d=limb([(m*44,-26,11),(m*66,-22,17),(m*78,8,17),(m*80,38,11),(m*76,56,3)]); o+=grp(p(d,g)+strand((m*56,-26),(m*74,4),(m*78,46))+strand((m*50,-20),(m*66,8),(m*74,40))+el(m*49,-25,7,10,'#D0483E'),f'rotate({swing if m<0 else swing*.5} {m*46} -26)')
+    # High bunches stay visible when the face is half covered.
+    if hair=='bunches':
+        for m in(-1,1):
+            d=limb([(m*24,-58,9),(m*38,-84,15),(m*50,-106,12),(m*56,-122,3)]); o+=p(d,g)+strand((m*28,-64),(m*44,-92),(m*53,-114))+el(m*27,-62,9,7,'#D0483E')
     if hair=='long': d=spl([(0,-70),(44,-56),(60,-10),(62,44),(50,78),(20,70),(-20,70),(-50,78),(-62,44),(-60,-10),(-44,-56)]); o+=p(d,HD)+inside(d,''.join(strand((m*q,-30),(m*(q+4),30),(m*(q-2),76)) for m in(-1,1) for q in(48,54)))
     if hair=='pony':
         d=limb([(-38,-40,13),(-66,-46,19),(-94,-24,18),(-110,10,10),(-114,28,3)]); o+=grp(p(d,g)+strand((-46,-48),(-80,-42),(-108,14))+strand((-46,-36),(-76,-26),(-104,14))+el(-43,-42,8,11,'#D0483E'),f'rotate({swing} -40 -42)')

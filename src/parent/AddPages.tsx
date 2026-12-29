@@ -1,44 +1,146 @@
 import { useState } from 'react'
-import { addLibraryCards, createSet, setKnown } from '../db/store'
-import type { Category } from '../db/types'
-import { LIBRARY, libraryUrl } from '../library/library'
-import { BackIcon, CameraIcon, CheckIcon } from '../ui/icons'
-import { countWords, nextSetName, withoutRecording, wordsById, wordsOfSet, type ParentData } from './data'
-import { useWork, type Nav, type PageProps } from './nav'
-import { PageFrame, WordTile } from './parts'
-
-const GROUPS: { category: Category; title: string }[] = [
-  { category: 'verb', title: 'פעולות' },
-  { category: 'noun', title: 'חיות, אוכל, חפצים וכלי תחבורה' },
-  { category: 'adjective', title: 'הפכים' },
-]
+import { addLibraryCards, createSet, moveToSet, setKnown, updateSettings } from '../db/store'
+import type { Settings } from '../db/types'
+import { fitsForm } from '../engine/snapshot'
+import { LIBRARY, libraryUrl, type LibraryCard } from '../library/library'
+import { BackIcon, CameraIcon, CardsIcon, CheckIcon, PencilIcon } from '../ui/icons'
+import { allWords, countWords, nextSetName, ofChild, VERB_FORMS, withoutRecording, wordsById, wordsOfSet, type ParentData } from './data'
+import { useWork, type Nav, type PageProps, type Target } from './nav'
+import { Choice, PageFrame, TextField, WordTile } from './parts'
 
 /** The set to add to: the given one, or a new one. */
-export const targetSet = async (data: ParentData, setId: string | undefined): Promise<string> =>
-  setId ?? (await createSet(nextSetName(data.sets))).id
+export const targetSet = async (data: ParentData, { setId, setName }: Target): Promise<string> =>
+  setId ?? (await createSet(setName || nextSetName(data.sets))).id
 
-/** Choosing ready-made drawings (spec §10.1). */
-export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }) {
+const setTitle = (data: ParentData, { setId, setName }: Target) => data.sets.find((s) => s.id === setId)?.name ?? setName
+
+const choose = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
+
+/** "נבחרו 3 מילים". */
+const chosenText = (n: number) => `${n === 1 ? 'נבחרה' : 'נבחרו'} ${countWords(n)}`
+
+/** A new set: its name, and where its first cards come from. */
+export function NewSetPage({ data, nav }: PageProps) {
+  const [name, setName] = useState(() => nextSetName(data.sets))
+  const from = (page: 'library' | 'photo' | 'existing') => () => nav.open({ name: page, setName: name })
+  return (
+    <PageFrame nav={nav} title="סט חדש" about="סט הוא קבוצה של כרטיסיות שמתרגלים יחד. נותנים לו שם, ובוחרים מה יהיה בו.">
+      <section className="panel">
+        <div className="field">
+          <span>שם הסט</span>
+          <TextField label="שם הסט" value={name} onSave={setName} />
+        </div>
+      </section>
+      <h2>מאיפה הכרטיסיות?</h2>
+      <div className="photo-ways">
+        <button type="button" className="photo-way camera" onClick={from('photo')}>
+          <CameraIcon />
+          <b>תמונות משלכם</b>
+          <small>לצלם, או להעלות אחת או כמה יחד</small>
+        </button>
+        <button type="button" className="photo-way" onClick={from('library')}>
+          <PencilIcon />
+          <b>ציורים מוכנים</b>
+          <small>{LIBRARY.length} מילים לבחירה</small>
+        </button>
+        {data.sets.length > 0 && (
+          <button type="button" className="photo-way" onClick={from('existing')}>
+            <CardsIcon />
+            <b>כרטיסיות שכבר יש</b>
+            <small>מהסטים האחרים, עם ההקלטות</small>
+          </button>
+        )}
+      </div>
+    </PageFrame>
+  )
+}
+
+/** Adding cards of other sets. They stay there too. */
+export function ExistingPage({ data, nav, target }: PageProps & { target: Target }) {
   const [chosen, setChosen] = useState<string[]>([])
   const [saving, work] = useWork(nav)
-  const set = data.sets.find((s) => s.id === setId)
+  const name = setTitle(data, target)
+  const there = data.sets.find((s) => s.id === target.setId)?.wordIds ?? []
+  const words = allWords(data).filter((w) => !there.includes(w.word.id))
+  return (
+    <PageFrame
+      nav={nav}
+      title={name ? `כרטיסיות ל"${name}"` : 'כרטיסיות שכבר יש'}
+      about="הכרטיסיות יישארו גם בסטים שהן נמצאות בהם עכשיו."
+      footer={
+        <>
+          <span className="foot-note">{chosen.length ? chosenText(chosen.length) : 'מקישים על כל כרטיסייה שרוצים להוסיף.'}</span>
+          <button
+            type="button"
+            className="button primary wide"
+            disabled={!chosen.length || saving}
+            onClick={() =>
+              work(async () => {
+                const id = await targetSet(data, target)
+                await moveToSet(chosen, id)
+                nav.added(id, chosen, 'later')
+              })
+            }
+          >
+            להוסיף לסט
+          </button>
+        </>
+      }
+    >
+      <div className="tiles">
+        {words.map((w) => (
+          <WordTile
+            key={w.word.id}
+            info={w}
+            selected={chosen.includes(w.word.id)}
+            onClick={() => setChosen(choose(chosen, w.word.id))}
+          />
+        ))}
+      </div>
+      {!words.length && <p className="empty-note">כל הכרטיסיות כבר בסט הזה.</p>}
+    </PageFrame>
+  )
+}
+
+/** The drawings in groups. Verbs come in the forms that the child practices. */
+function groupsOf(forms: Settings['verbForms']): { title: string; cards: LibraryCard[] }[] {
+  const of = (category: string) => LIBRARY.filter((c) => c.category === category)
+  const verbs = of('verb').filter((c) => fitsForm(c, forms))
+  return [
+    ...(forms === 'both'
+      ? [
+          { title: 'פעולות: הוא', cards: verbs.filter((c) => c.form === 'm') },
+          { title: 'פעולות: היא', cards: verbs.filter((c) => c.form === 'f') },
+        ]
+      : [{ title: 'פעולות', cards: verbs }]),
+    { title: 'חיות, אוכל, חפצים וכלי תחבורה', cards: of('noun') },
+    { title: 'הפכים', cards: of('adjective') },
+  ]
+}
+
+/** Choosing ready-made drawings (spec §10.1). */
+export function LibraryPage({ data, nav, target }: PageProps & { target: Target }) {
+  const [chosen, setChosen] = useState<string[]>([])
+  const [saving, work] = useWork(nav)
+  const set = data.sets.find((s) => s.id === target.setId)
+  const name = setTitle(data, target)
+  const { verbForms } = data.child.settings
   const inSet = new Set(set ? wordsOfSet(data, set).flatMap((w) => w.images.map((i) => i.libraryId)) : [])
-  const toggle = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id])
 
   const add = () =>
     work(async () => {
-      const id = await targetSet(data, setId)
+      const id = await targetSet(data, target)
       nav.added(id, await addLibraryCards(id, chosen.map((c) => LIBRARY.find((l) => l.id === c)!)))
     })
 
   return (
     <PageFrame
       nav={nav}
-      title={set ? `ציורים ל"${set.name}"` : 'בוחרים כרטיסיות'}
+      title={name ? `ציורים ל"${name}"` : 'בוחרים כרטיסיות'}
       footer={
         <>
           <span className="foot-note">
-            {chosen.length ? `${chosen.length === 1 ? 'נבחרה' : 'נבחרו'} ${countWords(chosen.length)}` : 'מקישים על כל כרטיסייה שרוצים לתרגל. 5 עד 10 זו התחלה טובה.'}
+            {chosen.length ? chosenText(chosen.length) : 'מקישים על כל כרטיסייה שרוצים לתרגל. 5 עד 10 זו התחלה טובה.'}
           </span>
           <button type="button" className="button primary wide" disabled={!chosen.length || saving} onClick={add}>
             המשך
@@ -46,7 +148,7 @@ export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }
         </>
       }
     >
-      <button type="button" className="photo-banner" onClick={() => nav.swap({ name: 'photo', setId })}>
+      <button type="button" className="photo-banner" onClick={() => nav.swap({ ...target, name: 'photo' })}>
         <span className="photo-banner-icon">
           <CameraIcon />
         </span>
@@ -57,11 +159,21 @@ export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }
         <BackIcon />
       </button>
       <p className="lead">או לבחור מהציורים המוכנים:</p>
-      {GROUPS.map(({ category, title }) => (
-        <section key={category} className="group">
+      <div className="toolbar">
+        <span>פעלים:</span>
+        <Choice<Settings['verbForms']>
+          label="צורת הפעלים"
+          value={verbForms}
+          options={VERB_FORMS}
+          onChange={(forms) => nav.attempt(() => updateSettings(data.child, { verbForms: forms }))}
+        />
+        <small>זכר: ישן. נקבה: ישנה. צורה אחת קלה יותר להתחלה.</small>
+      </div>
+      {groupsOf(verbForms).map(({ title, cards }) => (
+        <section key={title} className="group">
           <h2>{title}</h2>
           <div className="tiles">
-            {LIBRARY.filter((c) => c.category === category).map((c) => {
+            {cards.map((c) => {
               const there = inSet.has(c.id)
               const selected = chosen.includes(c.id)
               return (
@@ -72,7 +184,7 @@ export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }
                   data-card={c.id}
                   aria-pressed={selected || there}
                   disabled={there}
-                  onClick={() => toggle(c.id)}
+                  onClick={() => setChosen(choose(chosen, c.id))}
                 >
                   <span className="tile-picture">
                     <img className="picture" src={libraryUrl(c.id)} alt="" draggable={false} />
@@ -99,14 +211,14 @@ export function LibraryPage({ data, nav, setId }: PageProps & { setId?: string }
 }
 
 /** Marking the words the child already understands. Three of them open two more games. */
-export function KnownPage({ data, nav, wordIds }: PageProps & { wordIds: string[] }) {
+export function KnownPage({ data, nav, wordIds = data.snapshot.inPlay.map((w) => w.word.id) }: PageProps & { wordIds?: string[] }) {
   const words = wordsById(data, wordIds)
   const known = words.filter((w) => w.stage > 0).length
-  const girl = data.child.gender === 'girl'
   return (
     <PageFrame
       nav={nav}
-      title="אילו מילים כבר מוכרות?"
+      title={ofChild(data, 'אילו מילים כבר מוכרות?')}
+      about='מסמנים מילים שכבר ברורות כשאומרים אותן. מ-3 מילים מוכרות נפתחים גם "נכון / לא נכון" ו"מה חסר?".'
       footer={
         <>
           <span className="foot-note">{known ? `${countWords(known)} ${known === 1 ? 'מוכרת' : 'מוכרות'}` : 'אם אין, פשוט ממשיכים.'}</span>
@@ -116,13 +228,9 @@ export function KnownPage({ data, nav, wordIds }: PageProps & { wordIds: string[
         </>
       }
     >
-      <p className="lead">
-        מסמנים מילים ש{girl ? 'היא כבר מבינה' : 'הוא כבר מבין'} כשאומרים אותן. מ-3 מילים מוכרות נפתחים גם "נכון / לא
-        נכון" ו"מה חסר?".
-      </p>
       <div className="tiles">
         {words.map((w) => {
-          const marked = w.word.knownSince !== undefined
+          const marked = w.knownSince !== undefined
           const selected = w.stage > 0
           return (
             <WordTile
@@ -131,7 +239,7 @@ export function KnownPage({ data, nav, wordIds }: PageProps & { wordIds: string[
               selected={selected}
               // Learned in the games, so there is no mark to take back.
               disabled={selected && !marked}
-              onClick={() => nav.attempt(() => setKnown(w.word.id, !selected))}
+              onClick={() => nav.attempt(() => setKnown(data.child.id, w.word.id, !selected))}
             />
           )
         })}

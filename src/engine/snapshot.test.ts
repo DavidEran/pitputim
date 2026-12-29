@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dayKey } from './days'
-import { cardSet, DAY, ids, NOW, session, snapshot, trial, trials, word } from './testData'
+import { cardSet, child, DAY, ids, NOW, said, snapshot, trial, trials, word } from './testData'
 
 const words = ['a', 'b', 'c', 'd'].map((id) => word(id))
 
@@ -11,60 +10,41 @@ describe('words in play', () => {
     cardSet('new', ['d', 'c'], { createdAt: 3 }),
   ]
 
-  test('the newest set is current and older sets are review', () => {
-    const s = snapshot({ words, sets })
+  test('come from every set that is on, the newest first', () => {
+    expect(ids(snapshot({ words, sets }).inPlay)).toEqual(['d', 'c', 'b', 'a'])
+    expect(ids(snapshot({ words, sets }, child({ setsOff: ['mid', 'gone'] })).inPlay)).toEqual(['d', 'c', 'a'])
+  })
+
+  test('leave out deleted words and words hidden for this child', () => {
+    const some = [word('a', { hidden: true }), word('b', { off: true }), word('c'), word('d')]
+    const s = snapshot({ words: some, sets })
+    expect(ids(s.inPlay)).toEqual(['d', 'c'])
+    expect(s.info.get('b')!.hidden).toBe(true)
+  })
+
+  test('hold only the form of the verbs that is practiced', () => {
+    const verbs = [word('a', { form: 'm', verb: 'a' }), word('b', { form: 'f', verb: 'a' }), word('c'), word('d')]
+    const inPlay = (verbForms: 'm' | 'f' | 'both') => ids(snapshot({ words: verbs, sets }, child({}, { verbForms })).inPlay)
+    expect(inPlay('m')).toEqual(['d', 'c', 'a'])
+    expect(inPlay('f')).toEqual(['d', 'c', 'b'])
+    expect(inPlay('both')).toEqual(['d', 'c', 'b', 'a'])
+  })
+
+  test('split into new and known ones', () => {
+    const s = snapshot({
+      words: [word('a', { knownSince: 1 }), ...words.slice(1)],
+      sets,
+      said: [1, 2, 3].map((d) => said('b', NOW - d * DAY)),
+    })
     expect(ids(s.current)).toEqual(['d', 'c'])
     expect(ids(s.review)).toEqual(['b', 'a'])
+    expect(s.info.get('b')!.stage).toBe(2)
   })
 
-  test('pinned sets are current, and archived sets and hidden words are out', () => {
-    const s = snapshot({
-      words: words.map((w) => (w.id === 'd' ? { ...w, hidden: true } : w)),
-      sets: [{ ...sets[0], pinned: true }, { ...sets[1], archived: true }, sets[2]],
-    })
-    expect(ids(s.current)).toEqual(['c', 'a'])
-    expect(s.review).toEqual([])
-  })
-
-  test('a photo waits for a name or a recording, and its set does not push the previous one out', () => {
+  test('leave out a photo until it has a name or a recording', () => {
     const waiting = word('d', { label: '' })
-    const s = snapshot({ words: [...words.slice(0, 3), waiting], sets: [...sets.slice(0, 2), cardSet('new', ['d'], { createdAt: 3 })] })
-    expect(ids(s.current)).toEqual(['b', 'c'])
-    const recorded = snapshot({ words: [{ ...waiting, audioClipId: 'clip' }], sets: [cardSet('new', ['d'])] })
-    expect(ids(recorded.current)).toEqual(['d'])
-  })
-
-  test('an empty new set does not push the previous one out', () => {
-    const s = snapshot({ words, sets: [...sets, cardSet('empty', [], { createdAt: 4 })] })
-    expect(ids(s.current)).toEqual(['d', 'c'])
-  })
-
-  test('a word the child says rests for a play day', () => {
-    const recaps = [1, 2, 3].map((d) => ({ dayKey: dayKey(NOW - d * DAY), saidWordIds: ['a'], ts: 0 }))
-    const yesterday = { sessions: [session('find', NOW - DAY)], trials: [trial('a', { ts: NOW - DAY })] }
-    expect(ids(snapshot({ words, sets, recaps, ...yesterday }).review)).toEqual(['b'])
-    const earlier = {
-      sessions: [session('find', NOW - DAY), session('find', NOW - 2 * DAY)],
-      trials: [trial('a', { ts: NOW - 2 * DAY })],
-    }
-    expect(ids(snapshot({ words, sets, recaps, ...earlier }).review)).toEqual(['b', 'a'])
-  })
-
-  test('a custom scope uses only what was chosen', () => {
-    const mixed = [word('a', { category: 'verb' }), word('b'), word('c'), word('d')]
-    const pick = (setIds: string[], categories: 'verb'[] = []) =>
-      ids(snapshot({ words: mixed, sets }, { mode: 'custom', setIds, categories }).inPlay)
-    expect(pick(['old', 'mid'])).toEqual(['a', 'b', 'c'])
-    expect(pick([], ['verb'])).toEqual(['a'])
-  })
-
-  test('a custom scope with every set leaves the archive out, and a deleted set is not a choice', () => {
-    const some = [{ ...sets[0], archived: true }, sets[1]]
-    const pick = (setIds: string[]) =>
-      ids(snapshot({ words, sets: some }, { mode: 'custom', setIds, categories: [] }).inPlay)
-    expect(pick([])).toEqual(['b', 'c'])
-    expect(pick(['deleted'])).toEqual(['b', 'c'])
-    expect(pick(['old'])).toEqual(['a'])
+    expect(ids(snapshot({ words: [waiting, word('c')], sets }).inPlay)).toEqual(['c'])
+    expect(ids(snapshot({ words: [{ ...waiting, audioClipId: 'clip' }], sets }).inPlay)).toEqual(['d'])
   })
 })
 

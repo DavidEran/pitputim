@@ -1,43 +1,43 @@
 /** The stored data (spec §6). IDs are UUIDs, times are epoch milliseconds, and days are local dates. */
 
-export type Gender = 'boy' | 'girl'
 export type Category = 'verb' | 'noun' | 'adjective' | 'other'
 export type GameId = 'teach' | 'find' | 'race' | 'puzzle' | 'reveal' | 'truefalse' | 'missing'
 
-export type PracticeScope = { mode: 'auto' } | { mode: 'custom'; setIds: string[]; categories: Category[] }
+/** Hebrew verbs come as "he does" and "she does". */
+export type VerbForm = 'm' | 'f'
+
+/** What a child is into: stickers, racers and celebrations come from here (src/theme/worlds.tsx). */
+export type WorldId = 'vehicles' | 'space' | 'heroes' | 'animals' | 'dinosaurs' | 'fairy' | 'sea' | 'sport'
 
 export interface Settings {
-  /** Whether Teach is recommended for new words. */
-  teachByDefault: boolean
-  /** The "what is this?" moment: the card grows, waits, and then the word is said. */
-  namingPrompt: boolean
-  namingPauseMs: number
+  verbForms: VerbForm | 'both'
   findWordsPerRun: number
   findOptions: 2 | 3 | 4
   raceSquares: number
-  puzzlePieces: 'auto' | 4 | 6 | 9
+  /** The child's side of the screen in the race. */
+  raceSide: 'right' | 'left'
+  /** The last choice. */
+  puzzlePieces: 4 | 9 | 16
   puzzleGhost: boolean
-  practiceScope: PracticeScope
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  teachByDefault: true,
-  namingPrompt: true,
-  namingPauseMs: 3000,
+  verbForms: 'm',
   findWordsPerRun: 10,
   findOptions: 3,
   raceSquares: 6,
-  puzzlePieces: 'auto',
+  raceSide: 'right',
+  puzzlePieces: 4,
   puzzleGhost: true,
-  practiceScope: { mode: 'auto' },
 }
 
-/** One per install. */
+/** A child who plays. The cards are shared, and everything else belongs to one child. */
 export interface Child {
   id: string
   name: string
-  gender: Gender
-  themeId: string
+  worlds: WorldId[]
+  /** Sets that are out of play. A new set is in play. */
+  setsOff: string[]
   createdAt: number
   settings: Settings
 }
@@ -47,10 +47,6 @@ export interface CardSet {
   name: string
   createdAt: number
   wordIds: string[]
-  /** Counts as current even when it isn't the newest set. */
-  pinned: boolean
-  /** Out of play. */
-  archived: boolean
 }
 
 export interface Word {
@@ -60,11 +56,23 @@ export interface Word {
   /** A StoredBlob id. A word without a recording is silent, and the parent says it. */
   audioClipId?: string
   oppositeWordId?: string
-  /** When a parent marked the word as already known. */
-  knownSince?: number
-  /** Out of play, but kept for its history. */
+  /** Verbs. Without a form, the word is in play whatever the child practices. */
+  form?: VerbForm
+  /** The two forms of one verb share this, and never appear in one question. */
+  verb?: string
+  /** Deleted, but kept for its history. */
   hidden: boolean
   createdAt: number
+}
+
+/** What one child's parent decided about a word. */
+export interface WordMark {
+  childId: string
+  wordId: string
+  /** When the word was marked as already known. */
+  knownSince?: number
+  /** Out of play for this child. */
+  hidden?: boolean
 }
 
 export interface WordImage {
@@ -106,9 +114,10 @@ export interface TrialOption {
   position: number
 }
 
-/** One thing the child did. The parent's turns in Race are not stored. */
+/** One thing the child did. What the parent does in Race is not stored. */
 export interface Trial {
   id: string
+  childId: string
   sessionId: string
   dayKey: string
   game: GameId
@@ -133,40 +142,33 @@ export interface Trial {
   ts: number
 }
 
-/** Every "what is this?" moment. */
-export interface NamingEvent {
+/** A word the child said out loud: marked after a game, or added to the journal. */
+export interface Said {
   id: string
-  sessionId: string
-  dayKey: string
+  childId: string
   wordId: string
-  ts: number
-  skippedByParent: boolean
-}
-
-/** The optional daily recap: the words the child said that day. */
-export interface DayRecap {
   dayKey: string
-  saidWordIds: string[]
   ts: number
-}
-
-/** The optional "heard it" log: a word used in daily life. */
-export interface SpontaneousUse {
-  id: string
-  wordId: string
-  ts: number
+  /** The game it was said in, if it is known. */
+  sessionId?: string
+  /** Said in daily life, not in a game. */
+  outside?: boolean
   note?: string
 }
 
+/** 'gift' is from before stickers had to be earned. */
+export type StickerReason = 'gift' | 'perfect' | 'race' | 'set'
+
 export interface StickerAward {
   id: string
+  childId: string
   sessionId: string
-  /** An emoji from the theme's list. */
+  /** An emoji, or the name of a drawing: see src/theme/worlds.tsx. */
   sticker: string
+  reason: StickerReason
+  /** The set that was completed. */
+  setId?: string
   ts: number
 }
 
-export interface Meta {
-  key: 'lastBackupAt'
-  value: number
-}
+export type Meta = { key: 'lastBackupAt'; value: number } | { key: 'activeChild'; value: string }

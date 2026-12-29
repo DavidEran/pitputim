@@ -10,6 +10,8 @@ const BOARD = 3
 const ROUNDS_TO_ADD = 3
 export const COUNTDOWN = 3
 const COUNT_MS = 1000
+/** Time to say what is missing, before the cards to choose from. */
+const THINK_MS = 4000
 
 export interface MissingView {
   round: number
@@ -19,6 +21,8 @@ export interface MissingView {
   /** The curtain, while the child's eyes are closed: seconds left, or null when it is open. */
   countdown: number | null
   coveredId: string | null
+  /** Which question is on the screen. */
+  asking: boolean
   choices: Choices | null
 }
 
@@ -33,6 +37,7 @@ export function createMissing(run: Run) {
     dealt: 0,
     countdown: null,
     coveredId: null,
+    asking: false,
     choices: null,
   })
   const taps = new Inbox<string>()
@@ -51,8 +56,7 @@ export function createMissing(run: Run) {
       const cards = board.map((w) => cardFor(w, run.rng))
       const targetCard = cards[board.indexOf(target)]
 
-      run.view.set({ hint: '' })
-      view.set({ round, board: cards, dealt: 0, countdown: null, coveredId: null, choices: null })
+      view.set({ round, board: cards, dealt: 0, countdown: null, coveredId: null, asking: false, choices: null })
       for (const card of cards) {
         view.set({ dealt: view.get().dealt + 1 })
         await run.wait(350)
@@ -61,7 +65,7 @@ export function createMissing(run: Run) {
       }
       await run.wait(600)
 
-      run.view.set({ hint: run.child.gender === 'girl' ? 'עצמי עיניים!' : 'עצום עיניים!' })
+      run.newTrial()
       await run.sound('whoosh')
       for (let left = COUNTDOWN; left > 0; left--) {
         view.set({ countdown: left })
@@ -70,17 +74,15 @@ export function createMissing(run: Run) {
         // Covered only once the curtain has closed.
         view.set({ coveredId: targetCard.wordId })
       }
-      view.set({ countdown: null })
-      run.view.set({ hint: 'מה חסר?' })
-      await run.wait(run.settings.namingPauseMs + 1000)
+      view.set({ countdown: null, asking: true })
+      await run.wait(THINK_MS)
 
       const place = nextPosition(places, 3, run.rng)
       places.push(place)
       const options = layOut(targetCard, others.map((w) => cardFor(w, run.rng)), place)
       const first = await choose(run, taps, (choices) => view.set({ choices }), options, targetCard, { say: false })
       if (first) right++
-      view.set({ coveredId: null })
-      await run.say(targetCard.wordId)
+      view.set({ coveredId: null, asking: false })
       await run.wait(900)
     }
     run.finish('completed')

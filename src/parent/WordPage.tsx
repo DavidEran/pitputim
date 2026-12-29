@@ -1,18 +1,21 @@
-import { deleteWord, setKnown, setOpposite, updateWord } from '../db/store'
-import type { Category } from '../db/types'
+import { deleteWord, setHidden, setKnown, setOpposite, updateWord } from '../db/store'
+import type { Category, VerbForm } from '../db/types'
 import { CropIcon, MicIcon, TrashIcon } from '../ui/icons'
 import { Picture } from '../ui/Picture'
-import { agoText, allWords, CATEGORY_NAMES, labelOf, stageName } from './data'
+import { agoText, allWords, CATEGORY_NAMES, FORM_NAMES, labelOf, ofChild, outOfPlay, stageName } from './data'
 import type { PageProps } from './nav'
-import { Choice, ConfirmButton, PageFrame, TextField } from './parts'
+import { Choice, ConfirmButton, PageFrame, Switch, TextField } from './parts'
 import { PlayButton } from './RecordPage'
 
 /** Everything about one word. */
 export function WordPage({ data, nav, id }: PageProps & { id: string }) {
   const info = data.snapshot.info.get(id)
   if (!info || info.word.hidden) return null
-  const { word, stage, lastSeen } = info
-  const marked = word.knownSince !== undefined
+  const { word, stage, lastSeen, knownSince, hidden, n, accuracy } = info
+  const { child, children, said } = data
+  const saidDays = new Set(said.filter((x) => x.wordId === id).map((x) => x.dayKey)).size
+  const drawn = info.images.some((i) => i.source === 'library')
+  const reason = outOfPlay(data, info)
   const others = allWords(data).filter((w) => w.word.category === 'adjective' && w.word.id !== id)
   return (
     <PageFrame nav={nav} title={labelOf(info)}>
@@ -57,6 +60,21 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
                 onChange={(category) => nav.attempt(() => updateWord(id, { category }))}
               />
             </div>
+            {word.category === 'verb' && !drawn && (
+              <div className="field">
+                <span>צורה</span>
+                <Choice<VerbForm | 'none'>
+                  label="צורה"
+                  value={word.form ?? 'none'}
+                  options={[
+                    { value: 'm', text: FORM_NAMES.m },
+                    { value: 'f', text: FORM_NAMES.f },
+                    { value: 'none', text: 'שתיהן' },
+                  ]}
+                  onChange={(form) => nav.attempt(() => updateWord(id, { form: form === 'none' ? undefined : form }))}
+                />
+              </div>
+            )}
             {word.category === 'adjective' && others.length > 0 && (
               <label className="field">
                 <span>ההפך</span>
@@ -76,28 +94,40 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
             )}
           </section>
           <section className="panel">
-            <div className="field">
-              <span>
-                מוכרת? <small>{lastSeen ? `הופיעה במשחק ${agoText(lastSeen, Date.now())}` : 'עוד לא הופיעה במשחק'}</small>
-              </span>
-              {stage > 0 && !marked ? (
-                <p>
-                  <span className="badge good">{stageName(stage, data.child.gender)}</span>
-                </p>
-              ) : (
-                <Choice
-                  label="מוכרת"
-                  value={stage > 0}
-                  options={[
-                    { value: false, text: 'חדשה' },
-                    { value: true, text: 'מוכרת' },
-                  ]}
-                  onChange={(known) => nav.attempt(() => setKnown(id, known))}
-                />
+            <h2>{ofChild(data, 'איך הולך?')}</h2>
+            <ul className="word-facts">
+              <li>{lastSeen ? `הופיעה במשחק ${agoText(lastSeen, Date.now())}` : 'עוד לא הופיעה במשחק'}</li>
+              {n > 0 && (
+                <li>
+                  זוהתה נכון בפעם הראשונה {Math.round(accuracy * n)} מתוך {n}
+                </li>
               )}
-            </div>
+              {saidDays > 0 && <li>נאמרה בקול {saidDays === 1 ? 'ביום אחד' : `ב-${saidDays} ימים`}</li>}
+            </ul>
+            {stage > 0 && knownSince === undefined ? (
+              <span className={`badge stage-${stage}`}>{stageName(stage)}</span>
+            ) : (
+              <Choice
+                label="מוכרת"
+                value={stage > 0}
+                options={[
+                  { value: false, text: 'חדשה' },
+                  { value: true, text: 'מוכרת' },
+                ]}
+                onChange={(known) => nav.attempt(() => setKnown(child.id, id, known))}
+              />
+            )}
+            <Switch
+              label="במשחק"
+              on={!hidden}
+              texts={['במשחק', 'מוסתרת, לא במשחק']}
+              onChange={(on) => nav.attempt(() => setHidden(child.id, [id], !on))}
+            />
+            {reason && !hidden && <p className="note">לא במשחק עכשיו: בהגדרות נבחרה רק הצורה השנייה של הפעלים.</p>}
+          </section>
+          <section className="panel">
             <ConfirmButton
-              question="למחוק את המילה מכל הסטים?"
+              question={`למחוק את המילה מכל הסטים${children.length > 1 ? ', אצל כל הילדים' : ''}? כדי שרק לא תופיע במשחק, אפשר להסתיר.`}
               confirm="כן, למחוק"
               onConfirm={() =>
                 nav.attempt(async () => {

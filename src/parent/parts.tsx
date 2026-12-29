@@ -9,12 +9,15 @@ import type { Nav } from './nav'
 export function PageFrame({
   nav,
   title,
+  about,
   actions,
   footer,
   children,
 }: {
   nav: Pick<Nav, 'back'>
   title: ReactNode
+  /** One sentence: what is here, and what to do. */
+  about?: ReactNode
   actions?: ReactNode
   footer?: ReactNode
   children: ReactNode
@@ -28,7 +31,10 @@ export function PageFrame({
         <h1>{title}</h1>
         {actions && <div className="page-actions">{actions}</div>}
       </header>
-      <div className="page-body">{children}</div>
+      <div className="page-body">
+        {about && <p className="lead">{about}</p>}
+        {children}
+      </div>
       {footer && <footer className="page-foot">{footer}</footer>}
     </main>
   )
@@ -42,6 +48,7 @@ export function WordTile({
   info,
   selected,
   disabled,
+  faded,
   badge,
   onClick,
 }: {
@@ -49,11 +56,13 @@ export function WordTile({
   /** Makes it a toggle. */
   selected?: boolean
   disabled?: boolean
+  /** Out of play. */
+  faded?: boolean
   badge?: ReactNode
   onClick: () => void
 }) {
   return (
-    <button type="button" className={`tile ${selected ? 'selected' : ''}`} aria-pressed={selected} disabled={disabled} onClick={onClick}>
+    <button type="button" className={`tile ${selected ? 'selected' : ''} ${faded ? 'faded' : ''}`} aria-pressed={selected} disabled={disabled} onClick={onClick}>
       <span className="tile-picture">
         <WordPicture info={info} />
         {selected && (
@@ -95,6 +104,16 @@ export function Choice<T extends string | number | boolean>({
         </button>
       ))}
     </div>
+  )
+}
+
+/** On or off, with a word that says which. */
+export function Switch({ label, on, texts, onChange }: { label: string; on: boolean; texts: [on: string, off: string]; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)}>
+      <span className="switch-track" aria-hidden="true" />
+      {on ? texts[0] : texts[1]}
+    </button>
   )
 }
 

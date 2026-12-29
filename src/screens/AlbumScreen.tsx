@@ -1,22 +1,38 @@
-import { Sticker } from '../game/GameScreen'
-import { STICKERS } from '../theme/theme'
+import type { StickerAward } from '../db/types'
+import type { Kit } from '../game/kit'
+import { Sticker } from '../theme/Sticker'
+import { stickersOf } from '../theme/worlds'
 import { BackIcon } from '../ui/icons'
 
-/** The stickers the child earned, newest first, and how many of each. */
-export function AlbumScreen({ stickers, onBack }: { stickers: string[]; onBack: () => void }) {
-  const counts = new Map<string, number>()
-  for (const s of [...stickers].reverse()) counts.set(s, (counts.get(s) ?? 0) + 1)
-  const empty = Math.max(0, Math.min(STICKERS.length - counts.size, 24 - counts.size))
+const REASONS: Record<StickerAward['reason'], string> = {
+  gift: '',
+  perfect: 'בלי אף טעות',
+  race: 'ניצחון במירוץ',
+  set: 'סט הושלם',
+}
+
+/** The stickers the child earned, newest first, how many of each, and what the newest one was for. */
+export function AlbumScreen({ kit: { child, data, stickers }, onBack }: { kit: Kit; onBack: () => void }) {
+  const groups = new Map<string, StickerAward[]>()
+  for (const award of [...stickers].reverse()) {
+    const key = `${award.sticker}${award.reason === 'set' ? award.id : ''}`
+    groups.set(key, [...(groups.get(key) ?? []), award])
+  }
+  const all = child.worlds.flatMap(stickersOf).length
+  const empty = Math.max(0, Math.min(all, 24) - groups.size)
+  const reason = ({ reason, setId }: StickerAward) =>
+    (reason === 'set' && data.sets.find((s) => s.id === setId)?.name) || REASONS[reason]
   return (
     <main className="album-screen">
       <button type="button" className="corner-button" aria-label="חזרה" onClick={onBack}>
         <BackIcon />
       </button>
       <div className="album-page">
-        {[...counts].map(([emoji, n]) => (
-          <div key={emoji} className="album-slot">
-            <Sticker emoji={emoji} />
-            {n > 1 && <span className="album-count">{n}</span>}
+        {[...groups].map(([key, awards]) => (
+          <div key={key} className={`album-slot ${awards[0].reason === 'set' ? 'gold' : ''}`}>
+            <Sticker sticker={awards[0].sticker} gold={awards[0].reason === 'set'} />
+            <small>{reason(awards[0])}</small>
+            {awards.length > 1 && <span className="album-count">{awards.length}</span>}
           </div>
         ))}
         {Array.from({ length: empty }, (_, i) => (

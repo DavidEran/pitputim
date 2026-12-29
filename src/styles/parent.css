@@ -55,6 +55,11 @@
   flex: none;
 }
 
+.page-body > .button,
+.page-body > .confirm {
+  align-self: flex-start;
+}
+
 .page-foot {
   flex: none;
   display: flex;
@@ -65,6 +70,15 @@
   padding: 12px max(24px, calc(50vw - 520px));
   background: #fff;
   border-top: 1px solid var(--line);
+}
+
+.foot-choices {
+  max-height: 116px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .foot-note {
@@ -208,25 +222,54 @@
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* On or off. */
+.switch {
+  flex: none;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: var(--muted);
 }
 
-.chip {
-  min-height: 44px;
-  padding: 6px 16px;
-  border: 1px solid #d9d2c5;
-  border-radius: 22px;
-  background: #fff;
-}
-
-.chip.on {
-  border-color: var(--green);
-  background: var(--green-soft);
+.switch.on {
   color: #24592d;
   font-weight: 700;
+}
+
+.switch-track {
+  position: relative;
+  width: 54px;
+  height: 32px;
+  flex: none;
+  border-radius: 16px;
+  background: #cfc8ba;
+  transition: background 0.2s;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: right 0.2s;
+}
+
+.switch.on .switch-track {
+  background: #4fa351;
+}
+
+.switch.on .switch-track::after {
+  right: 25px;
 }
 
 /* ---------- Text and blocks ---------- */
@@ -412,8 +455,35 @@
   text-align: start;
 }
 
-.set-row.archived {
-  opacity: 0.6;
+/* A set with its switch next to it. */
+.set-item {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 12px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.set-item .set-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.set-item.off .set-pictures,
+.set-item.off .set-text {
+  opacity: 0.5;
+}
+
+.set-item .switch {
+  width: 172px;
+}
+
+.child-picture {
+  width: 90px;
+}
+
+.set-row > .badge {
+  margin-inline-start: auto;
 }
 
 .set-pictures {
@@ -447,6 +517,11 @@
   border: 3px solid transparent;
   border-radius: 20px;
   background: #fff;
+}
+
+.tile.faded .tile-picture,
+.tile.faded .tile-label {
+  opacity: 0.4;
 }
 
 .tile:disabled {
@@ -653,8 +728,7 @@
   gap: 8px;
 }
 
-.field > span,
-.field-title {
+.field > span {
   font-weight: 600;
 }
 
@@ -908,73 +982,22 @@
   font-size: 21px;
 }
 
-.recent {
-  color: var(--muted);
-  font-size: 15px;
-}
-
 /* ---------- Progress ---------- */
-.progress {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  border-radius: 20px;
-  background: #fff;
-  overflow: hidden;
-}
-
-.progress th {
-  padding: 14px 16px 10px;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
-  text-align: start;
-}
-
-.progress td {
-  padding: 8px 16px;
-  border-top: 1px solid #f0ebe1;
-}
-
-.progress .cell-picture {
-  width: 76px;
-  padding-inline-end: 0;
-}
-
-.progress .picture {
-  width: 60px;
-  height: 60px;
-  border-radius: 10px;
-}
-
-.row-link {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.accuracy {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.bar {
-  width: 96px;
-  height: 10px;
-  overflow: hidden;
-  border-radius: 5px;
+.progress-group .count {
+  display: inline-block;
+  min-width: 34px;
+  padding: 1px 10px;
+  border-radius: 14px;
   background: #ece7dd;
+  text-align: center;
 }
 
-.bar span {
-  display: block;
-  height: 100%;
-  border-radius: 5px;
-  background: var(--green);
+.progress-group.said .count {
+  background: #d9e8f8;
+}
+
+.progress-group.known .count {
+  background: var(--green-soft);
 }
 
 .page .trend.up {
@@ -985,17 +1008,118 @@
   color: var(--red);
 }
 
-.game-summary {
+.day {
+  align-items: stretch;
+}
+
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.day-game {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #f0ebe1;
+}
+
+.day-game p small {
+  display: inline;
+}
+
+.day-said {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.game-summary li {
-  display: grid;
-  grid-template-columns: 170px 110px 110px;
-  min-height: 40px;
+.day-words li {
+  min-height: 34px;
+  display: flex;
   align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 17px;
+  background: #f1ede5;
+}
+
+.day-words li.right {
+  background: var(--green-soft);
+  color: #24592d;
+}
+
+.day-words li.wrong {
+  background: var(--red-soft);
+  color: #8f2c1f;
+}
+
+.day-words li.said {
+  padding-inline-end: 0;
+  background: #e4f0fb;
+}
+
+.day-words li > .icon {
+  width: 1em;
+  height: 1em;
+}
+
+.day-words button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.word-facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- What a child is into ---------- */
+.world-picker {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.world-choice {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 14px 8px 10px;
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  font-size: 16px;
+}
+
+.world-choice .racer-art {
+  width: min(118px, 80%);
+}
+
+.world-choice.on {
+  border-color: var(--green);
+  background: var(--green-soft);
 }
 
 /* ---------- Settings ---------- */
@@ -1010,6 +1134,12 @@
 .setting + .setting {
   padding-top: 14px;
   border-top: 1px solid #f0ebe1;
+}
+
+/* What is chosen goes under the text. */
+.setting.column {
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .setting > span {
@@ -1031,32 +1161,15 @@
   gap: 14px;
 }
 
-/* ---------- Guide ---------- */
-.guide {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin: 0;
-  padding: 26px 50px 26px 26px;
-  border-radius: 20px;
-  background: #fff;
-  font-size: 19px;
-}
-
-.guide li::marker {
-  color: var(--green);
-  font-weight: 700;
-}
-
 /* ---------- First run ---------- */
 .setup .page-body {
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   text-align: center;
 }
 
-.setup .truck {
-  width: min(230px, 26vh);
+.setup .page-body > .button {
+  align-self: center;
 }
 
 .setup h1 {
@@ -1064,7 +1177,7 @@
 }
 
 .setup .panel {
-  width: min(680px, 100%);
+  width: min(760px, 100%);
 }
 
 .setup .setting {

@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { DEFAULT_SETTINGS, type GameId, type NamingEvent, type Session, type Settings, type Trial } from '../db/types'
+import { DEFAULT_SETTINGS, type GameId, type Said, type Session, type Settings, type Trial } from '../db/types'
 import { cardSet, NOW, seeded, snapshot, word } from '../engine/testData'
 import { createFind } from '../games/findScript'
 import { createMissing } from '../games/missingScript'
 import { createPuzzle } from '../games/puzzleScript'
-import { createRace } from '../games/raceScript'
+import { createRace, LOCK_MS } from '../games/raceScript'
 import { createReveal } from '../games/revealScript'
 import { createTeach } from '../games/teachScript'
 import { createTrueFalse } from '../games/trueFalseScript'
-import { Run, TIME_CAP_MS } from './run'
+import { Run, TIME_CAP_MS, type Player, type SoundName } from './run'
 
 /** Plays whole games with a made-up clock, voice and player. */
 
@@ -28,8 +28,11 @@ function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent
     sessions: [] as Session[],
     dropped: [] as string[],
     trials: [] as Trial[],
-    namings: [] as NamingEvent[],
-    stickers: 0,
+    stickers: [] as (Player | undefined)[],
+    marked: [] as Said[],
+    settings: {} as Partial<Settings>,
+    sounds: [] as SoundName[],
+    /** The recordings that were played. */
     said: [] as string[],
   }
   const clips = new Map(names.map((n) => [new Blob([n]), n]))
@@ -38,12 +41,13 @@ function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent
   const run = new Run(
     game,
     snapshot({ words, sets: [cardSet('a', names)] }),
-    { id: 'c', gender: 'girl', settings: { ...DEFAULT_SETTINGS, ...settings } },
+    { id: 'c', name: '', settings: { ...DEFAULT_SETTINGS, ...settings } },
     {
       now: Date.now,
       newId: () => `id${serial++}`,
       rng: seeded(5),
       appVersion: 'test',
+      world: 'vehicles',
       play(clip) {
         cut?.()
         const said = clips.get(clip)
@@ -61,16 +65,21 @@ function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent
         })
       },
       stopAudio: () => cut?.(),
-      sound: () => new Blob(['sound']),
+      sound(name) {
+        saved.sounds.push(name)
+        return new Blob(['sound'])
+      },
       clip: (id) => (options.silent?.includes(id) ? undefined : [...clips].find(([, n]) => n === id)?.[0]),
       save: {
         session: (s) => saved.sessions.push(s),
         dropSession: (id) => saved.dropped.push(id),
         trial: (t) => saved.trials.push(t),
-        naming: (n) => saved.namings.push(n),
-        sticker: () => {
-          saved.stickers++
-          return '🚛'
+        settings: (change) => Object.assign(saved.settings, change),
+        said: (x) => saved.marked.push(x),
+        unsaid: (id) => saved.marked.splice(saved.marked.findIndex((x) => x.id === id), 1),
+        stickers: (_session, _trials, _ended, winner) => {
+          saved.stickers.push(winner)
+          return [{ sticker: '🚛', reason: 'perfect' }]
         },
       },
     },
@@ -101,7 +110,7 @@ describe('whole runs', () => {
       if (c.dimmed.length) missedOnce = true
     })
     expect(end()).toMatchObject({ endedReason: 'completed' })
-    expect(saved.stickers).toBe(1)
+    expect(saved.stickers).toEqual([undefined])
     const rounds = (r: number) => saved.trials.filter((t) => t.round === r).map((t) => t.wordId).sort()
     expect(rounds(1)).toEqual(['w0', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'])
     expect(rounds(2)).toEqual(['w0', 'w5', 'w6', 'w7'])
@@ -109,21 +118,26 @@ describe('whole runs', () => {
     expect(w0).toMatchObject({ kind: 'selection', firstTryCorrect: false, attempts: 2, audioSource: 'clip' })
     expect(w0.chosenWordId).not.toBe('w0')
     expect(w0.options!.map((o) => o.wordId)).toContain('w0')
-    // One naming moment per word, however often it comes up.
-    expect(saved.namings.map((n) => n.wordId).sort()).toEqual(rounds(1))
+    const { completed, results, stickers } = run.view.get().ended!
+    expect({ completed, stickers }).toEqual({ completed: true, stickers: [{ sticker: '🚛', reason: 'perfect' }] })
+    expect(results.filter((x) => !x.right).map((x) => x.wordId)).toEqual(['w0'])
+    expect(results).toHaveLength(8)
     expect(run.timeUp()).toBe(false)
   })
 
-  test('Teach says each word before naming it, and a tap moves on', async () => {
+  test('Teach says each word twice, and waits for a tap', async () => {
     const { run, saved, playOut } = setup('teach', {}, { words: 3 })
     const game = createTeach(run)
     void game.play()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(game.view.get()).toMatchObject({ step: 1, ready: true })
+    expect(saved.said).toHaveLength(2)
     await playOut(() => {
-      if (game.view.get().step === 2) game.taps.send()
+      if (game.view.get().ready) game.taps.send()
     })
     expect(saved.trials).toHaveLength(3)
     expect(saved.trials.every((t) => t.kind === 'activity' && t.firstTryCorrect === undefined)).toBe(true)
-    expect(saved.namings).toHaveLength(2)
+    expect(saved.said).toHaveLength(6)
   })
 
   test('Teach goes quiet when a tap moves on', async () => {
@@ -139,21 +153,56 @@ describe('whole runs', () => {
     expect(isPlaying()).toBe(false)
   })
 
-  test('Race: the child wins, and the parent turns are not logged', async () => {
+  test('Race: whoever is first moves a step, and only the answers of the child are logged', async () => {
     const { run, saved, playOut } = setup('race', { raceSquares: 4 })
     const game = createRace(run)
     void game.play()
-    let parentTurns = 0
     await playOut(() => {
-      const { choices: c, turn } = game.view.get()
-      if (!c || c.picked) return
-      if (turn === 'parent' && !c.dimmed.length) parentTurns++
-      game.taps.send(turn === 'child' ? c.targetId : c.cards.find((x) => x.wordId !== c.targetId)!.wordId)
+      const { sides, round, targetId } = game.view.get()
+      if (!sides || sides.child.picked || sides.parent.picked) return
+      expect(sides.child.cards.map((c) => c.wordId).sort()).toEqual(sides.parent.cards.map((c) => c.wordId).sort())
+      const place = (who: Player) => sides[who].cards.findIndex((c) => c.wordId === targetId)
+      expect(place('child')).not.toBe(place('parent'))
+      game.taps.send({ who: round % 3 === 0 ? 'parent' : 'child', wordId: targetId })
     })
-    expect(game.view.get()).toMatchObject({ child: 4, parent: 0 })
-    expect(parentTurns).toBeGreaterThan(0)
-    expect(saved.trials).toHaveLength(4)
-    expect(saved.namings).toHaveLength(0)
+    expect(game.view.get()).toMatchObject({ child: 4, parent: 1, winner: 'child' })
+    expect(saved.stickers).toEqual(['child'])
+    expect(run.view.get().ended).toMatchObject({ winner: 'child', completed: true })
+    expect(saved.trials.map((t) => t.kind)).toEqual(['selection', 'selection', 'activity', 'selection', 'selection'])
+  })
+
+  test('Race: a mistake locks one side for two seconds, and the parent can win', async () => {
+    const { run, saved, playOut } = setup('race', { raceSquares: 4 })
+    const game = createRace(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(1500)
+    const { targetId, sides } = game.view.get()
+    const wrong = sides!.child.cards.find((c) => c.wordId !== targetId)!.wordId
+    game.taps.send({ who: 'child', wordId: wrong })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(game.view.get().sides!.child).toMatchObject({ locked: true, dimmed: [wrong] })
+    expect(game.view.get().sides!.parent).toMatchObject({ locked: false, dimmed: [] })
+    expect(saved.sounds).toEqual(['oops'])
+    game.taps.send({ who: 'child', wordId: targetId })
+    await vi.advanceTimersByTimeAsync(LOCK_MS - 200)
+    expect(game.view.get().child).toBe(0)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(game.view.get().sides!.child.locked).toBe(false)
+    await playOut(() => {
+      const { targetId, sides } = game.view.get()
+      if (sides && !sides.parent.picked) game.taps.send({ who: 'parent', wordId: targetId })
+    })
+    expect(run.view.get().ended).toMatchObject({ winner: 'parent' })
+    expect(saved.trials[0]).toMatchObject({ kind: 'selection', firstTryCorrect: false, chosenWordId: wrong, attempts: 1 })
+    expect(saved.trials.slice(1).every((t) => t.kind === 'activity')).toBe(true)
+  })
+
+  test('Race: the players can change places', () => {
+    const { run, saved } = setup('race')
+    const game = createRace(run)
+    game.swap()
+    expect(game.view.get().childSide).toBe('left')
+    expect(saved.settings).toEqual({ raceSide: 'left' })
   })
 
   test('Puzzle: solved alone, or with the parent placing pieces', async () => {
@@ -162,16 +211,18 @@ describe('whole runs', () => {
       const game = createPuzzle(run, async () => 1.4)
       void game.play()
       await playOut(() => {
-        const { tray, placed } = game.view.get()
-        if (helped && placed.length < 2) game.help()
+        const { card, tray, placed } = game.view.get()
+        if (!card) game.chosen.send(9)
+        else if (helped && placed.length < 2) game.help()
         else {
           const next = tray.find((p) => !placed.includes(p))
           if (next !== undefined) game.place(next)
         }
       })
       expect(saved.trials).toHaveLength(1)
-      expect(saved.trials[0].puzzle).toMatchObject({ pieces: 4, completed: true, helpsUsed: helped ? 2 : 0 })
-      expect(saved.namings).toHaveLength(1)
+      expect(saved.trials[0].puzzle).toMatchObject({ pieces: 9, completed: true, helpsUsed: helped ? 2 : 0 })
+      expect(saved.settings).toEqual({ puzzlePieces: 9 })
+      expect(saved.said).toHaveLength(1)
     }
   })
 
@@ -179,7 +230,9 @@ describe('whole runs', () => {
     const { run, saved, playOut, end } = setup('puzzle')
     const game = createPuzzle(run, async () => 1)
     void game.play()
-    await playOut(() => {})
+    await playOut(() => {
+      if (!game.view.get().card) game.chosen.send(4)
+    })
     expect(saved.trials[0].puzzle).toMatchObject({ completed: false })
     expect(game.view.get()).toMatchObject({ solved: true })
     expect(end()).toMatchObject({ endedReason: 'time' })
@@ -223,11 +276,9 @@ describe('whole runs', () => {
     const game = createMissing(run)
     void game.play()
     const boards: number[] = []
-    const hints = new Set<string>()
     await playOut(() => {
       const { choices, round, board, coveredId } = game.view.get()
       boards[round] = board.length
-      hints.add(run.view.get().hint)
       if (!choices || choices.picked) return
       expect(coveredId).toBe(choices.targetId)
       expect(choices.cards.filter((c) => board.some((b) => b.wordId === c.wordId))).toHaveLength(1)
@@ -237,8 +288,8 @@ describe('whole runs', () => {
     expect(saved.trials).toHaveLength(5)
     expect(saved.trials.every((t) => t.kind === 'selection' && t.firstTryCorrect)).toBe(true)
     expect(new Set(saved.trials.map((t) => t.wordId)).size).toBe(5)
-    expect(hints).toContain('עצמי עיניים!')
-    expect(saved.namings).toHaveLength(0)
+    // Every card is named when it is dealt, and the answer once more.
+    expect(saved.said).toHaveLength(3 + 3 + 3 + 4 + 4 + 5)
   })
 })
 
@@ -285,11 +336,11 @@ describe('a run', () => {
     await vi.advanceTimersByTimeAsync(300)
     run.pause('menu')
     run.quit()
-    expect(run.view.get()).toMatchObject({ ended: {}, paused: false })
-    expect(saved).toMatchObject({ dropped: [run.session.id], trials: [], stickers: 0 })
+    expect(run.view.get()).toMatchObject({ ended: { played: false }, paused: false })
+    expect(saved).toMatchObject({ dropped: [run.session.id], trials: [], stickers: [] })
   })
 
-  test('ended by the parent keeps the mistake that was just made, and earns a sticker', async () => {
+  test('ended by the parent keeps the mistake that was just made', async () => {
     const { run, saved, end } = setup('find')
     const game = createFind(run)
     void game.play()
@@ -302,7 +353,7 @@ describe('a run', () => {
     expect(saved.trials).toHaveLength(1)
     expect(saved.trials[0]).toMatchObject({ firstTryCorrect: false, attempts: 1 })
     expect(end()).toMatchObject({ endedReason: 'parent' })
-    expect(run.view.get().ended).toEqual({ sticker: '🚛' })
+    expect(run.view.get().ended).toMatchObject({ played: true, completed: false, results: [{ right: false }] })
     // Nothing goes on behind the end screen.
     await vi.advanceTimersByTimeAsync(60_000)
     expect(saved.trials).toHaveLength(1)
@@ -314,7 +365,7 @@ describe('a run', () => {
     void game.play()
     await vi.advanceTimersByTimeAsync(2500)
     const { targetId } = game.view.get().choices!
-    expect(run.view.get().hint).toBe(targetId)
+    expect(run.view.get().sayNow).toBe(targetId)
     expect(run.canReplay(targetId)).toBe(false)
     game.taps.send(targetId)
     await vi.advanceTimersByTimeAsync(0)
@@ -347,13 +398,38 @@ describe('a run', () => {
     expect(end()).toMatchObject({ endedReason: 'time' })
   })
 
-  test('skips the wait when the parent taps the card', async () => {
-    const { run, saved } = setup('teach', { namingPauseMs: 5000 }, { words: 1 })
-    void run.naming({ wordId: 'w0', imageId: 'w0-image' })
-    await vi.advanceTimersByTimeAsync(500)
-    run.namingTap.send()
-    await vi.advanceTimersByTimeAsync(10)
-    expect(run.view.get().naming?.phase).toBe('say')
-    expect(saved.namings[0]).toMatchObject({ skippedByParent: true })
+  test('after a mistake, a low sound and then the word again', async () => {
+    const { run, saved } = setup('find')
+    const game = createFind(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(2000)
+    const { cards, targetId } = game.view.get().choices!
+    const wrong = cards.filter((c) => c.wordId !== targetId).map((c) => c.wordId)
+    game.taps.send(wrong[0])
+    await vi.advanceTimersByTimeAsync(CLIP_MS + 100)
+    expect(saved.sounds).toEqual(['oops'])
+    expect(saved.said).toEqual([targetId, targetId])
+    expect(game.view.get().choices).toMatchObject({ dimmed: [wrong[0]], hintTarget: false })
+    game.taps.send(wrong[1])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(game.view.get().choices!.hintTarget).toBe(true)
+    // The right answer comes before the word was repeated, so it is said only once more.
+    game.taps.send(targetId)
+    await vi.advanceTimersByTimeAsync(2 * CLIP_MS + 100)
+    expect(saved.sounds).toEqual(['oops', 'oops', 'chime'])
+    expect(saved.said).toEqual([targetId, targetId, targetId])
+  })
+
+  test('at the end, a word that was said is marked and unmarked', async () => {
+    const { run, saved } = setup('teach', {}, { words: 1 })
+    const game = createTeach(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(5000)
+    run.quit()
+    run.toggleSaid('w0')
+    expect(run.view.get().said).toEqual(['w0'])
+    expect(saved.marked).toMatchObject([{ childId: 'c', wordId: 'w0', sessionId: run.session.id }])
+    run.toggleSaid('w0')
+    expect(saved.marked).toEqual([])
   })
 })

@@ -1,21 +1,21 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
+import { migrateV1, type TablesV1 } from './migrate'
 import type {
   CardSet,
   Child,
-  DayRecap,
   Meta,
-  NamingEvent,
+  Said,
   Session,
-  SpontaneousUse,
   StickerAward,
   StoredBlob,
   Trial,
   Word,
   WordImage,
+  WordMark,
 } from './types'
 
-/** Also written into backups. A change to the stored data adds a Dexie version and a backup migration. */
-export const SCHEMA_VERSION = 1
+/** Also written into backups. A change to the stored data adds a Dexie version and a step in migrate.ts. */
+export const SCHEMA_VERSION = 2
 
 export class PitputimDb extends Dexie {
   children!: EntityTable<Child, 'id'>
@@ -25,15 +25,14 @@ export class PitputimDb extends Dexie {
   blobs!: EntityTable<StoredBlob, 'id'>
   sessions!: EntityTable<Session, 'id'>
   trials!: EntityTable<Trial, 'id'>
-  namings!: EntityTable<NamingEvent, 'id'>
-  recaps!: EntityTable<DayRecap, 'dayKey'>
-  uses!: EntityTable<SpontaneousUse, 'id'>
+  marks!: Table<WordMark, [childId: string, wordId: string]>
+  said!: EntityTable<Said, 'id'>
   stickers!: EntityTable<StickerAward, 'id'>
   meta!: Table<Meta, Meta['key']>
 
   constructor(name = 'pitputim') {
     super(name)
-    this.version(SCHEMA_VERSION).stores({
+    this.version(1).stores({
       children: 'id',
       sets: 'id, createdAt',
       words: 'id',
@@ -47,6 +46,27 @@ export class PitputimDb extends Dexie {
       stickers: 'id, ts',
       meta: 'key',
     })
+    this.version(2)
+      .stores({
+        marks: '[childId+wordId]',
+        trials: 'id, childId, wordId, sessionId',
+        said: 'id, childId, wordId',
+        stickers: 'id, childId',
+        sessions: 'id, childId',
+        namings: null,
+        recaps: null,
+        uses: null,
+      })
+      .upgrade(async (tx) => {
+        const names = ['children', 'sets', 'words', 'images', 'sessions', 'trials', 'recaps', 'uses', 'stickers'] as const
+        const old = Object.fromEntries(
+          await Promise.all(names.map(async (name) => [name, await tx.table(name).toArray()] as const)),
+        ) as unknown as TablesV1
+        for (const [name, rows] of Object.entries(migrateV1(old))) {
+          await tx.table(name).clear()
+          await tx.table(name).bulkAdd(rows)
+        }
+      })
   }
 }
 

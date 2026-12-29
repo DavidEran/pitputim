@@ -1,21 +1,30 @@
 import { useMemo, useState } from 'react'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
-import { KnownPage, LibraryPage, ReadyPage } from './AddPages'
+import { ExistingPage, KnownPage, LibraryPage, NewSetPage, ReadyPage } from './AddPages'
 import { BackupPage } from './BackupPage'
+import { ChildPage, ChildrenPage } from './ChildrenPages'
 import { useParentData } from './data'
-import { GuidePage } from './GuidePage'
 import { MenuPage } from './MenuPage'
 import type { Nav, Page } from './nav'
 import { CropPage, PhotoPage } from './PhotoPage'
 import { ProgressPage } from './ProgressPage'
 import { RecordPage } from './RecordPage'
+import { SaidPage } from './SaidPage'
 import { SetPage, SetsPage } from './SetsPage'
 import { SettingsPage } from './SettingsPage'
-import { HeardPage, RecapPage } from './SpeechPages'
 import { WordPage } from './WordPage'
 
 const MENU: Page = { name: 'menu' }
+
+/** The pages that the main screen leads to. */
+const STARTS = {
+  'add-cards': { name: 'library' },
+  sets: { name: 'sets' },
+  known: { name: 'known' },
+  children: { name: 'children' },
+} satisfies Record<string, Page>
+export type ParentStart = keyof typeof STARTS
 
 /** The parent area (spec §10): a pile of pages, with the menu at the bottom. */
 export function ParentArea({
@@ -24,12 +33,12 @@ export function ParentArea({
   needRefresh,
   update,
 }: {
-  start?: 'add-cards'
+  start?: ParentStart
   onExit: () => void
   needRefresh: boolean
   update: () => void
 }) {
-  const [pages, setPages] = useState<Page[]>(start ? [MENU, { name: 'library' }] : [MENU])
+  const [pages, setPages] = useState<Page[]>(start ? [MENU, STARTS[start]] : [MENU])
   const [problem, setProblem] = useState('')
   const data = useParentData()
 
@@ -70,9 +79,13 @@ export function ParentArea({
       case 'set':
         return <SetPage {...props} id={page.id} />
       case 'library':
-        return <LibraryPage {...props} setId={page.setId} />
+        return <LibraryPage {...props} target={page} />
       case 'photo':
-        return <PhotoPage {...props} setId={page.setId} />
+        return <PhotoPage {...props} target={page} />
+      case 'existing':
+        return <ExistingPage {...props} target={page} />
+      case 'new-set':
+        return <NewSetPage {...props} />
       case 'crop':
         return <CropPage {...props} key={page.imageId} imageId={page.imageId} />
       case 'known':
@@ -83,18 +96,25 @@ export function ParentArea({
         return <ReadyPage {...props} />
       case 'word':
         return <WordPage {...props} id={page.id} />
-      case 'recap':
-        return <RecapPage {...props} />
-      case 'heard':
-        return <HeardPage {...props} />
       case 'progress':
-        return <ProgressPage {...props} />
+        return (
+          <ProgressPage
+            {...props}
+            tab={page.tab ?? 'words'}
+            // Kept with the page, so that coming back from a word opens the same tab.
+            onTab={(tab) => nav.swap({ name: 'progress', tab })}
+          />
+        )
+      case 'said':
+        return <SaidPage {...props} dayKey={page.dayKey} />
+      case 'children':
+        return <ChildrenPage {...props} />
+      case 'child':
+        return <ChildPage {...props} key={page.id} id={page.id} />
       case 'settings':
         return <SettingsPage {...props} />
       case 'backup':
         return <BackupPage {...props} />
-      case 'guide':
-        return <GuidePage {...props} />
     }
   }
 

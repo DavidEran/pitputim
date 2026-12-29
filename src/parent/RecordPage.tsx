@@ -6,7 +6,7 @@ import type { Category } from '../db/types'
 import { sameLabel } from '../engine/label'
 import type { WordInfo } from '../engine/snapshot'
 import { CropIcon, SoundIcon } from '../ui/icons'
-import { allWords, CATEGORY_NAMES, useLive, wordsById } from './data'
+import { allWords, CATEGORY_NAMES, FORM_NAMES, useLive, wordsById } from './data'
 import type { Nav, PageProps } from './nav'
 import { Choice, PageFrame, TextField, WordPicture } from './parts'
 import { RecordButton } from './RecordButton'
@@ -61,10 +61,10 @@ export function RecordPage({
   const { word, images } = info
   const photo = images.at(-1)?.source === 'photo' ? images.at(-1) : undefined
   // Only a photo that wasn't played yet can become another picture of a word that is already there.
-  const twin =
+  const twins =
     photo && images.length === 1 && !info.trials.length
-      ? allWords(data).find((w) => w.word.id !== word.id && sameLabel(w.word, word))
-      : undefined
+      ? allWords(data).filter((w) => w.word.id !== word.id && sameLabel(w.word, word))
+      : []
   const recorded = info.word.audioClipId !== undefined
   const leave = () => (then === 'back' ? nav.back() : nav.swap({ name: 'ready' }))
   const crop = (imageId: string) => {
@@ -112,24 +112,28 @@ export function RecordPage({
             value={word.label}
             onSave={(label) => nav.attempt(() => updateWord(word.id, { label }))}
           />
-          {twin && (
+          {twins.length > 0 && (
             <div className="twin">
               <p>המילה הזו כבר קיימת.</p>
-              <button
-                type="button"
-                className="button"
-                onClick={() =>
-                  nav.attempt(async () => {
-                    await joinWord(word.id, twin.word.id)
-                    if (last) leave()
-                  })
-                }
-              >
-                לצרף אליה את התמונה
-              </button>
+              {twins.map(({ word: twin }) => (
+                <button
+                  key={twin.id}
+                  type="button"
+                  className="button"
+                  onClick={() =>
+                    nav.attempt(async () => {
+                      await joinWord(word.id, twin.id)
+                      if (last) leave()
+                    })
+                  }
+                >
+                  {/* "He drinks" and "she drinks" are spelled alike. */}
+                  לצרף אליה את התמונה{twins.length > 1 && twin.form && ` (${FORM_NAMES[twin.form]})`}
+                </button>
+              ))}
             </div>
           )}
-          {photo && !twin && (
+          {photo && !twins.length && (
             <Choice<Category>
               label="סוג המילה"
               value={word.category}

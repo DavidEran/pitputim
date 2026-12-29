@@ -1,4 +1,4 @@
-import { sameLabel } from './label'
+import { tooClose } from './label'
 import { pickOne, shuffle, type Rng } from './random'
 import type { WordInfo } from './snapshot'
 
@@ -31,7 +31,7 @@ export function trueFalseTrials(known: WordInfo[], count: number, rng: Rng): Tru
   }
   return answerSequence(count, rng).map((wanted, i) => {
     const card = cards[i]
-    const others = known.filter((w) => !sameLabel(w.word, card.word))
+    const others = known.filter((w) => !tooClose(w.word, card.word))
     const expected = wanted || others.length === 0
     return { card, expected, spoken: expected ? card : pickOne(others, rng) }
   })

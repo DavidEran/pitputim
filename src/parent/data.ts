@@ -1,32 +1,33 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
 import { needsBackup } from '../backup/backup'
-import { getChild, loadGameData } from '../db/store'
-import type { CardSet, Category, Child, DayRecap, Gender, SpontaneousUse } from '../db/types'
-import { buildSnapshot, type Snapshot, type WordInfo } from '../engine/snapshot'
+import { getChild, getChildren, loadGameData } from '../db/store'
+import type { CardSet, Category, Child, Said, VerbForm } from '../db/types'
+import { buildSnapshot, fitsForm, type Snapshot, type WordInfo } from '../engine/snapshot'
 import type { Stage } from '../engine/stages'
 
 /** What the parent area shows. Read again after every change. */
 export interface ParentData {
+  /** The child who plays now. Everything but the cards is about this child. */
   child: Child
+  children: Child[]
   /** Newest first. */
   sets: CardSet[]
   snapshot: Snapshot
-  recaps: DayRecap[]
-  uses: SpontaneousUse[]
+  said: Said[]
   backupDue: boolean
 }
 
 async function loadParentData(): Promise<ParentData | undefined> {
-  const child = await getChild()
+  const [child, children] = await Promise.all([getChild(), getChildren()])
   if (!child) return undefined
-  const [data, backupDue] = await Promise.all([loadGameData(), needsBackup(Date.now())])
+  const [data, backupDue] = await Promise.all([loadGameData(child.id), needsBackup(Date.now())])
   return {
     child,
+    children,
     sets: data.sets.sort((a, b) => b.createdAt - a.createdAt),
-    snapshot: buildSnapshot(data, child.settings.practiceScope, Date.now()),
-    recaps: data.recaps,
-    uses: data.uses,
+    snapshot: buildSnapshot(data, child, Date.now()),
+    said: data.said,
     backupDue,
   }
 }
@@ -49,7 +50,7 @@ export function useLive<T>(query: () => Promise<T>, key = ''): T | undefined {
 
 export const useParentData = (): ParentData | undefined => useLive(loadParentData)
 
-/** The words of a set that are not hidden, in the order they were added. */
+/** The words of a set, in the order they were added. */
 export const wordsOfSet = (data: ParentData, set: CardSet): WordInfo[] => wordsById(data, set.wordIds)
 
 export const wordsById = (data: ParentData, ids: string[]): WordInfo[] =>
@@ -84,12 +85,25 @@ export const CATEGORY_NAMES: Record<Category, string> = {
   other: 'אחר',
 }
 
-const STAGES: Record<Gender, [string, string, string, string]> = {
-  boy: ['חדשה', 'מבין', 'אומר', 'משתמש לבד'],
-  girl: ['חדשה', 'מבינה', 'אומרת', 'משתמשת לבד'],
-}
+const STAGES: [string, string, string, string] = ['חדשה', 'מוכרת', 'נאמרת בקול', 'נאמרת גם מחוץ למשחק']
 
-export const stageName = (stage: Stage, gender: Gender): string => STAGES[gender][stage]
+export const stageName = (stage: Stage): string => STAGES[stage]
+
+export const FORM_NAMES: Record<VerbForm, string> = { m: 'זכר', f: 'נקבה' }
+
+export const VERB_FORMS: { value: VerbForm | 'both'; text: string }[] = [
+  { value: 'm', text: 'רק זכר' },
+  { value: 'f', text: 'רק נקבה' },
+  { value: 'both', text: 'גם וגם' },
+]
+
+/** Why a word stays out of this child's games even when its set is in play. */
+export const outOfPlay = ({ child }: ParentData, { word, hidden }: WordInfo): string | undefined =>
+  hidden ? 'מוסתרת' : fitsForm(word, child.settings.verbForms) ? undefined : `${FORM_NAMES[word.form!]}, לא במשחק`
+
+/** "ההתקדמות של נועה", or only "התקדמות" if there is nobody to tell apart. */
+export const ofChild = ({ child, children }: ParentData, title: string): string =>
+  children.length > 1 && child.name ? `${title} · ${child.name}` : title
 
 /** "3 מילים", "מילה אחת". */
 export const countWords = (n: number): string => (n === 1 ? 'מילה אחת' : `${n} מילים`)
@@ -103,4 +117,12 @@ export function agoText(ts: number, now: number): string {
   if (days === 2) return 'שלשום'
   if (days <= 14) return `לפני ${days} ימים`
   return new Date(ts).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' })
+}
+
+/** A day of the journal: "היום, יום שלישי, 5 במאי". */
+export function dayText(key: string, now: number): string {
+  const ts = new Date(`${key}T12:00`).getTime()
+  const date = new Date(ts).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
+  const ago = agoText(ts, now)
+  return ['היום', 'אתמול', 'שלשום'].includes(ago) ? `${ago}, ${date}` : date
 }

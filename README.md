@@ -12,17 +12,22 @@
 
 ## מתחילים
 
-1. בוחרים בן או בת. השם לא חובה.
-2. בוחרים 5 עד 10 ציורים מתוך 60, או מצלמים כרטיסיות שיש לכם.
+1. כותבים שם (לא חובה) ובוחרים מה הילד או הילדה אוהבים: רכבים, חלל, חיות, דינוזאורים ועוד. מכאן באות המדבקות והדמויות.
+2. בוחרים 5 עד 10 ציורים מתוך 80, או מצלמים כרטיסיות שיש לכם. אפשר להעלות תמונה אחת או כמה יחד.
 3. מסמנים מילים שכבר מוכרות. מ-3 מילים מוכרות נפתחים גם "נכון / לא נכון" ו"מה חסר?".
 4. מקליטים כל מילה: מחזיקים את הכפתור, אומרים, ומשחררים. בפעם הראשונה האייפד מבקש רשות למיקרופון. אפשר לדלג, ואז אתם אומרים את המילה במשחק.
 
 ## משחקים יחד
 
-- יושבים ליד הילד או הילדה. האפליקציה אומרת רק את המילים, ואתם אומרים את כל השאר.
-- כשהכרטיסייה גדלה, שואלים "מה זה?" או "מה עושים פה?" ומחכים. לא עונים במקומם: אחרי כמה שניות המילה נשמעת לבד.
-- הכפתור הקטן בפינה עוצר את המשחק בכל רגע.
+- יושבים יחד. האפליקציה אומרת רק את המילים, ואתם אומרים את כל השאר.
+- כפתור ה"?" בכל משחק מסביר איך משחקים ומה כדאי לשאול.
+- שואלים "מה זה?" או "מה עושים פה?", ומחכים כמה שניות לפני שעונים במקום הילד או הילדה.
+- בסוף כל משחק מקישים על המילים שנאמרו בקול. הן נשמרות ביומן, ב"הורים" ואז "התקדמות".
 - כדי שלא יֵצאו מהאפליקציה בטעות, אפשר להפעיל "גישה מונחית" בהגדרות הנגישות של האייפד.
+
+## כמה ילדים באייפד אחד
+
+מקישים על התמונה למעלה במסך הבית, ואז "להוסיף או לערוך". הכרטיסיות וההקלטות משותפות. ההתקדמות, המדבקות וההגדרות נפרדות.
 
 ## חשוב: גיבוי
 
@@ -36,7 +41,7 @@
 
 ## In English
 
-A Hebrew picture-card vocabulary app for iPad, for children of about 3 to 6 who work with a speech-language pathologist. Parents pick from 60 drawings or photograph their own cards, record the words in their own voice, and play seven short mini-games together with the child. It is a home-screen web app with no account and no analytics: all data stays on the iPad, and it works offline.
+A Hebrew picture-card vocabulary app for iPad, for children of about 3 to 6 who work with a speech-language pathologist. Parents pick from 80 drawings or photograph their own cards, record the words in their own voice, and play seven short mini-games together with the child. Several children can share one iPad. It is a home-screen web app with no account and no analytics: all data stays on the iPad, and it works offline.
 
 The design is in [docs/SPEC.md](docs/SPEC.md).
 

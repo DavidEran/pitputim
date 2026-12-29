@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { availableGames, recommendGame } from './menu'
-import { gameSummaries, progressRows, wordsPracticedOn } from './progress'
-import { DAY, ids, NOW, session, snapshot, trial, trials, word } from './testData'
+import { availableGames, lockOf, recommendGame } from './menu'
+import { journal, progressRows, wordResults } from './progress'
+import { cardSet, DAY, NOW, said, session, snapshot, trial, trials, word } from './testData'
 
 const plain = (n: number) => Array.from({ length: n }, (_, i) => word(`w${i}`))
 const known = (n: number) => Array.from({ length: n }, (_, i) => word(`k${i}`, { knownSince: 1 }))
@@ -16,22 +16,41 @@ describe('the games on the main screen', () => {
     expect(games([...plain(1), ...known(3)])).not.toContain('missing')
     expect(games([...plain(2), ...known(3)])).toHaveLength(7)
   })
+
+  test('say what they are missing until then', () => {
+    const s = snapshot({ words: [...plain(4), ...known(1)] })
+    expect(lockOf(s, 'find')).toBeUndefined()
+    expect(lockOf(s, 'truefalse')).toEqual({ need: 'known', count: 3, have: 1 })
+    expect(lockOf(snapshot({ words: known(4) }), 'missing')).toEqual({ need: 'words', count: 5, have: 4 })
+  })
+
+  test('count the two forms of a verb as one word', () => {
+    const verbs = [word('he', { verb: 'sleep', form: 'm' }), word('she', { verb: 'sleep', form: 'f' })]
+    expect(lockOf(snapshot({ words: verbs }), 'find')).toEqual({ need: 'words', count: 2, have: 1 })
+    expect(lockOf(snapshot({ words: [...verbs, ...plain(1)] }), 'race')).toEqual({ need: 'words', count: 3, have: 2 })
+  })
+
+  test('open for a word that was right twice in a row', () => {
+    const words = plain(3)
+    const open = (results: string) =>
+      !lockOf(snapshot({ words, trials: words.flatMap((w) => trials(w.id, results)) }), 'truefalse')
+    expect(open('-++')).toBe(true)
+    expect(open('++-')).toBe(false)
+    expect(open('+')).toBe(false)
+  })
 })
 
 describe('the recommended game', () => {
   const shown = [...plain(3), ...known(3)]
   const seen = shown.map((w) => trial(w.id, { kind: 'activity', game: 'teach', ts: NOW - DAY }))
-  const recommend = (played: Parameters<typeof session>[0][], teach = true) =>
+  const recommend = (played: Parameters<typeof session>[0][]) =>
     recommendGame(
       snapshot({ words: shown, trials: seen, sessions: played.map((g, i) => session(g, NOW + i * 1000)) }),
-      teach,
     )
 
-  test('is Teach for new words, if the family wants it', () => {
-    const s = snapshot({ words: plain(3) })
-    expect(recommendGame(s, true)).toBe('teach')
-    expect(recommendGame(s, false)).toBe('find')
-    expect(recommendGame(snapshot({ words: known(3) }), true)).toBe('find')
+  test('is Teach for new words', () => {
+    expect(recommendGame(snapshot({ words: plain(3) }))).toBe('teach')
+    expect(recommendGame(snapshot({ words: known(3) }))).toBe('find')
   })
 
   test('is Find first, and then a reward after each choosing game', () => {
@@ -47,8 +66,8 @@ describe('the recommended game', () => {
   })
 
   test('works with a single word', () => {
-    expect(recommendGame(snapshot({ words: plain(1), trials: [trial('w0')] }), true)).toBe('puzzle')
-    expect(recommendGame(snapshot({}), true)).toBeUndefined()
+    expect(recommendGame(snapshot({ words: plain(1), trials: [trial('w0')] }))).toBe('puzzle')
+    expect(recommendGame(snapshot({}))).toBeUndefined()
   })
 })
 
@@ -65,16 +84,40 @@ describe('progress', () => {
     expect(progressRows(s).map((r) => r.info.word.id)).toEqual(['w0', 'w2', 'w1'])
   })
 
-  test('sums up two weeks of games', () => {
-    const s = snapshot({ sessions: [session('find'), session('find'), session('race'), session('teach', NOW - 20 * DAY)] })
-    expect(gameSummaries(s, NOW)).toEqual([
-      { game: 'find', runs: 2, minutes: 4 },
-      { game: 'race', runs: 1, minutes: 2 },
+  test('leaves out words that are not in play, unless they have something to show', () => {
+    const s = snapshot({ words: [...plain(2), word('off'), word('old')], sets: [cardSet('a', ['w0', 'w1'])], trials: [trial('old')] })
+    expect(progressRows(s).map((r) => r.info.word.id).sort()).toEqual(['old', 'w0', 'w1'])
+  })
+
+  test('sums up a game by the first answer to each word', () => {
+    const results = wordResults([
+      trial('a', { firstTryCorrect: false }),
+      trial('b'),
+      trial('a'),
+      trial('c', { kind: 'activity', firstTryCorrect: undefined }),
+    ])
+    expect(results.map((r) => [r.wordId, r.right])).toEqual([
+      ['a', false],
+      ['b', true],
+      ['c', undefined],
     ])
   })
 
-  test('lists the words of the day for the recap', () => {
-    const s = snapshot({ words: plain(3), trials: [trial('w2'), trial('w0'), trial('w2'), trial('w1', { ts: NOW - DAY })] })
-    expect(ids(wordsPracticedOn(s, s.today))).toEqual(['w2', 'w0'])
+  test('keeps a journal of games and of words that were said', () => {
+    const early = { ...session('find', NOW - DAY), id: 'early' }
+    const late = { ...session('race', NOW), id: 'late' }
+    const s = snapshot({
+      words: plain(2),
+      sessions: [early, late],
+      trials: [trial('w0', { sessionId: 'early', ts: NOW - DAY }), trial('w1', { sessionId: 'late' })],
+    })
+    const words = [said('w0', NOW, { sessionId: 'late' }), said('w1', NOW - 3 * DAY, { outside: true })]
+    const days = journal(s, words)
+    expect(days.map((d) => [d.sessions.map((x) => x.session.id), d.said.map((x) => x.wordId)])).toEqual([
+      [['late'], ['w0']],
+      [['early'], []],
+      [[], ['w1']],
+    ])
+    expect(days[1].sessions[0].results).toEqual([{ wordId: 'w0', imageId: 'w0-image', right: true }])
   })
 })

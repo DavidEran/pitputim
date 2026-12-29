@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { Card } from '../engine/cards'
-import { snaps } from '../engine/puzzle'
+import { PIECES, snaps, type Pieces } from '../engine/puzzle'
 import type { Game } from '../game/GameScreen'
 import { imageUrl } from '../game/media'
 import type { Run } from '../game/run'
@@ -13,7 +13,7 @@ const TRAY_SCALE = 0.72
 export function puzzleGame(run: Run): Game {
   const urlOf = (card: Card) => imageUrl(run.word(card.wordId).images.find((i) => i.id === card.imageId))
 
-  const { view, place, help, play } = createPuzzle(run, async (card) => {
+  const { view, chosen, place, help, play } = createPuzzle(run, async (card) => {
     const image = new Image()
     image.src = urlOf(card) ?? ''
     // A picture that can't be read still gets a square puzzle.
@@ -26,10 +26,10 @@ export function puzzleGame(run: Run): Game {
     play,
     help,
     View: function Puzzle() {
-      const { card, aspect, rows, cols, tray, placed, solved } = useStore(view)
+      const { card, aspect, size, tray, placed, solved } = useStore(view)
       const screen = useScreenSize()
       const [drag, setDrag] = useState<Drag | null>(null)
-      if (!card) return null
+      if (!card) return <PieceChoice last={run.settings.puzzlePieces} onChoose={chosen.send} />
       const url = `url("${urlOf(card)}")`
 
       // The board is on the right and the tray on the left.
@@ -37,18 +37,16 @@ export function puzzleGame(run: Run): Game {
       const area = { x: screen.w * 0.44, y: 84, w: screen.w * 0.56 - 28, h: screen.h - 100 }
       const boardX = area.x + (area.w - board.w) / 2
       const boardY = area.y + (area.h - board.h) / 2
-      const piece = { w: board.w / cols, h: board.h / rows }
-      const trayCols = tray.length === 9 ? 3 : 2
-      const trayRows = Math.ceil(tray.length / trayCols)
-      const cell = { w: (screen.w * 0.42 - 28) / trayCols, h: area.h / trayRows }
+      const piece = { w: board.w / size, h: board.h / size }
+      const cell = { w: (screen.w * 0.42 - 28) / size, h: area.h / size }
       const scale = Math.min(TRAY_SCALE, (cell.w - 14) / piece.w, (cell.h - 14) / piece.h)
 
-      const home = (i: number) => ({ x: boardX + (i % cols) * piece.w, y: boardY + Math.floor(i / cols) * piece.h })
+      const home = (i: number) => ({ x: boardX + (i % size) * piece.w, y: boardY + Math.floor(i / size) * piece.h })
       const rest = (i: number) => {
         const slot = tray.indexOf(i)
         return {
-          x: 28 + ((slot % trayCols) + 0.5) * cell.w - piece.w / 2,
-          y: area.y + (Math.floor(slot / trayCols) + 0.5) * cell.h - piece.h / 2,
+          x: 28 + ((slot % size) + 0.5) * cell.w - piece.w / 2,
+          y: area.y + (Math.floor(slot / size) + 0.5) * cell.h - piece.h / 2,
         }
       }
 
@@ -67,7 +65,7 @@ export function puzzleGame(run: Run): Game {
               <div
                 key={i}
                 className="puzzle-slot"
-                style={{ left: (i % cols) * piece.w, top: Math.floor(i / cols) * piece.h, width: piece.w, height: piece.h }}
+                style={{ left: (i % size) * piece.w, top: Math.floor(i / size) * piece.h, width: piece.w, height: piece.h }}
               />
             ))}
           </div>
@@ -84,7 +82,7 @@ export function puzzleGame(run: Run): Game {
               transform: `translate(${x}px, ${y}px) scale(${done || held ? 1 : scale})`,
               backgroundImage: url,
               backgroundSize: `${board.w}px ${board.h}px`,
-              backgroundPosition: `${-(i % cols) * piece.w}px ${-Math.floor(i / cols) * piece.h}px`,
+              backgroundPosition: `${-(i % size) * piece.w}px ${-Math.floor(i / size) * piece.h}px`,
             }
             const move = (e: PointerEvent) =>
               drag && drag.pointer === e.pointerId
@@ -121,6 +119,27 @@ export function puzzleGame(run: Run): Game {
       )
     },
   }
+}
+
+/** Four, nine or sixteen pieces. The last choice is marked. */
+function PieceChoice({ last, onChoose }: { last: Pieces; onChoose: (pieces: Pieces) => void }) {
+  return (
+    <div className="stage">
+      <h1 className="piece-title">כמה חלקים?</h1>
+      <div className="piece-choices">
+        {PIECES.map((n) => (
+          <button key={n} type="button" className={`piece-choice ${n === last ? 'last' : ''}`} onClick={() => onChoose(n)}>
+            <span className="piece-grid" style={{ '--n': Math.sqrt(n) } as CSSProperties} aria-hidden="true">
+              {Array.from({ length: n }, (_, i) => (
+                <i key={i} />
+              ))}
+            </span>
+            <b>{n}</b>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 interface Drag {

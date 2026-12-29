@@ -1,0 +1,105 @@
+import { dayKey } from '../engine/days'
+import { LIBRARY } from '../library/library'
+import type {
+  CardSet,
+  Child,
+  Said,
+  Session,
+  Settings,
+  StickerAward,
+  Trial,
+  Word,
+  WordImage,
+  WordMark,
+} from './types'
+
+/**
+ * Version 1 of the stored data had one child, and kept what belongs to a child on
+ * the words and sets. Used by the database upgrade and for backups of that version.
+ */
+
+interface ChildV1 {
+  id: string
+  name: string
+  createdAt: number
+  settings?: Partial<Omit<Settings, 'puzzlePieces'>> & {
+    puzzlePieces?: number | 'auto'
+    practiceScope?: { mode: 'auto' } | { mode: 'custom'; setIds: string[] }
+  }
+}
+type SetV1 = CardSet & { pinned?: boolean; archived?: boolean }
+type WordV1 = Word & { knownSince?: number }
+
+export interface TablesV1 {
+  children: ChildV1[]
+  sets: SetV1[]
+  words: WordV1[]
+  images: WordImage[]
+  sessions: Session[]
+  trials: Omit<Trial, 'childId'>[]
+  recaps: { dayKey: string; saidWordIds: string[]; ts: number }[]
+  uses: { id: string; wordId: string; ts: number; note?: string }[]
+  stickers: { id: string; sessionId: string; sticker: string; ts: number }[]
+}
+
+export interface TablesV2 {
+  children: Child[]
+  sets: CardSet[]
+  words: Word[]
+  marks: WordMark[]
+  images: WordImage[]
+  sessions: Session[]
+  trials: Trial[]
+  said: Said[]
+  stickers: StickerAward[]
+}
+
+export function migrateV1(old: TablesV1): TablesV2 {
+  const [first] = old.children
+  const childId = first?.id ?? ''
+  const scope = first?.settings?.practiceScope
+  const chosen = scope?.mode === 'custom' && scope.setIds.length ? scope.setIds : undefined
+  const isOff = (s: SetV1) => (chosen ? !chosen.includes(s.id) : s.archived === true)
+  const cardOf = new Map(old.images.map((i) => [i.wordId, LIBRARY.find((c) => c.id === i.libraryId)]))
+
+  return {
+    children: old.children.map(({ id, name, createdAt, settings = {} }) => {
+      const { puzzlePieces, findWordsPerRun = 10, findOptions = 3, raceSquares = 6, puzzleGhost = true } = settings
+      return {
+        id,
+        name,
+        createdAt,
+        worlds: ['vehicles'],
+        setsOff: old.sets.filter(isOff).map((s) => s.id),
+        settings: {
+          // Recorded words must not disappear until the parent chooses.
+          verbForms: 'both',
+          findWordsPerRun,
+          findOptions,
+          raceSquares,
+          raceSide: 'right',
+          puzzlePieces: puzzlePieces === 9 || puzzlePieces === 6 ? 9 : 4,
+          puzzleGhost,
+        },
+      }
+    }),
+    sets: old.sets.map(({ id, name, createdAt, wordIds }) => ({ id, name, createdAt, wordIds })),
+    words: old.words.map(({ knownSince: _, ...word }) => {
+      const card = cardOf.get(word.id)
+      return { ...word, ...(card?.form ? { form: card.form, verb: card.verb } : {}) }
+    }),
+    marks: old.words.flatMap((w) =>
+      w.knownSince === undefined ? [] : [{ childId, wordId: w.id, knownSince: w.knownSince }],
+    ),
+    images: old.images,
+    sessions: old.sessions,
+    trials: old.trials.map((t) => ({ ...t, childId })),
+    said: [
+      ...old.recaps.flatMap((r) =>
+        r.saidWordIds.map((wordId) => ({ id: `${r.dayKey}-${wordId}`, childId, wordId, dayKey: r.dayKey, ts: r.ts })),
+      ),
+      ...old.uses.map((u) => ({ ...u, childId, dayKey: dayKey(u.ts), outside: true })),
+    ],
+    stickers: old.stickers.map((s) => ({ ...s, childId, reason: 'gift' as const })),
+  }
+}

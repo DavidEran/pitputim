@@ -1,25 +1,24 @@
 import { describe, expect, test } from 'vitest'
-import type { Trial, Word } from '../db/types'
 import { nextPosition, pickDistractors } from './cards'
 import { OptionCount, secondRound } from './find'
 import { missingRound } from './missing'
 import { pickWords } from './pick'
-import { grid, pickRewardWords, puzzlePieces, trayOrder } from './puzzle'
+import { pickRewardWords, trayOrder } from './puzzle'
 import { ScratchGrid } from './scratch'
-import { cardSet, DAY, ids, NOW, seeded, snapshot, trial, trials, word } from './testData'
+import { cardSet, child, DAY, ids, NOW, seeded, snapshot, trial, trials, word, type TestWord } from './testData'
 import { answerSequence, trueFalseTrials } from './trueFalse'
 
 const names = (n: number, prefix = 'w') => Array.from({ length: n }, (_, i) => `${prefix}${i}`)
-const wordsOf = (list: string[], over: Partial<Word> = {}) => list.map((id) => word(id, over))
+const wordsOf = (list: string[], over: Partial<TestWord> = {}) => list.map((id) => word(id, over))
 const rngs = Array.from({ length: 40 }, (_, i) => seeded(i * 7919 + 1))
 
 describe('picking words', () => {
   const split = snapshot({
-    words: wordsOf([...names(20, 'new'), ...names(20, 'old')]),
-    sets: [cardSet('old', names(20, 'old')), cardSet('new', names(20, 'new'), { createdAt: 1 })],
+    words: [...wordsOf(names(20, 'new')), ...wordsOf(names(20, 'old'), { knownSince: 1 })],
+    sets: [cardSet('all', [...names(20, 'old'), ...names(20, 'new')])],
   })
 
-  test('about 70% are current, and either side fills in for the other', () => {
+  test('about 70% are new words, and either side fills in for the other', () => {
     const picked = ids(pickWords(split, 10, seeded()))
     expect(picked.filter((id) => id.startsWith('new'))).toHaveLength(7)
     expect(new Set(picked).size).toBe(10)
@@ -76,7 +75,7 @@ describe('the wrong cards', () => {
 describe('two words with the same label', () => {
   const twins = [word('photo', { label: 'כלב', knownSince: 1 }), word('drawing', { label: ' כֶּלֶב', knownSince: 1 })]
   const s = snapshot({ words: [...twins, ...wordsOf(names(4), { knownSince: 1 })] })
-  const label = (w: { word: Word }) => (twins.some((t) => t.id === w.word.id) ? 'dog' : w.word.id)
+  const label = (w: { word: TestWord | { id: string } }) => (twins.some((t) => t.id === w.word.id) ? 'dog' : w.word.id)
 
   test('never compete in one question', () => {
     for (const rng of rngs) {
@@ -156,24 +155,24 @@ test("What's missing covers a known card and offers it with two that weren't on 
   }
 })
 
+test('the two forms of a verb never compete, and neither do words that are spelled alike', () => {
+  const he = word('he', { form: 'm', verb: 'sleep', label: 'ישן' })
+  const she = word('she', { form: 'f', verb: 'sleep', label: 'ישנה' })
+  const s = snapshot({ words: [he, she, word('x')] }, child({}, { verbForms: 'both' }))
+  for (const rng of rngs) {
+    expect(ids(pickDistractors(s.info.get('he')!, s.inPlay, 2, rng))).toEqual(['x'])
+    // As wrong cards they would compete with each other.
+    expect(pickDistractors(s.info.get('x')!, s.inPlay, 2, rng)).toHaveLength(1)
+  }
+  const more = snapshot({ words: [he, she, ...wordsOf(names(4))] }, child({}, { verbForms: 'both' }))
+  for (const rng of rngs) {
+    const { board, others } = missingRound(more.inPlay, more.inPlay, 4, new Set(), rng)
+    expect(ids(board).includes('he') && ids(board).includes('she')).toBe(false)
+    expect(others).toHaveLength(2)
+  }
+})
+
 describe('Puzzle', () => {
-  const done = (helpsUsed: number, completed = true): Trial =>
-    trial('w', { game: 'puzzle', kind: 'activity', puzzle: { pieces: 4, durationMs: 1, helpsUsed, completed } })
-
-  test('gets harder after two finished alone, and easier after trouble', () => {
-    expect(puzzlePieces([])).toBe(4)
-    expect(puzzlePieces([done(0), done(0)])).toBe(6)
-    expect(puzzlePieces([done(0), done(1), done(0)])).toBe(4)
-    expect(puzzlePieces([done(0), done(0), done(0), done(0), done(0), done(0)])).toBe(9)
-    expect(puzzlePieces([done(0), done(0), done(0, false)])).toBe(4)
-    expect(puzzlePieces([done(0), done(0), done(2)])).toBe(4)
-  })
-
-  test('six pieces follow the shape of the picture', () => {
-    expect(grid(6, true)).toEqual({ rows: 2, cols: 3 })
-    expect(grid(6, false)).toEqual({ rows: 3, cols: 2 })
-  })
-
   test('the tray never starts in order', () => {
     for (const rng of rngs) expect(trayOrder(4, rng)).not.toEqual([0, 1, 2, 3])
   })

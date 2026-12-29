@@ -29,20 +29,15 @@ export function createReveal(run: Run) {
           reveal: { durationMs: Math.round(run.activeMs() - from), completed },
         })
       run.newTrial()
-      run.view.set({ hint: 'מה זה מתחיל להיות?' })
       view.set({ card, step: view.get().step + 1, clean: false })
       while ((await run.tap(rubbed)) < ENOUGH) run.unfinished = () => log(false)
       run.unfinished = null
       log(true)
       view.set({ clean: true })
-      run.view.set({ hint: '' })
       await run.sound('whoosh')
       await run.wait(500)
-      if (run.settings.namingPrompt) await run.naming(card)
-      else {
-        await run.say(id)
-        await run.wait(1200)
-      }
+      await run.say(id)
+      await run.wait(1500)
     }
     run.finish('completed')
   }

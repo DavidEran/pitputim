@@ -1,56 +1,69 @@
 import type { CSSProperties } from 'react'
 import { ChoiceRow, EarButton } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
-import type { Run } from '../game/run'
+import type { Player, Run } from '../game/run'
 import { useStore } from '../game/store'
-import { Truck, type Paint } from '../theme/Truck'
+import type { Paint } from '../theme/paint'
+import { WORLDS, WorldRacer } from '../theme/worlds'
+import { SwapIcon } from '../ui/icons'
 import { createRace } from './raceScript'
 
-const PAINT: Record<'child' | 'parent', Paint> = { child: 'green', parent: 'orange' }
+const PAINT: Record<Player, Paint> = { child: 'green', parent: 'orange' }
 
 export function raceGame(run: Run): Game {
-  const { view, taps, play, squares } = createRace(run)
-
-  const side = (who: 'child' | 'parent') =>
-    function Side() {
-      const { turn, turnNumber, choices } = useStore(view)
-      const mine = turn === who
-      return (
-        <section className={`race-side side-${who} ${mine ? 'on' : ''}`}>
-          {mine && choices ? (
-            <ChoiceRow key={turnNumber} run={run} choices={choices} onPick={taps.send} className="column" />
-          ) : (
-            <Truck paint={PAINT[who]} />
-          )}
-        </section>
-      )
-    }
-  const ChildSide = side('child')
-  const ParentSide = side('parent')
+  const { view, taps, play, swap, squares } = createRace(run)
+  const { world } = run.deps
+  const names: Record<Player, string> = { child: run.child.name || 'אני', parent: 'הורה' }
 
   return {
     run,
     play,
     View: function Race() {
       const state = useStore(view)
+      const { sides, round, moving, winner, childSide } = state
+      const order: Player[] = childSide === 'right' ? ['child', 'parent'] : ['parent', 'child']
+
+      const column = (who: Player) => {
+        const side = sides?.[who]
+        return (
+          <section key={who} className={`race-side side-${who} ${side?.locked ? 'locked' : ''} ${moving && !side?.picked ? 'late' : ''}`}>
+            <h2>{names[who]}</h2>
+            {side && (
+              <ChoiceRow
+                key={round}
+                run={run}
+                choices={side}
+                onPick={(wordId) => taps.send({ who, wordId })}
+                className="column"
+              />
+            )}
+          </section>
+        )
+      }
+
       return (
-        <div className="race">
-          <ChildSide />
+        <div className={`race world-${world}`}>
+          {column(order[0])}
           <div className="race-middle">
-            {(['parent', 'child'] as const).map((who) => (
-              <div key={who} className={`lane lane-${who} ${state.turn === who ? 'on' : ''}`}>
+            {(['child', 'parent'] as const).map((who) => (
+              <div key={who} className={`lane lane-${who} ${winner === who ? 'won' : ''}`}>
                 <div className="finish" />
                 <div
-                  className={`racer ${state.moving === who ? 'moving' : ''}`}
+                  className={`racer moves-${WORLDS[world].moves} ${moving === who ? 'moving' : ''}`}
                   style={{ '--at': state[who] / squares } as CSSProperties}
                 >
-                  <Truck paint={PAINT[who]} />
+                  <WorldRacer world={world} paint={PAINT[who]} />
                 </div>
               </div>
             ))}
-            {state.choices ? <EarButton run={run} wordId={state.choices.targetId} /> : <div className="ear-space" />}
+            <div className="race-buttons">
+              {sides && <EarButton run={run} wordId={state.targetId} />}
+              <button type="button" className="swap-button" onClick={swap}>
+                <SwapIcon /> להחליף צדדים
+              </button>
+            </div>
           </div>
-          <ParentSide />
+          {column(order[1])}
         </div>
       )
     },

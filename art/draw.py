@@ -1,15 +1,19 @@
 """Draws the card pictures: python3 art/draw.py [name ...] writes one SVG per word to art/cards/."""
 import json, os, sys
-import actions, adjectives, nouns
+import actions, adjectives, kid, nouns
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cards = json.load(open(os.path.join(HERE, 'cards.json'), encoding='utf8'))
 only = set(sys.argv[1:])
+GIRL_HAIR = {'sleep': 'long', 'laugh': 'long', 'dress': 'bunches', 'stand': 'pigtails', 'jump': 'pigtails', 'build': 'pigtails', 'shower': 'pigtails'}
 for card in cards:
     name = card['id']
     if only and name not in only:
         continue
-    draw = next((getattr(m, f) for m in (nouns, adjectives, actions) for f in (name, name + "_") if hasattr(m, f)), None)
+    # One function draws both forms of a verb. The second form has its own card, such as eat_m.
+    base = card.get('verb', name)
+    kid.other['hair'] = None if base == name else 'short' if card['form'] == 'm' else GIRL_HAIR.get(base, 'pony')
+    draw = next((getattr(m, f) for m in (nouns, adjectives, actions) for f in (base, base + "_") if hasattr(m, f)), None)
     if draw is None:
         print('not drawn yet:', name)
         continue

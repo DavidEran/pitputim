@@ -1,26 +1,35 @@
 import { useState } from 'react'
 import type { ParentData } from './data'
 
+/** Where new cards go: to a set that is there, or to a new one, which is created when they are added. */
+export interface Target {
+  setId?: string
+  setName?: string
+}
+
 /** The pages of the parent area. */
 export type Page =
   | { name: 'menu' }
   | { name: 'sets' }
   | { name: 'set'; id: string }
-  /** Without a set, a new one is created when cards are added. */
-  | { name: 'library'; setId?: string }
-  | { name: 'photo'; setId?: string }
+  | { name: 'new-set' }
+  | ({ name: 'library' } & Target)
+  | ({ name: 'photo' } & Target)
+  | ({ name: 'existing' } & Target)
   | { name: 'crop'; imageId: string }
-  | { name: 'known'; wordIds: string[] }
+  /** Without words: all the words in play. */
+  | { name: 'known'; wordIds?: string[] }
   /** 'back' returns to the page before, and otherwise the parent is asked to play. `at`: the word to start from. */
   | { name: 'record'; wordIds: string[]; then?: 'back'; at?: number }
   | { name: 'ready' }
   | { name: 'word'; id: string }
-  | { name: 'recap' }
-  | { name: 'heard' }
-  | { name: 'progress' }
+  | { name: 'progress'; tab?: 'words' | 'journal' }
+  | { name: 'said'; dayKey: string }
+  | { name: 'children' }
+  /** Without an id: a new child. */
+  | { name: 'child'; id?: string }
   | { name: 'settings' }
   | { name: 'backup' }
-  | { name: 'guide' }
 
 export interface Nav {
   open(page: Page): void

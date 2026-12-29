@@ -16,7 +16,6 @@ export function createFind(run: Run) {
     const count = new OptionCount(run.settings.findOptions)
     const places: number[] = []
     const missed = new Set<string>()
-    const named = new Set<string>()
 
     async function trial(target: WordInfo, round: 1 | 2) {
       const { card, cards } = deal(target, pool, count.value, places, run.rng)
@@ -24,11 +23,6 @@ export function createFind(run: Run) {
       const right = await choose(run, taps, (choices) => view.set({ choices }), cards, card, { round })
       count.answered(right)
       if (!right) missed.add(target.word.id)
-      if (!named.has(target.word.id)) {
-        named.add(target.word.id)
-        await run.naming(card)
-      }
-      await run.wait(200)
     }
 
     const words = pickWords(run.snapshot, run.settings.findWordsPerRun, run.rng)

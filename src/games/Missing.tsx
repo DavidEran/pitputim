@@ -11,9 +11,10 @@ export function missingGame(run: Run): Game {
     run,
     play,
     View: function Missing() {
-      const { round, board, dealt, countdown, coveredId, choices } = useStore(view)
+      const { round, board, dealt, countdown, coveredId, asking, choices } = useStore(view)
       return (
         <div className={`stage missing ${choices ? 'choosing' : ''}`}>
+          {asking && <h1 className="missing-ask">מה חסר?</h1>}
           <div className="missing-board" key={`board${round}`} style={{ '--n': board.length } as CSSProperties}>
             {board.map((card, i) => (
               <div key={card.wordId} className={`card ${i < dealt ? 'dealt' : 'waiting'}`}>
@@ -33,6 +34,7 @@ export function missingGame(run: Run): Game {
             {countdown !== null && (
               <div className="curtain-count" key={countdown}>
                 <span>🙈</span>
+                <p>עוצמים עיניים</p>
                 <b>{countdown}</b>
               </div>
             )}

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import type { GameId } from '../db/types'
+import type { GameId, WorldId } from '../db/types'
 import { libraryUrl } from '../library/library'
-import { Truck } from '../theme/Truck'
+import { WorldRacer } from '../theme/worlds'
 
 /** The names, for the parents. */
 export const GAME_NAMES: Record<GameId, string> = {
@@ -40,7 +40,7 @@ const Svg = ({ children }: { children: ReactNode }) => (
 const PIECE = 'M4 14Q4 8 10 8H24Q29 8 28 3A9 9 0 1 1 44 3Q43 8 48 8H62Q68 8 68 14V28Q68 33 73 32A9 9 0 1 1 73 48Q68 47 68 52V66Q68 72 62 72H10Q4 72 4 66Z'
 
 /** What each game's button shows. The child knows the games by these pictures. */
-export function GameArt({ game }: { game: GameId }) {
+export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
   switch (game) {
     case 'teach':
       return (
@@ -76,8 +76,8 @@ export function GameArt({ game }: { game: GameId }) {
               ),
             )}
           </g>
-          <Truck x={38} y={5} width={76} height={47.5} />
-          <Truck paint="orange" x={78} y={56} width={76} height={47.5} />
+          <WorldRacer world={world} paint="green" x={38} y={5} width={76} height={47.5} />
+          <WorldRacer world={world} paint="orange" x={78} y={56} width={76} height={47.5} />
         </Svg>
       )
     case 'puzzle':

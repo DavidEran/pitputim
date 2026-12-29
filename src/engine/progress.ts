@@ -1,5 +1,4 @@
-import type { GameId } from '../db/types'
-import { GAMES } from './menu'
+import type { Said, Session, Trial } from '../db/types'
 import { weakness } from './pick'
 import type { Snapshot, WordInfo } from './snapshot'
 import { isSelection, recentAccuracy, THRESHOLDS } from './stages'
@@ -14,10 +13,11 @@ export interface ProgressRow {
 
 const TREND_STEP = 0.1
 
-/** Every word in the app that isn't hidden, weakest first (spec §11.1). */
+/** The words in play, and other words with something to show, weakest first (spec §11.1). */
 export function progressRows(s: Snapshot): ProgressRow[] {
+  const playing = new Set(s.inPlay)
   return [...s.info.values()]
-    .filter((w) => !w.word.hidden)
+    .filter((w) => playing.has(w) || (!w.word.hidden && (w.trials.length > 0 || w.stage > 0)))
     .sort((a, b) => {
       const [x, y] = [weakness(a), weakness(b)]
       return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
@@ -35,26 +35,44 @@ export function progressRows(s: Snapshot): ProgressRow[] {
     })
 }
 
-export interface GameSummary {
-  game: GameId
-  runs: number
-  minutes: number
+/** What happened to one word in a game: right at the first try, or not, or undefined if there was nothing to get right. */
+export interface WordResult {
+  wordId: string
+  imageId: string
+  right?: boolean
 }
 
-/** Runs and minutes of each game in the last 14 days, most played first. */
-export function gameSummaries(s: Snapshot, now: number): GameSummary[] {
-  const since = now - 14 * 24 * 60 * 60 * 1000
-  const recent = s.sessions.filter((x) => x.startedAt >= since)
-  return GAMES.map((game) => {
-    const own = recent.filter((x) => x.game === game)
-    return { game, runs: own.length, minutes: Math.round(own.reduce((m, x) => m + (x.activeMs ?? 0), 0) / 60000) }
-  })
-    .filter((g) => g.runs > 0)
-    .sort((a, b) => b.runs - a.runs)
+/** One line per word, in the order they came up. The first answer counts. */
+export function wordResults(trials: Trial[]): WordResult[] {
+  const results = new Map<string, WordResult>()
+  for (const { wordId, imageId, kind, firstTryCorrect } of trials) {
+    const right = kind === 'activity' ? undefined : firstTryCorrect
+    const known = results.get(wordId)
+    if (!known) results.set(wordId, { wordId, imageId, right })
+    else known.right ??= right
+  }
+  return [...results.values()]
 }
 
-/** The words that were a target on a day, for the recap: in the order they came up. */
-export function wordsPracticedOn(s: Snapshot, day: string): WordInfo[] {
-  const ids = new Set(s.trials.filter((t) => t.dayKey === day).map((t) => t.wordId))
-  return [...ids].map((id) => s.info.get(id)).filter((w): w is WordInfo => w !== undefined && !w.word.hidden)
+export interface DayLog {
+  dayKey: string
+  sessions: { session: Session; results: WordResult[] }[]
+  said: Said[]
+}
+
+/** Every day with a game or a word that was said, newest first (spec §10.3). */
+export function journal(s: Snapshot, said: Said[]): DayLog[] {
+  const days = new Map<string, DayLog>()
+  const day = (key: string) => {
+    let log = days.get(key)
+    if (!log) days.set(key, (log = { dayKey: key, sessions: [], said: [] }))
+    return log
+  }
+  const bySession = new Map<string, Trial[]>()
+  for (const t of s.trials) bySession.set(t.sessionId, [...(bySession.get(t.sessionId) ?? []), t])
+  for (const session of [...s.sessions].sort((a, b) => b.startedAt - a.startedAt)) {
+    day(session.dayKey).sessions.push({ session, results: wordResults(bySession.get(session.id) ?? []) })
+  }
+  for (const x of [...said].sort((a, b) => a.ts - b.ts)) day(x.dayKey).said.push(x)
+  return [...days.values()].sort((a, b) => (a.dayKey < b.dayKey ? 1 : -1))
 }

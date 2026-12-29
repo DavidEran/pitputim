@@ -1,84 +1,152 @@
-import { deal } from '../engine/cards'
+import { deal, type Card } from '../engine/cards'
 import { pickWords } from '../engine/pick'
-import { choose, type Choices } from '../game/choose'
-import type { Run } from '../game/run'
+import { shuffle } from '../engine/random'
+import type { Choices } from '../game/choose'
+import type { Player, Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
 
 const OPTIONS = 3
+/** The cards are seen before the word is said. */
+const LOOK_MS = 450
 const MOVE_MS = 950
+/** A wrong tap costs time: that side waits this long. */
+export const LOCK_MS = 2000
+
+export interface RaceSide extends Choices {
+  /** Waits after a mistake. */
+  locked: boolean
+}
 
 export interface RaceView {
-  turn: 'child' | 'parent'
-  turnNumber: number
-  choices: Choices | null
+  round: number
+  targetId: string
+  sides: Record<Player, RaceSide> | null
+  /** Steps so far. */
   child: number
   parent: number
-  moving: 'child' | 'parent' | null
+  moving: Player | null
+  winner: Player | null
+  childSide: 'right' | 'left'
+}
+
+/** The same cards in another order: nobody finds the card by looking at the other side. */
+function otherOrder(cards: Card[], target: Card, rng: () => number): Card[] {
+  const place = cards.indexOf(target)
+  for (;;) {
+    const order = shuffle(cards, rng)
+    if (order.indexOf(target) !== place) return order
+  }
 }
 
 /**
- * The race (spec §9, G3): turns, with no clock and no speed. The child moves on
- * every turn and goes first, so the child always wins.
+ * The race (spec §9, G3): the child against the parent, at the same time. Both see
+ * the same cards and hear the same word, and whoever taps it first moves a step.
  */
 export function createRace(run: Run) {
   const squares = run.settings.raceSquares
-  const view = createStore<RaceView>({ turn: 'child', turnNumber: 0, choices: null, child: 0, parent: 0, moving: null })
-  const taps = new Inbox<string>()
+  const view = createStore<RaceView>({
+    round: 0,
+    targetId: '',
+    sides: null,
+    child: 0,
+    parent: 0,
+    moving: null,
+    winner: null,
+    childSide: run.settings.raceSide,
+  })
+  const taps = new Inbox<{ who: Player; wordId: string }>()
 
-  async function move(who: 'child' | 'parent') {
-    view.set({ [who]: view.get()[who] + 1, moving: who })
-    await Promise.all([run.sound('drive'), run.wait(MOVE_MS)])
-    view.set({ moving: null })
+  function update(who: Player, change: Partial<RaceSide>) {
+    const { sides } = view.get()
+    if (sides) view.set({ sides: { ...sides, [who]: { ...sides[who], ...change } } })
+  }
+
+  /** One word: until someone taps it. Returns who did. */
+  async function playRound(target: Card, cards: Card[]): Promise<Player> {
+    const round = view.get().round + 1
+    const side = (order: Card[]): RaceSide => ({
+      cards: order,
+      targetId: target.wordId,
+      dimmed: [],
+      hintTarget: false,
+      picked: false,
+      locked: false,
+    })
+    const sides = { child: side(cards), parent: side(otherOrder(cards, target, run.rng)) }
+    run.newTrial()
+    view.set({ round, targetId: target.wordId, sides, moving: null })
+
+    // Only the child is measured. If the parent was faster, there was no answer.
+    let first: { wordId: string; heard: ReturnType<Run['heard']> } | undefined
+    let attempts = 0
+    const save = () =>
+      run.log({
+        kind: first ? 'selection' : 'activity',
+        wordId: target.wordId,
+        imageId: target.imageId,
+        ...(first && {
+          options: cards.map((c, position) => ({ ...c, position })),
+          chosenWordId: first.wordId,
+          chosenPosition: cards.findIndex((c) => c.wordId === first!.wordId),
+          firstTryCorrect: first.wordId === target.wordId,
+          attempts,
+          ...first.heard,
+        }),
+      })
+    run.unfinished = () => {
+      if (first) save()
+    }
+
+    await run.wait(LOOK_MS)
+    void run.say(target.wordId)
+    for (;;) {
+      const { who, wordId } = await run.tap(taps)
+      const { locked, dimmed } = view.get().sides![who]
+      if (locked || dimmed.includes(wordId)) continue
+      if (who === 'child') {
+        attempts++
+        first ??= { wordId, heard: run.heard() }
+      }
+      if (wordId === target.wordId) {
+        run.unfinished = null
+        save()
+        update(who, { picked: true })
+        return who
+      }
+      update(who, { locked: true, dimmed: [...dimmed, wordId] })
+      void run.mistake(target.wordId)
+      void run.wait(LOCK_MS).then(() => {
+        if (view.get().round === round) update(who, { locked: false })
+      })
+    }
   }
 
   async function play(): Promise<void> {
     const pool = run.snapshot.inPlay
     const words = pickWords(run.snapshot, squares * 2, run.rng)
     const places: number[] = []
-    let next = 0
-
-    const nextTurn = (turn: RaceView['turn']) => {
-      const target = words[next++ % words.length]
-      view.set({ turn, turnNumber: view.get().turnNumber + 1, choices: null })
-      return deal(target, pool, OPTIONS, places, run.rng)
-    }
-    const show = (choices: Choices) => view.set({ choices })
-
-    for (;;) {
+    for (let next = 0; ; next++) {
       if (run.timeUp()) return run.finish('time')
-      const mine = nextTurn('child')
-      await choose(run, taps, show, mine.cards, mine.card)
-      await move('child')
-      if (view.get().child >= squares) break
-
-      // The parent may miss on purpose: a wrong card passes the turn.
-      const theirs = nextTurn('parent')
-      run.newTrial()
-      run.view.set({ hint: 'התור שלך' })
-      const choices: Choices = {
-        cards: theirs.cards,
-        targetId: theirs.card.wordId,
-        dimmed: [],
-        hintTarget: false,
-        picked: false,
-      }
-      show(choices)
-      await run.wait(450)
-      void run.say(theirs.card.wordId)
-      const picked = await run.tap(taps)
-      run.view.set({ hint: '' })
-      if (picked === theirs.card.wordId) {
-        show({ ...choices, picked: true })
-        await run.sound('chime')
-        await move('parent')
-      } else {
-        show({ ...choices, dimmed: [picked] })
+      const { card, cards } = deal(words[next % words.length], pool, OPTIONS, places, run.rng)
+      const who = await playRound(card, cards)
+      const steps = view.get()[who] + 1
+      view.set({ [who]: steps, moving: who })
+      await run.sound('chime')
+      await Promise.all([run.say(card.wordId), run.wait(MOVE_MS)])
+      if (steps >= squares) {
+        view.set({ winner: who })
         await run.wait(900)
+        return run.finish('completed', who)
       }
     }
-    await run.wait(700)
-    run.finish('completed')
   }
 
-  return { view, taps, play, squares }
+  /** The players change places. */
+  function swap(): void {
+    const childSide = view.get().childSide === 'right' ? 'left' : 'right'
+    view.set({ childSide })
+    run.deps.save.settings({ raceSide: childSide })
+  }
+
+  return { view, taps, play, swap, squares }
 }

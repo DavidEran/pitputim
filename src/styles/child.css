@@ -34,11 +34,44 @@
   opacity: 0.75;
 }
 
-.scenery .truck {
+/* Every world has the same hills, and its own ground to move over. */
+.world-space .road,
+.world-heroes .road {
+  background: linear-gradient(#5a5f9b, #41457c);
+  border-top-color: #8f95d6;
+}
+.world-animals .road,
+.world-dinosaurs .road,
+.world-fairy .road {
+  background: linear-gradient(#93cf7c, #6fb35a);
+  border-top-color: #c4e8b2;
+}
+.world-sea .road {
+  background: linear-gradient(#5fb9e6, #2f86cc);
+  border-top-color: #c9eafb;
+}
+.world-sport .road {
+  background: linear-gradient(#6fbf62, #4a9c45);
+  border-top-color: #d6f0cd;
+}
+.scenery:not(.world-vehicles) .road::after {
+  opacity: 0;
+}
+.scenery.world-space,
+.scenery.world-heroes {
+  background: linear-gradient(#8f9be8, #e9e4fb 70%);
+}
+
+.scenery-racer {
   position: absolute;
-  bottom: 14px;
+  bottom: 12px;
   right: 3%;
   width: min(150px, 15.5vh);
+}
+
+.racer-art {
+  display: block;
+  width: 100%;
 }
 
 .cloud {
@@ -80,11 +113,17 @@
   place-items: center;
 }
 
-.parent-button {
+.top-bar {
   position: absolute;
   top: 14px;
-  left: 18px;
+  inset-inline: 18px;
   z-index: 2;
+  display: flex;
+  gap: 12px;
+}
+
+.child-button,
+.top-button {
   min-height: 48px;
   display: flex;
   align-items: center;
@@ -95,6 +134,17 @@
   background: rgb(255 255 255 / 0.85);
   color: var(--muted);
   font-size: 16px;
+}
+
+.child-button {
+  margin-inline-end: auto;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.child-button .racer-art {
+  width: 46px;
 }
 
 .pulse {
@@ -117,13 +167,7 @@
   gap: min(2.6vh, 24px);
   width: min(1180px, 100vw - 56px);
   height: min(740px, 100vh - 160px);
-  margin-bottom: 24px;
-}
-
-.game-grid[data-count='4'],
-.game-grid[data-count='5'],
-.game-grid[data-count='6'] {
-  grid-template-columns: repeat(3, 1fr);
+  margin-block: 26px 24px;
 }
 
 .game-button {
@@ -233,8 +277,165 @@
   font-size: 22px;
 }
 
-.empty-state .truck {
-  width: min(420px, 50vw);
+/* Not open yet: gray, with a lock that explains itself. */
+.game-button.locked {
+  --tint-light: #c3c9ce;
+  --tint: #9da5ac;
+}
+
+.game-button.locked .art {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.game-lock {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 14px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #69737d;
+  font-size: 18px;
+}
+
+.empty-state .racer-art {
+  width: min(360px, 42vw);
+  margin: 0 auto;
+}
+
+/* ---------- Bubbles ---------- */
+.bubble-back {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgb(47 52 64 / 0.28);
+  animation: fade-in 0.2s;
+}
+
+.bubble {
+  position: absolute;
+  width: min(560px, 100% - 48px);
+  max-height: calc(100% - 100px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 24px 28px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 12px 44px rgb(30 40 60 / 0.3);
+  font-size: 18px;
+  text-align: start;
+  animation: bubble 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.bubble.from-left {
+  top: 76px;
+  left: 18px;
+  transform-origin: 40px 0;
+}
+.bubble.from-right {
+  top: 76px;
+  right: 18px;
+  transform-origin: calc(100% - 40px) 0;
+}
+.bubble.from-middle {
+  inset: 0;
+  height: fit-content;
+  margin: auto;
+}
+
+@keyframes bubble {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+.bubble h2 {
+  margin: 0 0 14px;
+  padding-inline-end: 48px;
+  font-size: 23px;
+}
+
+.bubble h3 {
+  margin: 16px 0 4px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble-close {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f2eee6;
+  color: var(--muted);
+}
+
+.bubble-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.tips {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.child-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.child-choice {
+  min-height: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 3px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+}
+
+.child-choice .racer-art {
+  width: 86px;
+}
+
+.child-choice.on {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.child-choice.add {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- Around a game ---------- */
@@ -265,9 +466,11 @@
   --ground: #d8f0ec;
 }
 
-.is-paused *,
-.is-paused *::before,
-.is-paused *::after {
+/* The game stands still. The bubble over it doesn't. */
+.is-paused > :not(.bubble-back),
+.is-paused > :not(.bubble-back) *,
+.is-paused > :not(.bubble-back) *::before,
+.is-paused > :not(.bubble-back) *::after {
   animation-play-state: paused !important;
 }
 
@@ -288,22 +491,26 @@
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.1);
 }
 
-.hint-corner {
+.corner {
   position: absolute;
-  top: 22px;
-  left: 84px;
+  top: 14px;
+  left: 18px;
   z-index: 30;
-  margin: 0;
-  min-height: 34px;
-  padding: 4px 14px;
-  border-radius: 17px;
-  background: rgb(255 255 255 / 0.8);
-  color: var(--muted);
-  font-size: 17px;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 10px;
 }
 
-.hint-corner:empty {
-  visibility: hidden;
+.corner .corner-button {
+  position: static;
+}
+
+/* A word without a recording: plain text, and not something to tap. */
+.say-now {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
 }
 
 .stage {
@@ -376,13 +583,27 @@
   }
 }
 
-/* The picture fades, and the X on it stays clear. */
+/* The wrong card shakes its head. Its picture fades, and the X on it stays clear. */
 .card.dimmed {
-  transform: scale(0.94);
+  animation: shake 0.45s ease-in-out;
 }
 
 .card.dimmed .card-face {
-  opacity: 0.35;
+  opacity: 0.45;
+  box-shadow:
+    0 0 0 7px #e0604f,
+    var(--shadow);
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-9px);
+  }
+  40%,
+  80% {
+    transform: translateX(9px);
+  }
 }
 
 /* A green V on the right card, and a red X on a wrong one. */
@@ -447,19 +668,23 @@
   }
 }
 
+/* The right card glows green and dances a little. */
 .card.picked .card-face {
-  animation: picked 0.6s ease-out forwards;
+  box-shadow:
+    0 0 0 8px #62bb5d,
+    0 0 44px 12px rgb(124 220 118 / 0.75);
+  animation: dance 1.1s ease-in-out;
 }
 
-@keyframes picked {
-  40% {
-    transform: scale(1.12);
+@keyframes dance {
+  20% {
+    transform: scale(1.09) rotate(-2.500deg);
   }
-  100% {
-    transform: scale(1.06);
-    box-shadow:
-      0 0 0 8px #62bb5d,
-      0 0 50px 10px rgb(255 226 120 / 0.9);
+  45% {
+    transform: scale(1.07) rotate(2.500deg);
+  }
+  70% {
+    transform: scale(1.08) rotate(-1.500deg);
   }
 }
 
@@ -487,157 +712,51 @@
   transform: scale(0.94);
 }
 
-/* ---------- The naming moment ---------- */
-.naming {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: linear-gradient(#dff1fa 0 74%, #7b8590 74% 74.6%, #6f7984 74.6%);
-  animation: fade-in 0.25s;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.naming-card {
-  width: min(60vh, 60vw);
-  height: min(60vh, 60vw);
-  margin-bottom: 21vh;
-  padding: 1.6vh;
-  border-radius: 38px;
-  background: #fff;
-  box-shadow: var(--shadow);
-  z-index: 1;
-}
-
-.naming-card .picture {
-  border-radius: 26px;
-}
-
-.naming-ask .naming-card {
-  animation:
-    arrive 0.45s cubic-bezier(0.2, 1.3, 0.4, 1),
-    breathe 1.5s 0.45s ease-in-out infinite;
-}
-
-.naming-say .naming-card {
-  animation: say 0.5s ease-in-out;
-}
-
-@keyframes arrive {
-  from {
-    transform: scale(0.5);
-  }
-}
-
-@keyframes breathe {
-  50% {
-    transform: scale(1.045);
-  }
-}
-
-@keyframes say {
-  50% {
-    transform: scale(1.09);
-  }
-}
-
-.naming .truck {
-  position: absolute;
-  bottom: 4vh;
-  left: 5vw;
-  width: 42vh;
-  overflow: visible;
-  animation: drive-in 0.9s ease-out;
-}
-
-@keyframes drive-in {
-  from {
-    transform: translateX(110vw);
-  }
-}
-
-/* The card hops into the back of the truck, the lid shuts, and the truck drives off. Times match DUMP_MS and the truck sound. */
-.naming-dump .naming-card {
-  animation: into-truck 0.55s ease-in forwards;
-}
-
-@keyframes into-truck {
-  30% {
-    transform: translateY(-4vh) scale(0.8);
-  }
-  100% {
-    transform: translate(calc(-50vw + 5vw + 37vh), 39vh) scale(0.1);
-    opacity: 0.9;
-  }
-}
-
-.truck.dumping {
-  animation: drive-off 0.75s 1.15s ease-in forwards;
-}
-
-@keyframes drive-off {
-  12% {
-    transform: translateX(1.5vw);
-  }
-  100% {
-    transform: translateX(-70vw);
-  }
-}
-
-.truck-lid {
-  transform-origin: 306px 56px;
-}
-
-.naming .truck-lid {
-  transform: rotate(-62deg);
-}
-
-.dumping .truck-lid {
-  animation: lid 0.2s 0.55s ease-in both;
-}
-
-@keyframes lid {
-  from {
-    transform: rotate(-62deg);
-  }
-  to {
-    transform: rotate(0);
-  }
-}
-
-.dumping .truck-body {
-  animation: bounce 0.35s 0.55s ease-out;
-}
-
-@keyframes bounce {
-  30% {
-    transform: translateY(9px);
-  }
-  65% {
-    transform: translateY(-5px);
-  }
-}
-
-.truck-wheel {
+/* ---------- Racers: how each world moves ---------- */
+.wheel {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.naming-ask .truck-wheel {
-  animation: roll 0.9s ease-out;
+.moves-drive .racer-art {
+  animation: rattle 0.5s ease-in-out infinite;
+}
+.moves-fly .racer-art {
+  animation: float 2.2s ease-in-out infinite;
+}
+.moves-hop .racer-art {
+  animation: hop 1.3s ease-in-out infinite;
+}
+.moves-swim .racer-art {
+  animation: swim 2s ease-in-out infinite;
+}
+.moves-roll .racer-art {
+  animation: hop 1.5s ease-in-out infinite;
 }
 
-.dumping .truck-wheel {
-  animation: roll 0.75s 1.15s linear;
+@keyframes rattle {
+  50% {
+    transform: translateY(-1.500%);
+  }
 }
-
+@keyframes float {
+  50% {
+    transform: translateY(-7%);
+  }
+}
+@keyframes hop {
+  30% {
+    transform: translateY(-11%);
+  }
+  60% {
+    transform: none;
+  }
+}
+@keyframes swim {
+  50% {
+    transform: translateY(-5%) rotate(-5deg);
+  }
+}
 @keyframes roll {
   to {
     transform: rotate(-720deg);
@@ -679,11 +798,6 @@
     var(--shadow);
 }
 
-.pause-row {
-  display: flex;
-  gap: 16px;
-}
-
 .pause-small {
   display: flex;
   align-items: center;
@@ -705,19 +819,55 @@
     drop-shadow(0 4px 5px rgb(0 0 0 / 0.25));
 }
 
+.sticker .racer-art {
+  width: 1.45em;
+}
+
+.sticker.gold {
+  filter: drop-shadow(4px 0 0 #ffc53d) drop-shadow(-4px 0 0 #ffc53d) drop-shadow(0 4px 0 #ffc53d) drop-shadow(0 -4px 0 #ffc53d)
+    drop-shadow(0 0 16px rgb(255 197 61 / 0.9));
+}
+
 .end-screen {
   position: relative;
   height: 100%;
   overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 50% 42%, #fff6d6, #ffd98a 45%, #ffb95e);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: min(3vh, 26px);
+  padding: 24px;
+  background: radial-gradient(circle at 50% 30%, #fffdf8, #e6f1f8);
+}
+
+.end-screen.party {
+  background: radial-gradient(circle at 50% 26%, #fff6d6, #ffd98a 45%, #ffb95e);
+}
+
+.end-screen.party.world-space,
+.end-screen.party.world-heroes {
+  background: radial-gradient(circle at 50% 26%, #fdf4ff, #b9b3f2 48%, #7d7fd6);
+}
+
+.end-screen.party.world-sea {
+  background: radial-gradient(circle at 50% 26%, #f3fdff, #9adcf3 48%, #4ba9dc);
+}
+
+.end-screen.party.world-animals,
+.end-screen.party.world-dinosaurs,
+.end-screen.party.world-sport {
+  background: radial-gradient(circle at 50% 26%, #fdfff0, #c3e99a 48%, #82c765);
+}
+
+.end-screen.party.world-fairy {
+  background: radial-gradient(circle at 50% 26%, #fffafd, #ffc4dc 48%, #f08fba);
 }
 
 .end-rays {
   position: absolute;
   left: 50%;
-  top: 42%;
+  top: 26%;
   width: 200vmax;
   height: 200vmax;
   margin: -100vmax;
@@ -731,15 +881,84 @@
   }
 }
 
-.end-sticker {
+/* The racer crosses the screen in front of everything, and is gone. */
+.end-racer {
+  position: absolute;
+  z-index: 4;
+  bottom: 6vh;
+  left: 100%;
+  width: 46vh;
+  pointer-events: none;
+  animation: victory 2.6s 0.1s ease-in-out both;
+}
+
+.end-racer .wheel {
+  animation: roll 1.2s linear infinite;
+}
+
+@keyframes victory {
+  45%,
+  60% {
+    transform: translateX(calc(-50vw - 23vh));
+  }
+  100% {
+    transform: translateX(calc(-100vw - 50vh));
+  }
+}
+
+.end-racer.moves-fly {
+  animation-name: take-off;
+}
+
+@keyframes take-off {
+  0% {
+    transform: translate(calc(-20vw - 23vh), 60vh) rotate(24deg);
+  }
+  45%,
+  58% {
+    transform: translate(calc(-50vw - 23vh), -14vh) rotate(8deg);
+  }
+  100% {
+    transform: translate(calc(-80vw - 23vh), -140vh) rotate(4deg);
+  }
+}
+
+.end-top {
   position: relative;
   z-index: 2;
-  margin-bottom: 16vh;
-  font-size: 34vh;
-  line-height: 1;
-  animation:
-    pop-in 0.7s cubic-bezier(0.2, 1.7, 0.4, 1) backwards,
-    into-album 0.8s 3.4s ease-in forwards;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4vw;
+}
+
+.end-top h1 {
+  margin: 0;
+  font-size: min(9vh, 68px);
+  animation: pop-in 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+}
+
+.end-sticker {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  animation: pop-in 0.7s calc(0.9s + var(--i) * 0.5s) cubic-bezier(0.2, 1.7, 0.4, 1) backwards;
+}
+
+.end-sticker .sticker {
+  font-size: 19vh;
+}
+
+.end-sticker .sticker.gold {
+  font-size: 24vh;
+}
+
+.end-sticker p {
+  margin: 0;
+  padding: 6px 20px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.9);
+  font-size: 21px;
 }
 
 @keyframes pop-in {
@@ -748,29 +967,135 @@
   }
 }
 
-@keyframes into-album {
-  40% {
-    transform: translateY(-6vh) scale(0.8);
-  }
-  100% {
-    transform: translateY(43vh) scale(0.12);
-    opacity: 0;
-  }
+.end-summary {
+  position: relative;
+  z-index: 2;
+  width: min(1040px, 100%);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 26px 20px;
+  border-radius: 32px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: var(--shadow);
 }
 
-.end-album {
+.end-summary p {
+  margin: 0;
+}
+
+.end-score {
+  font-size: 24px;
+}
+
+.end-ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.end-words {
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+}
+
+.end-word {
+  width: min(118px, 14vh);
+  display: grid;
+  gap: 4px;
+  padding: 7px;
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+}
+
+.end-word.said {
+  border-color: var(--blue);
+  background: #e4f0fb;
+}
+
+.end-picture {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+
+.end-picture .card-face {
+  padding: 0;
+  border-radius: 13px;
+  box-shadow: none;
+}
+
+.end-mark,
+.end-said {
   position: absolute;
-  z-index: 1;
-  bottom: 4vh;
-  left: calc(50% - 11vh);
-  width: 22vh;
-  animation: album-bump 0.4s 4.15s ease-out;
+  bottom: -5px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 13px;
 }
 
-@keyframes album-bump {
-  50% {
-    transform: scale(1.18);
-  }
+.end-mark {
+  right: -5px;
+}
+.end-mark.right {
+  background: #3f9a4a;
+}
+.end-mark.wrong {
+  background: #d9503f;
+}
+
+.end-said {
+  left: -5px;
+  background: var(--blue);
+}
+
+.end-label {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.end-buttons {
+  flex: none;
+  display: flex;
+  gap: 16px;
+}
+
+.end-button {
+  min-height: 60px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 28px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: #fff;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.end-button.primary {
+  border: 0;
+  background: linear-gradient(#6cc46a, #3a9145);
+  color: #fff;
 }
 
 .confetti {
@@ -814,9 +1139,30 @@
   box-shadow: none;
 }
 
+.album-slot .sticker {
+  font-size: 64px;
+}
+
+.album-slot small {
+  position: absolute;
+  inset-inline: 6px;
+  bottom: 6px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.album-slot.gold {
+  background: #fff6d6;
+  box-shadow: 0 0 0 4px var(--yellow);
+}
+
 .album-count {
   position: absolute;
-  bottom: 8px;
+  top: 8px;
   left: 10px;
   min-width: 34px;
   padding: 2px 8px;
@@ -832,7 +1178,8 @@
   .recommended,
   .recommended::after,
   .pulse,
-  .end-rays {
+  .end-rays,
+  .racer-art {
     animation: none;
   }
 }

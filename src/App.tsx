@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { closeAbandonedRuns } from './db/store'
+import { chooseChild, closeAbandonedRuns } from './db/store'
 import type { GameId } from './db/types'
+import { lockOf } from './engine/menu'
 import { startScript, GameScreen, type Game } from './game/GameScreen'
 import { loadKit, startRun, type Kit } from './game/kit'
 import { GAME_LIST } from './games/games'
@@ -11,7 +12,7 @@ import { AlbumScreen } from './screens/AlbumScreen'
 import { InstallGuide } from './screens/InstallGuide'
 import { MainScreen } from './screens/MainScreen'
 import { PortraitOverlay } from './screens/PortraitOverlay'
-import { ParentArea } from './parent/ParentArea'
+import { ParentArea, type ParentStart } from './parent/ParentArea'
 import { usePwaUpdate } from './pwa/usePwaUpdate'
 import { FirstRun } from './setup/FirstRun'
 
@@ -19,8 +20,8 @@ type Screen =
   | { name: 'loading' }
   | { name: 'main'; kit: Kit }
   | { name: 'game'; game: Game }
-  | { name: 'album'; stickers: string[] }
-  | { name: 'parent'; start?: 'add-cards' }
+  | { name: 'album'; kit: Kit }
+  | { name: 'parent'; start?: ParentStart }
   | { name: 'setup' }
 
 export default function App() {
@@ -31,17 +32,19 @@ export default function App() {
   const [failure, setFailure] = useState<unknown>()
   const { needRefresh, update } = usePwaUpdate()
 
-  // A child taps the end screen many times: one load, or a late one would close the next game.
-  const goingHome = useRef(false)
-  const home = useCallback(() => {
-    if (goingHome.current) return
-    goingHome.current = true
+  // A child taps many times: one load, or a late one would close the next game.
+  const loading = useRef(false)
+  const reload = useCallback((next: (kit: Kit | undefined) => Screen) => {
+    if (loading.current) return
+    loading.current = true
     loadKit()
-      .then((kit) => setScreen(kit ? { name: 'main', kit } : { name: 'setup' }), setFailure)
+      .then((kit) => setScreen(next(kit)), setFailure)
       .finally(() => {
-        goingHome.current = false
+        loading.current = false
       })
   }, [])
+  const mainScreen = (kit: Kit | undefined): Screen => (kit ? { name: 'main', kit } : { name: 'setup' })
+  const home = useCallback(() => reload(mainScreen), [reload])
 
   // The app stays open for days, and a new day changes what is recommended.
   useEffect(() => {
@@ -63,9 +66,10 @@ export default function App() {
 
   if (failure) throw failure
 
-  function play(kit: Kit, game: GameId) {
-    setScreen({ name: 'game', game: startScript(GAME_LIST[game](startRun(kit, game))) })
-  }
+  const play = (kit: Kit, game: GameId): Screen => ({
+    name: 'game',
+    game: startScript(GAME_LIST[game](startRun(kit, game))),
+  })
 
   function content() {
     if (guide) return <InstallGuide onContinue={() => setContinued(true)} />
@@ -75,18 +79,29 @@ export default function App() {
       case 'setup':
         return <FirstRun onDone={() => setScreen({ name: 'parent', start: 'add-cards' })} />
       case 'game':
-        return <GameScreen game={screen.game} onExit={home} />
+        return (
+          <GameScreen
+            key={screen.game.run.session.id}
+            game={screen.game}
+            onExit={home}
+            // With what was just learned, and with new words.
+            onAgain={() =>
+              reload((kit) => (kit && !lockOf(kit.snapshot, screen.game.run.game) ? play(kit, screen.game.run.game) : mainScreen(kit)))
+            }
+          />
+        )
       case 'album':
-        return <AlbumScreen stickers={screen.stickers} onBack={home} />
+        return <AlbumScreen kit={screen.kit} onBack={home} />
       case 'parent':
         return <ParentArea start={screen.start} onExit={home} needRefresh={needRefresh} update={update} />
       case 'main':
         return (
           <MainScreen
             kit={screen.kit}
-            onPlay={(game) => play(screen.kit, game)}
-            onAlbum={() => setScreen({ name: 'album', stickers: screen.kit.stickers })}
-            onOpenParent={() => setScreen({ name: 'parent' })}
+            onPlay={(game) => setScreen(play(screen.kit, game))}
+            onAlbum={() => setScreen({ name: 'album', kit: screen.kit })}
+            onOpenParent={(start) => setScreen({ name: 'parent', start })}
+            onChild={(id) => chooseChild(id).then(home, setFailure)}
           />
         )
     }

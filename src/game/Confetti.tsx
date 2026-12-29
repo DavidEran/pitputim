@@ -14,10 +14,12 @@ interface Piece {
   spin: number
   turn: number
   shape: number
+  /** Some of the pieces are little pictures. */
+  emoji?: string
 }
 
-/** Confetti thrown up from both bottom corners, falling over the whole screen. */
-export function Confetti() {
+/** Confetti thrown up from both bottom corners, falling over the whole screen, with small pictures in it. */
+export function Confetti({ emoji }: { emoji: string[] }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current
@@ -43,6 +45,8 @@ export function Confetti() {
         spin: (Math.random() - 0.5) * 9,
         turn: Math.random() * 6,
         shape: i % 3,
+        // An odd number, or they would all come from one corner.
+        emoji: i % 5 === 0 ? emoji[(i / 5) % emoji.length] : undefined,
       }
     })
     let frame = 0
@@ -64,6 +68,12 @@ export function Confetti() {
         ctx.save()
         ctx.translate(p.x, p.y)
         ctx.rotate(p.turn)
+        if (p.emoji) {
+          ctx.font = `${p.size * 2.4}px sans-serif`
+          ctx.fillText(p.emoji, -p.size * 1.2, p.size)
+          ctx.restore()
+          continue
+        }
         ctx.scale(1, Math.cos(p.turn * 1.7))
         ctx.fillStyle = p.color
         if (p.shape === 0) ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66)
@@ -79,6 +89,7 @@ export function Confetti() {
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [])
+    // The pictures belong to the world of the run, and stay the same.
+  }, [emoji])
   return <canvas ref={ref} className="confetti" aria-hidden="true" />
 }

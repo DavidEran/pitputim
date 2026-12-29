@@ -15,7 +15,7 @@ export function trueFalseGame(run: Run): Game {
       if (!card) return null
       const button = (answer: boolean) => {
         const right = answer === expected
-        const state = correction ? 'away' : answered ? (right ? 'picked' : 'faded') : missed ? (right ? 'wiggle' : 'dimmed') : ''
+        const state = correction ? 'away' : answered ? (right ? 'picked' : 'faded') : missed && !right ? 'dimmed' : ''
         return (
           <button
             type="button"
@@ -32,7 +32,7 @@ export function trueFalseGame(run: Run): Game {
         <div className="stage">
           <div className="truefalse-row">
             {button(true)}
-            <div className={`card truefalse-card ${correction ? 'correction' : ''}`} key={`${trial}-${correction}`}>
+            <div className={`card truefalse-card ${correction ? 'correction' : missed ? 'missed' : ''}`} key={`${trial}-${correction}`}>
               <span className="card-face">
                 <CardImage run={run} card={card} />
               </span>

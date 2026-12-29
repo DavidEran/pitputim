@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { db, SCHEMA_VERSION } from '../db/db'
+import { migrateV1, type TablesV1 } from '../db/migrate'
 import type { StoredBlob } from '../db/types'
 import { dayKey } from '../engine/days'
 
@@ -10,18 +11,8 @@ import { dayKey } from '../engine/days'
 
 const APP = 'pitputim'
 const DATA_JSON = 'data.json'
-const TABLES = [
-  'children',
-  'sets',
-  'words',
-  'images',
-  'sessions',
-  'trials',
-  'namings',
-  'recaps',
-  'uses',
-  'stickers',
-] as const
+const TABLES = ['children', 'sets', 'words', 'marks', 'images', 'sessions', 'trials', 'said', 'stickers'] as const
+const TABLES_V1 = ['children', 'sets', 'words', 'images', 'sessions', 'trials', 'recaps', 'uses', 'stickers'] as const
 type TableName = (typeof TABLES)[number]
 
 interface BlobEntry {
@@ -101,7 +92,9 @@ function isBackupData(value: unknown): value is BackupData {
     typeof d.createdAt === 'number' &&
     Array.isArray(d.blobs) &&
     typeof d.tables === 'object' &&
-    TABLES.every((name) => Array.isArray(d.tables?.[name]))
+    (d.schemaVersion === 1 ? TABLES_V1 : TABLES).every((name) =>
+      Array.isArray((d.tables as Record<string, unknown>)[name]),
+    )
   )
 }
 
@@ -126,10 +119,11 @@ export function readBackup(bytes: Uint8Array): { ok: true; backup: Backup } | { 
     if (!content) return { ok: false, error: 'damaged' }
     blobs.push({ id: b.id, kind: b.kind, data: new Blob([content as Uint8Array<ArrayBuffer>], { type: b.type }) })
   }
-  return {
-    ok: true,
-    backup: { createdAt: data.createdAt, counts: count(data.tables, blobs), tables: data.tables, blobs },
-  }
+  const tables =
+    data.schemaVersion === 1
+      ? (migrateV1(data.tables as unknown as TablesV1) as unknown as BackupData['tables'])
+      : data.tables
+  return { ok: true, backup: { createdAt: data.createdAt, counts: count(tables, blobs), tables, blobs } }
 }
 
 /** Replaces everything stored with the backup, or changes nothing if any part fails. */
@@ -148,6 +142,7 @@ const DAY = 24 * 60 * 60 * 1000
 export async function needsBackup(now: number): Promise<boolean> {
   const words = await db.words.toArray()
   if (!words.length) return false
-  const last = (await db.meta.get('lastBackupAt'))?.value
+  const row = await db.meta.get('lastBackupAt')
+  const last = row?.key === 'lastBackupAt' ? row.value : undefined
   return last === undefined ? now - Math.min(...words.map((w) => w.createdAt)) > DAY : now - last > 7 * DAY
 }

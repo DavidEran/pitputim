@@ -4,10 +4,10 @@ import { addPhotos, replacePhoto } from '../db/store'
 import { cropPhoto, dragCrop, openPhoto, turnPhoto, wholePhoto, type Corner, type Crop, type Photo } from '../media/image'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
-import { CameraIcon, CardsIcon, CheckIcon, PhotoIcon, PhotosIcon, RotateIcon } from '../ui/icons'
+import { CameraIcon, CheckIcon, PencilIcon, PhotoIcon, PhotosIcon, RotateIcon } from '../ui/icons'
 import { targetSet } from './AddPages'
 import { wordsById } from './data'
-import { useWork, type PageProps } from './nav'
+import { useWork, type PageProps, type Target } from './nav'
 import { PageFrame, WordTile } from './parts'
 
 const START: Crop = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 }
@@ -19,16 +19,16 @@ const countPhotos = (n: number) => (n === 1 ? 'תמונה אחת' : `${n} תמו
  * The family's own pictures, one at a time or many at once (spec §10.1). They are
  * stored right away, and the parent names and records them now or later.
  */
-export function PhotoPage({ data, nav, setId }: PageProps & { setId?: string }) {
+export function PhotoPage({ data, nav, target }: PageProps & { target: Target }) {
   const [photo, setPhoto] = useState<Photo | null>(null)
   const [busy, work] = useWork(nav)
   const [progress, setProgress] = useState('')
   const [failed, setFailed] = useState(0)
-  const [added, setAdded] = useState<{ setId?: string; wordIds: string[] }>({ setId, wordIds: [] })
+  const [added, setAdded] = useState<{ setId?: string; wordIds: string[] }>({ setId: target.setId, wordIds: [] })
   const words = wordsById(data, added.wordIds)
 
   async function store(photos: Blob[], into: typeof added): Promise<typeof added> {
-    const id = await targetSet(data, into.setId)
+    const id = await targetSet(data, { ...target, setId: into.setId })
     const next = { setId: id, wordIds: [...into.wordIds, ...(await addPhotos(id, photos))] }
     setAdded(next)
     return next
@@ -79,8 +79,8 @@ export function PhotoPage({ data, nav, setId }: PageProps & { setId?: string }) 
       title="תמונות משלכם"
       actions={
         !some && (
-          <button type="button" className="button" onClick={() => nav.swap({ name: 'library', setId })}>
-            <CardsIcon /> ציורים מוכנים
+          <button type="button" className="button" onClick={() => nav.swap({ ...target, name: 'library' })}>
+            <PencilIcon /> ציורים מוכנים
           </button>
         )
       }

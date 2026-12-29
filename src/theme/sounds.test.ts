@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import type { SoundName } from '../game/run'
 import { renderSound } from './sounds'
 
-const NAMES: SoundName[] = ['chime', 'pop', 'whoosh', 'truck', 'drive', 'fanfare', 'tick']
+const NAMES: SoundName[] = ['chime', 'pop', 'whoosh', 'oops', 'fanfare', 'tick']
 
 test.each(NAMES)('%s can be heard, does not clip, and ends quietly', (name) => {
   const samples = renderSound(name)

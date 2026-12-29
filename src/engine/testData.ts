@@ -1,4 +1,4 @@
-import type { CardSet, GameId, PracticeScope, Session, Trial, Word } from '../db/types'
+import { DEFAULT_SETTINGS, type CardSet, type Child, type GameId, type Said, type Session, type Settings, type Trial, type Word } from '../db/types'
 import { dayKey } from './days'
 import type { Rng } from './random'
 import { buildSnapshot, type GameData, type Snapshot } from './snapshot'
@@ -19,7 +19,10 @@ export function seeded(seed = 1): Rng {
 
 let serial = 0
 
-export const word = (id: string, over: Partial<Word> = {}): Word => ({
+/** A word, with what a parent may have marked on it. */
+export type TestWord = Word & { knownSince?: number; off?: boolean }
+
+export const word = (id: string, over: Partial<TestWord> = {}): TestWord => ({
   id,
   label: id,
   category: 'noun',
@@ -33,8 +36,6 @@ export const cardSet = (id: string, wordIds: string[], over: Partial<CardSet> = 
   name: id,
   wordIds,
   createdAt: 0,
-  pinned: false,
-  archived: false,
   ...over,
 })
 
@@ -42,6 +43,7 @@ export function trial(wordId: string, over: Partial<Trial> = {}): Trial {
   const ts = over.ts ?? NOW
   return {
     id: `t${serial++}`,
+    childId: 'c',
     sessionId: 's',
     dayKey: dayKey(ts),
     game: 'find',
@@ -69,24 +71,43 @@ export const session = (game: GameId, startedAt = NOW): Session => ({
   appVersion: 'test',
 })
 
+export const said = (wordId: string, ts: number, over: Partial<Said> = {}): Said => ({
+  id: `x${serial++}`,
+  childId: 'c',
+  wordId,
+  dayKey: dayKey(ts),
+  ts,
+  ...over,
+})
+
+export const child = (over: Partial<Child> = {}, settings: Partial<Settings> = {}): Child => ({
+  id: 'c',
+  name: 'Test',
+  worlds: ['vehicles'],
+  setsOff: [],
+  createdAt: 0,
+  settings: { ...DEFAULT_SETTINGS, ...settings },
+  ...over,
+})
+
 export function snapshot(
-  data: Partial<GameData>,
-  scope: PracticeScope = { mode: 'auto' },
+  data: Partial<GameData> & { words?: TestWord[] },
+  who: Child = child(),
   now = NOW,
 ): Snapshot {
-  const words = data.words ?? []
+  const words: TestWord[] = data.words ?? []
   return buildSnapshot(
     {
       sets: [cardSet('set', words.map((w) => w.id))],
       images: words.map((w) => ({ id: `${w.id}-image`, wordId: w.id, source: 'library', role: 'practice', createdAt: 0 })),
       trials: [],
       sessions: [],
-      recaps: [],
-      uses: [],
+      said: [],
+      marks: words.map((w) => ({ childId: 'c', wordId: w.id, knownSince: w.knownSince, hidden: w.off })),
       ...data,
       words,
     },
-    scope,
+    who,
     now,
   )
 }

@@ -1,116 +1,174 @@
 import { useState } from 'react'
-import { gameSummaries, progressRows, type ProgressRow } from '../engine/progress'
+import { removeSaid } from '../db/store'
+import type { Said } from '../db/types'
+import { journal, progressRows, type DayLog, type ProgressRow } from '../engine/progress'
+import type { Stage } from '../engine/stages'
 import { GAME_NAMES } from '../ui/GameArt'
-import { agoText, labelOf, stageName } from './data'
+import { CheckIcon, CrossIcon, PlusIcon, SpeechIcon } from '../ui/icons'
+import { dayText, labelOf, ofChild } from './data'
 import type { PageProps } from './nav'
-import { Choice, PageFrame, WordPicture } from './parts'
+import { Choice, PageFrame, WordTile } from './parts'
 
-type Order = 'weakest' | 'word' | 'stage' | 'seen'
+type Tab = 'words' | 'journal'
 
-const TREND = { up: '▲ משתפר', down: '▼ יורד', same: '' }
-
-function sortRows(rows: ProgressRow[], order: Order): ProgressRow[] {
-  const by: Record<Order, (a: ProgressRow, b: ProgressRow) => number> = {
-    weakest: () => 0,
-    word: (a, b) => labelOf(a.info).localeCompare(labelOf(b.info), 'he'),
-    stage: (a, b) => b.info.stage - a.info.stage,
-    seen: (a, b) => b.info.lastSeen - a.info.lastSeen,
-  }
-  return [...rows].sort(by[order])
+const ABOUT: Record<Tab, string> = {
+  words: 'כאן רואים אילו מילים עוד חדשות ואילו כבר מוכרות. הקשה על מילה פותחת את כל הפרטים שלה.',
+  journal: 'כאן נשמר כל מה שקרה: במה שיחקתם, מה היה נכון, ואילו מילים נאמרו בקול.',
 }
 
-/** How each word is going, and which games are played (spec §11.1). */
-export function ProgressPage({ data, nav }: PageProps) {
-  const [order, setOrder] = useState<Order>('weakest')
-  const now = Date.now()
-  const rows = sortRows(progressRows(data.snapshot), order)
-  const games = gameSummaries(data.snapshot, now)
-  const { gender } = data.child
-  const known = rows.filter((r) => r.info.stage > 0).length
+/** How it is going (spec §11): the words by how well they are known, and a journal of every day. */
+export function ProgressPage({ data, nav, tab, onTab }: PageProps & { tab: Tab; onTab: (tab: Tab) => void }) {
   return (
-    <PageFrame nav={nav} title="התקדמות">
-      <div className="toolbar">
-        <Choice<Order>
-          label="סדר"
-          value={order}
+    <PageFrame
+      nav={nav}
+      title={ofChild(data, 'התקדמות')}
+      about={ABOUT[tab]}
+      actions={
+        <Choice<Tab>
+          label="מה להראות"
+          value={tab}
           options={[
-            { value: 'weakest', text: 'הכי קשות קודם' },
-            { value: 'stage', text: 'לפי שלב' },
-            { value: 'seen', text: 'לפי זמן' },
-            { value: 'word', text: 'א-ב' },
+            { value: 'words', text: 'מילים' },
+            { value: 'journal', text: 'יומן' },
           ]}
-          onChange={setOrder}
+          onChange={onTab}
         />
-        <span className="foot-note">
-          {known} מתוך {rows.length} מוכרות
-        </span>
-      </div>
-      <table className="progress">
-        <thead>
-          <tr>
-            <th colSpan={2}>מילה</th>
-            <th>שלב</th>
-            <th>נכון בפעם הראשונה</th>
-            <th>במשחק</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ info, accuracy, trend }) => (
-            <tr key={info.word.id} onClick={() => nav.open({ name: 'word', id: info.word.id })}>
-              <td className="cell-picture">
-                <WordPicture info={info} />
-              </td>
-              <td>
-                <button type="button" className="row-link">
-                  {labelOf(info)}
-                </button>
-              </td>
-              <td>
-                <span className={`badge stage-${info.stage}`}>{stageName(info.stage, gender)}</span>
-                {info.stage === 1 && info.word.knownSince !== undefined && <small> סימנתם כמוכרת</small>}
-              </td>
-              <td>
-                {accuracy === undefined ? (
-                  <small>{info.n ? 'אין עדיין מספיק נתונים' : 'עוד אין נתונים'}</small>
-                ) : (
-                  <span className="accuracy">
-                    <span className="bar" aria-hidden="true">
-                      <span style={{ width: `${accuracy * 100}%` }} />
-                    </span>
-                    <span>
-                      {Math.round(accuracy * info.n)} מתוך {info.n}
-                    </span>
-                    {trend && trend !== 'same' && <small className={`trend ${trend}`}>{TREND[trend]}</small>}
-                  </span>
-                )}
-              </td>
-              <td>
-                <small>{info.lastSeen ? agoText(info.lastSeen, now) : 'עוד לא'}</small>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      }
+    >
+      {tab === 'words' ? <Words data={data} nav={nav} /> : <Journal data={data} nav={nav} />}
+    </PageFrame>
+  )
+}
+
+const GROUPS: { title: string; note: string; stages: Stage[]; tint: string }[] = [
+  { title: 'נאמרות בקול', note: 'נאמרו בקול בכמה ימים שונים.', stages: [2, 3], tint: 'said' },
+  { title: 'מוכרות', note: 'מזוהות נכון כמעט תמיד, או סומנו כמוכרות.', stages: [1], tint: 'known' },
+  { title: 'חדשות', note: 'עוד לומדים אותן. הקשות ביותר מופיעות ראשונות.', stages: [0], tint: 'new' },
+]
+
+const TREND = { up: '▲', down: '▼', same: '' }
+
+function Words({ data, nav }: PageProps) {
+  const rows = progressRows(data.snapshot)
+  if (!rows.length) return <p className="empty-note">עוד אין מילים במשחק.</p>
+  const score = ({ info: { n, accuracy }, trend }: ProgressRow) =>
+    n > 0 && (
+      <span className={`badge trend ${trend ?? ''}`}>
+        {Math.round(accuracy * n)} מתוך {n} {trend && TREND[trend]}
+      </span>
+    )
+  return (
+    <>
+      {GROUPS.map(({ title, note, stages, tint }) => {
+        const own = rows.filter((r) => stages.includes(r.info.stage))
+        return (
+          <section key={title} className={`group progress-group ${tint}`}>
+            <h2>
+              {title} <span className="count">{own.length}</span>
+            </h2>
+            <p className="note">{note}</p>
+            {own.length > 0 && (
+              <div className="tiles">
+                {own.map((r) => (
+                  <WordTile
+                    key={r.info.word.id}
+                    info={r.info}
+                    badge={score(r)}
+                    onClick={() => nav.open({ name: 'word', id: r.info.word.id })}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
       <p className="note">
-        נספרות עד 10 הפעמים האחרונות של כל מילה ב"מצא", "מירוץ" ו"מה חסר?". מילה הופכת למוכרת אחרי 8 נכונות מתוך 10,
-        לאורך יומיים לפחות. אלה כללי אצבע ולא אבחון.
+        "7 מתוך 10": כמה פעמים המילה זוהתה נכון בניסיון הראשון, ב-10 הפעמים האחרונות. מילה הופכת למוכרת אחרי 8 נכונות
+        מתוך 10, ביומיים שונים לפחות. אלה כללי אצבע ולא אבחון.
       </p>
-      <section className="panel">
-        <h2>המשחקים בשבועיים האחרונים</h2>
-        {games.length ? (
-          <ul className="game-summary">
-            {games.map((g) => (
-              <li key={g.game}>
-                <b>{GAME_NAMES[g.game]}</b>
-                <span>{g.runs === 1 ? 'פעם אחת' : `${g.runs} פעמים`}</span>
-                <span>{g.minutes < 1 ? 'פחות מדקה' : g.minutes === 1 ? 'דקה' : `${g.minutes} דקות`}</span>
+    </>
+  )
+}
+
+const DAYS_SHOWN = 7
+
+function Journal({ data, nav }: PageProps) {
+  const [shown, setShown] = useState(DAYS_SHOWN)
+  const { today } = data.snapshot
+  const days = journal(data.snapshot, data.said)
+  // Today is always there, to add a word that was said.
+  if (days[0]?.dayKey !== today) days.unshift({ dayKey: today, sessions: [], said: [] })
+  return (
+    <>
+      {days.slice(0, shown).map((log) => (
+        <Day key={log.dayKey} log={log} data={data} nav={nav} />
+      ))}
+      {days.length > shown && (
+        <button type="button" className="button wide" onClick={() => setShown(shown + 14)}>
+          ימים קודמים
+        </button>
+      )}
+    </>
+  )
+}
+
+function Day({ log, data, nav }: PageProps & { log: DayLog }) {
+  const label = (wordId: string) => {
+    const info = data.snapshot.info.get(wordId)
+    return info ? labelOf(info) : 'מילה שנמחקה'
+  }
+  const gameOf = new Map(data.snapshot.sessions.map((s) => [s.id, GAME_NAMES[s.game]]))
+  const where = ({ sessionId, outside, note }: Said) =>
+    [(sessionId && gameOf.get(sessionId)) || (outside ? 'מחוץ למשחק' : ''), note].filter(Boolean).join(', ')
+  return (
+    <section className="panel day">
+      <div className="day-head">
+        <h2>{dayText(log.dayKey, Date.now())}</h2>
+        <button type="button" className="button" onClick={() => nav.open({ name: 'said', dayKey: log.dayKey })}>
+          <PlusIcon /> מילה שנאמרה מחוץ למשחק
+        </button>
+      </div>
+      {log.sessions.map(({ session, results }) => {
+        const judged = results.filter((r) => r.right !== undefined)
+        const minutes = Math.max(1, Math.round((session.activeMs ?? 0) / 60_000))
+        return (
+          <div key={session.id} className="day-game">
+            <p>
+              <b>{GAME_NAMES[session.game]}</b>{' '}
+              <small>
+                {minutes === 1 ? 'דקה' : `${minutes} דקות`}
+                {judged.length > 0 && ` · ${judged.filter((r) => r.right).length} מתוך ${judged.length} נכון בפעם הראשונה`}
+              </small>
+            </p>
+            <ul className="day-words">
+              {results.map(({ wordId, right }) => (
+                <li key={wordId} className={right === undefined ? '' : right ? 'right' : 'wrong'}>
+                  {right !== undefined && (right ? <CheckIcon /> : <CrossIcon />)}
+                  {label(wordId)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+      {log.said.length > 0 && (
+        <div className="day-game">
+          <p className="day-said">
+            <SpeechIcon /> <b>נאמרו בקול</b>
+          </p>
+          <ul className="day-words">
+            {log.said.map((x) => (
+              <li key={x.id} className="said">
+                {label(x.wordId)} <small>{where(x)}</small>
+                <button type="button" aria-label={`למחוק את "${label(x.wordId)}" מהיומן`} onClick={() => nav.attempt(() => removeSaid(x.id))}>
+                  <CrossIcon />
+                </button>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="empty-note">עוד לא שיחקתם.</p>
-        )}
-      </section>
-    </PageFrame>
+        </div>
+      )}
+      {!log.sessions.length && !log.said.length && <p className="note">עוד לא שיחקתם היום.</p>}
+    </section>
   )
 }
