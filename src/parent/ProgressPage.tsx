@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { removeSaid } from '../db/store'
 import type { Said } from '../db/types'
 import { journal, progressRows, type DayLog, type ProgressRow } from '../engine/progress'
-import type { Stage } from '../engine/stages'
+import { THRESHOLDS, type Stage } from '../engine/stages'
 import { GAME_NAMES } from '../ui/GameArt'
 import { CheckIcon, CrossIcon, PlusIcon, SpeechIcon } from '../ui/icons'
+import { howText } from '../ui/saidHow'
 import { dayText, labelOf, ofChild } from './data'
 import type { PageProps } from './nav'
 import { Choice, PageFrame, WordTile } from './parts'
@@ -41,7 +42,7 @@ export function ProgressPage({ data, nav, tab, onTab }: PageProps & { tab: Tab; 
 }
 
 const GROUPS: { title: string; note: string; stages: Stage[]; tint: string }[] = [
-  { title: 'נאמרות בקול', note: 'נאמרו בקול בכמה ימים שונים.', stages: [2, 3], tint: 'said' },
+  { title: 'נאמרות בקול', note: `מילה מגיעה לכאן אחרי שנאמרה ב-${THRESHOLDS.recapDays} ימים שונים, לבד או אחרי רמז.`, stages: [2, 3], tint: 'said' },
   { title: 'מוכרות', note: 'מזוהות נכון כמעט תמיד, או סומנו כמוכרות.', stages: [1], tint: 'known' },
   { title: 'חדשות', note: 'עוד לומדים אותן. הקשות ביותר מופיעות ראשונות.', stages: [0], tint: 'new' },
 ]
@@ -67,6 +68,7 @@ function Words({ data, nav }: PageProps) {
               {title} <span className="count">{own.length}</span>
             </h2>
             <p className="note">{note}</p>
+            {tint === 'said' && <OnTheWay rows={rows} />}
             {own.length > 0 && (
               <div className="tiles">
                 {own.map((r) => (
@@ -87,6 +89,18 @@ function Words({ data, nav }: PageProps) {
         מתוך 10, ביומיים שונים לפחות. אלה כללי אצבע ולא אבחון.
       </p>
     </>
+  )
+}
+
+/** Words that were said, but not on enough days yet. */
+function OnTheWay({ rows }: { rows: ProgressRow[] }) {
+  const { recapDays } = THRESHOLDS
+  const words = rows.filter(({ info }) => info.stage < 2 && info.saidDays > 0)
+  if (!words.length) return null
+  return (
+    <p className="note on-the-way">
+      <SpeechIcon /> בדרך לכאן: {words.map(({ info }) => `${labelOf(info)} (${info.saidDays} מתוך ${recapDays} ימים)`).join(', ')}
+    </p>
   )
 }
 
@@ -118,8 +132,8 @@ function Day({ log, data, nav }: PageProps & { log: DayLog }) {
     return info ? labelOf(info) : 'מילה שנמחקה'
   }
   const gameOf = new Map(data.snapshot.sessions.map((s) => [s.id, GAME_NAMES[s.game]]))
-  const where = ({ sessionId, outside, note }: Said) =>
-    [(sessionId && gameOf.get(sessionId)) || (outside ? 'מחוץ למשחק' : ''), note].filter(Boolean).join(', ')
+  const where = ({ sessionId, outside, how, note }: Said) =>
+    [howText(how), (sessionId && gameOf.get(sessionId)) || (outside ? 'מחוץ למשחק' : ''), note].filter(Boolean).join(', ')
   return (
     <section className="panel day">
       <div className="day-head">

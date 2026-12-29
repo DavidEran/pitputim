@@ -43,6 +43,15 @@ describe('words in play', () => {
     expect(s.info.get('b')!.stage).toBe(2)
   })
 
+  test('repeating a word after a parent is no sign of knowing it', () => {
+    const on = (how?: 'alone' | 'hint' | 'repeat') => [1, 2, 3].map((d) => said('b', NOW - d * DAY, { how, outside: true }))
+    const b = (marks: ReturnType<typeof on>) => snapshot({ words, sets, said: marks }).info.get('b')!
+    expect(b(on('repeat'))).toMatchObject({ stage: 0, saidDays: 0 })
+    expect(b(on('hint'))).toMatchObject({ stage: 3, saidDays: 3 })
+    // Marks from before version 1.3 don't say how, and still count.
+    expect(b(on())).toMatchObject({ stage: 3, saidDays: 3 })
+  })
+
   test('leave out a photo until it has a name or a recording', () => {
     const waiting = word('d', { label: '' })
     expect(ids(snapshot({ words: [waiting, word('c')], sets }).inPlay)).toEqual(['c'])

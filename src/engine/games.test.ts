@@ -57,6 +57,23 @@ describe('the wrong cards', () => {
     expect(pickDistractors(s.info.get('t')!, s.inPlay, 4, seeded())).toHaveLength(4)
   })
 
+  test('a new word always stands next to another new word, so ruling out is not enough', () => {
+    const known = wordsOf(names(4, 'k'), { knownSince: 1 })
+    const s = snapshot({ words: [word('t', { oppositeWordId: 'opp' }), word('opp'), word('new'), ...known] })
+    for (const rng of rngs) {
+      const beside = ids(pickDistractors(s.info.get('t')!, s.inPlay, 2, rng))
+      expect(beside[0]).toBe('new')
+      expect(beside[1]).toMatch(/^k/)
+    }
+    // Its opposite is new too, but side by side they ask about more than the word.
+    const pair = snapshot({ words: [word('t', { oppositeWordId: 'opp' }), word('opp'), ...known] })
+    for (const rng of rngs) expect(ids(pickDistractors(pair.info.get('t')!, pair.inPlay, 2, rng))).not.toContain('opp')
+    // The other form of a known verb is new, and counts as well.
+    const eat = { category: 'verb' as const, verb: 'eat' }
+    const forms = snapshot({ words: [word('t'), word('new', { ...eat, form: 'm' }), word('k', { ...eat, form: 'f', knownSince: 1 }), ...known] }, child({}, { verbForms: 'both' }))
+    for (const rng of rngs) expect(ids(pickDistractors(forms.info.get('t')!, forms.inPlay, 2, rng))[0]).toBe('new')
+  })
+
   test('a known word is shown with the word it is most confused with', () => {
     const wrong = Array.from({ length: 3 }, () => trial('t', { firstTryCorrect: false, chosenWordId: 'mixed', ts: NOW - DAY }))
     const s = snapshot({ words: [word('t', { knownSince: NOW }), ...wordsOf(['mixed', 'x', 'y', 'z'])], trials: wrong })

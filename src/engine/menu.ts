@@ -18,25 +18,30 @@ export const GAMES: GameId[] = [
   'truefalse',
   'missing',
 ]
-/** Games about the word that was said. */
-const LISTENING: GameId[] = ['find', 'race', 'light', 'bubbles', 'truefalse', 'missing']
+/** Games about the word that was said. The one that asks for a word from memory comes early. */
+const LISTENING: GameId[] = ['find', 'missing', 'race', 'light', 'bubbles', 'truefalse']
+/** Teach is one of them: a word that was heard before gets a moment to be remembered. */
+const WORD_GAMES: GameId[] = ['teach', ...LISTENING]
 /** What is fun in between. */
 const REWARDS: GameId[] = ['puzzle', 'memory', 'peek', 'sort']
 
 /** Never shown, and not marked as known. */
 export const needsTeaching = (w: WordInfo): boolean => w.trials.length === 0 && w.stage === 0
 
-/** Right at the first try the last two times: not known yet, but sure enough for a game that plays with wrong names. */
-const looksKnown = (w: WordInfo): boolean => {
-  const last = w.trials.filter(isSelection).slice(-2)
-  return last.length === 2 && last.every((t) => t.firstTryCorrect)
+/** Right at the first try the last `count` times, and not all of them on one day if `days` says so. */
+const rightInARow = (w: WordInfo, count: number, days = 1): boolean => {
+  const last = w.trials.filter(isSelection).slice(-count)
+  return last.length === count && last.every((t) => t.firstTryCorrect) && new Set(last.map((t) => t.dayKey)).size >= days
 }
 
-/** The words in play that the child understands. */
-export const knownWords = (s: Snapshot): WordInfo[] => s.inPlay.filter((w) => w.stage >= 1 || looksKnown(w))
+/** The words in play that the child seems to understand: enough to remember which one is missing. */
+export const knownWords = (s: Snapshot): WordInfo[] => s.inPlay.filter((w) => w.stage >= 1 || rightInARow(w, 2))
+
+/** True or False also says wrong names, and a word that got in by luck could be learned wrong. */
+export const sureWords = (s: Snapshot): WordInfo[] => s.inPlay.filter((w) => w.stage >= 1 || rightInARow(w, 3, 2))
 
 /** What a game needs before it opens (spec §5.1). */
-const NEEDS: Record<GameId, { words: number; known?: number; baskets?: boolean }> = {
+const NEEDS: Record<GameId, { words: number; known?: number; sure?: number; baskets?: boolean }> = {
   teach: { words: 1 },
   find: { words: 2 },
   race: { words: 3 },
@@ -46,23 +51,24 @@ const NEEDS: Record<GameId, { words: number; known?: number; baskets?: boolean }
   bubbles: { words: 3 },
   peek: { words: 3 },
   sort: { words: 1, baskets: true },
-  truefalse: { words: 3, known: 3 },
+  truefalse: { words: 3, sure: 3 },
   missing: { words: 5, known: 3 },
 }
 
 export type GameLock =
-  | { need: 'words' | 'known'; count: number; have: number }
+  | { need: 'words' | 'known' | 'sure'; count: number; have: number }
   /** Two kinds with enough words, that can stand side by side. */
   | { need: 'baskets' }
 
 /** Why a game can't be played yet, or undefined if it can. */
 export function lockOf(s: Snapshot, game: GameId): GameLock | undefined {
-  const { words, known = 0, baskets } = NEEDS[game]
+  const { words, known = 0, sure = 0, baskets } = NEEDS[game]
   // Words that can't be told apart don't make a question.
   const playing = apart(s.inPlay).length
   if (playing < words) return { need: 'words', count: words, have: playing }
-  const have = apart(knownWords(s)).length
-  if (have < known) return { need: 'known', count: known, have }
+  const has = { known: apart(knownWords(s)).length, sure: apart(sureWords(s)).length }
+  if (has.known < known) return { need: 'known', count: known, have: has.known }
+  if (has.sure < sure) return { need: 'sure', count: sure, have: has.sure }
   return baskets && !basketPairs(s.inPlay).length ? { need: 'baskets' } : undefined
 }
 
@@ -74,16 +80,21 @@ export function recommendGame(s: Snapshot): GameId | undefined {
   if (!available.length) return undefined
   if (s.inPlay.some(needsTeaching)) return 'teach'
 
-  const today = s.sessions.filter((x) => x.dayKey === s.today).sort((a, b) => a.startedAt - b.startedAt)
+  const sessions = [...s.sessions].sort((a, b) => a.startedAt - b.startedAt)
+  const today = sessions.filter((x) => x.dayKey === s.today)
   const open = (games: GameId[]) => games.filter((g) => available.includes(g))
   const listening = open(LISTENING)
   const runs = (g: GameId) => today.filter((x) => x.game === g).length
-  if (listening.includes('find') && !listening.some((g) => runs(g) > 0)) return 'find'
+  if (listening.includes('find') && !LISTENING.some((g) => runs(g) > 0)) return 'find'
 
-  const last = today.at(-1)
-  if (!listening.length || LISTENING.some((g) => g === last?.game)) {
-    const lastRun = (g: GameId) => Math.max(0, ...s.sessions.filter((x) => x.game === g).map((x) => x.startedAt))
-    return open(REWARDS).reduce((best, g) => (lastRun(g) < lastRun(best) ? g : best))
-  }
-  return listening.reduce((best, g) => (runs(g) < runs(best) ? g : best))
+  const lastRun = (g: GameId) => sessions.findLast((x) => x.game === g)?.startedAt ?? 0
+  const longestAgo = (games: GameId[]) => games.reduce((best, g) => (lastRun(g) < lastRun(best) ? g : best))
+
+  // Rewards and word games take turns, also from one day to the next. The first game of
+  // a day is left out: with two games a day, every second one would be a reward.
+  const last = sessions.filter((x, i) => x.dayKey === sessions[i - 1]?.dayKey).at(-1)
+  if (!listening.length || !last || WORD_GAMES.some((g) => g === last.game)) return longestAgo(open(REWARDS))
+  const next = open(WORD_GAMES)
+  const fewest = Math.min(...next.map(runs))
+  return longestAgo(next.filter((g) => runs(g) === fewest))
 }

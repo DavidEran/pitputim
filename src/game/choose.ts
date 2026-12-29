@@ -14,7 +14,7 @@ export interface Choices {
   picked: boolean
 }
 
-/** The cards are seen before the word is said. */
+/** The cards are seen before the word is said, and before a tap counts: a finger may be there already. */
 const LOOK_MS = 450
 
 /** From the end of the word to the next question. */
@@ -72,10 +72,8 @@ export async function choose(
   run.newTrial()
   update({})
   run.unfinished = save
-  if (speak === 'start') {
-    await run.wait(LOOK_MS)
-    void run.say(target.wordId)
-  }
+  if (speak !== 'end') await run.wait(LOOK_MS)
+  if (speak === 'start') void run.say(target.wordId)
   for (;;) {
     const wordId = await run.tap(inbox)
     if (state.dimmed.includes(wordId)) continue

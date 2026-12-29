@@ -27,6 +27,9 @@ export function AlbumScreen({ kit: { child, data, stickers }, onBack }: { kit: K
       <button type="button" className="corner-button" aria-label="חזרה" onClick={onBack}>
         <BackIcon />
       </button>
+      {!stickers.length && (
+        <p className="album-note">כאן נאספות המדבקות. מדבקה מקבלים על משחק בלי טעויות, על ניצחון במירוץ ועל סט שכל המילים שלו כבר מוכרות.</p>
+      )}
       <div className="album-page">
         {[...groups].map(([key, awards]) => (
           <div key={key} className={`album-slot ${awards[0].reason === 'set' ? 'gold' : ''}`}>

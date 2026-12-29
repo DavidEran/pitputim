@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { GameId, PlayedGame, WorldId } from '../db/types'
 import { libraryUrl } from '../library/library'
 import { WorldRacer } from '../theme/worlds'
+import { THUMB } from './icons'
 
 /** The names, for the parents. */
 export const GAME_NAMES: Record<PlayedGame, string> = {
@@ -189,9 +190,9 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
       return (
         <Svg>
           <circle cx="112" cy="56" r="38" fill="#3f9a4a" stroke="#fff" strokeWidth="6" />
-          <path d="M94 57L107 70L131 43" fill="none" stroke="#fff" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="46" cy="56" r="31" fill="#e2503f" stroke="#fff" strokeWidth="6" />
-          <path d="M34 44L58 68M58 44L34 68" stroke="#fff" strokeWidth="10" strokeLinecap="round" />
+          <path d={THUMB} fill="#fff" transform="translate(85 28) scale(2.200)" />
+          <circle cx="46" cy="56" r="31" fill="#8a6fd0" stroke="#fff" strokeWidth="6" />
+          <path d={THUMB} fill="#fff" transform="translate(68 78) rotate(180) scale(1.800)" />
         </Svg>
       )
     case 'missing':

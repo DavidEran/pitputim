@@ -12,7 +12,7 @@ import { createPeek, quickFind } from '../games/peekScript'
 import { createSort } from '../games/sortScript'
 import { createTeach } from '../games/teachScript'
 import { createTrueFalse } from '../games/trueFalseScript'
-import { Run, TIME_CAP_MS, type Player, type SoundName, type Winner } from './run'
+import { Run, THINK_MS, TIME_CAP_MS, type Player, type SoundName, type Winner } from './run'
 
 /** Plays whole games with a made-up clock, voice and player. */
 
@@ -25,9 +25,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent?: string[]; words?: number; kinds?: WordKind[] } = {}) {
+function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent?: string[]; words?: number; known?: number; kinds?: WordKind[] } = {}) {
   const names = Array.from({ length: options.words ?? 8 }, (_, i) => `w${i}`)
-  const words = names.map((id, i) => word(id, { ...(i < 5 && { knownSince: 1 }), kind: options.kinds?.[i % 2] }))
+  const words = names.map((id, i) => word(id, { ...(i < (options.known ?? 5) && { knownSince: 1 }), kind: options.kinds?.[i % 2] }))
   const saved = {
     sessions: [] as Session[],
     dropped: [] as string[],
@@ -80,7 +80,7 @@ function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent
         trial: (t) => saved.trials.push(t),
         settings: (change) => Object.assign(saved.settings, change),
         said: (x) => saved.marked.push(x),
-        unsaid: (id) => saved.marked.splice(saved.marked.findIndex((x) => x.id === id), 1),
+        unsaid: (id) => (saved.marked = saved.marked.filter((x) => x.id !== id)),
         stickers: (_session, _trials, _ended, winner) => {
           saved.stickers.push(winner)
           return [{ sticker: '🚛', reason: 'perfect' }]
@@ -129,23 +129,53 @@ describe('whole runs', () => {
     expect(run.timeUp()).toBe(false)
   })
 
-  test('Teach says each word twice, and waits for a tap', async () => {
-    const { run, saved, playOut } = setup('teach', {}, { words: 3 })
+  test('Teach says a new word twice, and waits for a tap', async () => {
+    const { run, saved, playOut } = setup('teach', {}, { words: 3, known: 0 })
     const game = createTeach(run)
     void game.play()
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(game.view.get()).toMatchObject({ step: 1, ready: true })
+    expect(game.view.get()).toMatchObject({ step: 1, phase: 'ready' })
     expect(saved.said).toHaveLength(2)
     await playOut(() => {
-      if (game.view.get().ready) game.taps.send()
+      if (game.view.get().phase === 'ready') game.taps.send()
     })
     expect(saved.trials).toHaveLength(3)
     expect(saved.trials.every((t) => t.kind === 'activity' && t.firstTryCorrect === undefined)).toBe(true)
     expect(saved.said).toHaveLength(6)
   })
 
+  test('Teach leaves a moment to remember a word that was met before', async () => {
+    const { run, saved, isPlaying } = setup('teach', {}, { words: 3, known: 3 })
+    const game = createTeach(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(THINK_MS - 100)
+    expect(game.view.get()).toMatchObject({ step: 1, phase: 'quiet' })
+    expect(saved.said).toEqual([])
+    // Then the word comes by itself, once.
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(game.view.get()).toMatchObject({ step: 1, phase: 'ready' })
+    expect(saved.said).toHaveLength(1)
+    game.taps.send()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(game.view.get()).toMatchObject({ step: 2, phase: 'quiet' })
+    // A tap in the quiet says the word. A second one, right after it, does not skip the card.
+    game.taps.send()
+    await vi.advanceTimersByTimeAsync(200)
+    game.taps.send()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(game.view.get()).toMatchObject({ step: 2, phase: 'saying' })
+    expect(isPlaying()).toBe(true)
+    // Nor does a double tap on the arrow end the quiet of the next one.
+    await vi.advanceTimersByTimeAsync(5000)
+    game.taps.send()
+    await vi.advanceTimersByTimeAsync(200)
+    game.taps.send()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(game.view.get()).toMatchObject({ step: 3, phase: 'quiet' })
+  })
+
   test('Teach goes quiet when a tap moves on', async () => {
-    const { run, saved, isPlaying } = setup('teach', {}, { words: 3 })
+    const { run, saved, isPlaying } = setup('teach', {}, { words: 3, known: 0 })
     const game = createTeach(run)
     void game.play()
     await vi.advanceTimersByTimeAsync(600)
@@ -556,6 +586,38 @@ describe('whole runs', () => {
     // Every card is named when it is dealt, and the answer once more.
     expect(saved.said).toHaveLength(3 + 3 + 3 + 4 + 4 + 5)
   })
+
+  test("What's missing: quiet, a hint, and only then the answers", async () => {
+    const { run, saved } = setup('missing')
+    const game = createMissing(run)
+    void game.play()
+    const until = async (asking: string) => {
+      for (let t = 0; t < 30_000 && game.view.get().asking !== asking; t += 50) await vi.advanceTimersByTimeAsync(50)
+      expect(game.view.get().asking).toBe(asking)
+    }
+    await until('quiet')
+    const from = Date.now()
+    await until('hint')
+    expect(game.view.get()).toMatchObject({ choices: null })
+    await until('choices')
+    expect(Date.now() - from).toBeGreaterThanOrEqual(2 * THINK_MS)
+    expect(Date.now() - from).toBeLessThan(2 * THINK_MS + 200)
+
+    // A finger that is there already does not answer.
+    const wrong = game.view.get().choices!.cards.find((c) => c.wordId !== game.view.get().coveredId)!
+    game.taps.send(wrong.wordId)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(game.view.get().choices!.dimmed).toEqual([])
+    game.taps.send(game.view.get().coveredId!)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(saved.trials).toMatchObject([{ firstTryCorrect: true, attempts: 1 }])
+
+    // The word was said already: a tap on the covered card goes straight to the answers.
+    await until('quiet')
+    game.skips.send()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(game.view.get().asking).toBe('choices')
+  })
 })
 
 describe('a run', () => {
@@ -691,10 +753,13 @@ describe('a run', () => {
     void game.play()
     await vi.advanceTimersByTimeAsync(5000)
     run.quit()
-    run.toggleSaid('w0')
-    expect(run.view.get().said).toEqual(['w0'])
-    expect(saved.marked).toMatchObject([{ childId: 'c', wordId: 'w0', sessionId: run.session.id }])
-    run.toggleSaid('w0')
-    expect(saved.marked).toEqual([])
+    run.markSaid('w0', 'hint')
+    expect(run.view.get().said).toEqual({ w0: 'hint' })
+    expect(saved.marked).toMatchObject([{ childId: 'c', wordId: 'w0', sessionId: run.session.id, how: 'hint' }])
+    // Another answer replaces the first one: it has the same id.
+    run.markSaid('w0', 'alone')
+    expect(new Set(saved.marked.map((x) => x.id)).size).toBe(1)
+    run.markSaid('w0', undefined)
+    expect(run.view.get().said.w0).toBeUndefined()
   })
 })

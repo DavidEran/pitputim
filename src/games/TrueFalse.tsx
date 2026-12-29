@@ -2,7 +2,7 @@ import { CardImage, EarButton, Verdict } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import type { Run } from '../game/run'
 import { useStore } from '../game/store'
-import { CheckIcon, CrossIcon } from '../ui/icons'
+import { ThumbDownIcon, ThumbUpIcon } from '../ui/icons'
 import { createTrueFalse } from './trueFalseScript'
 
 export function trueFalseGame(run: Run): Game {
@@ -25,7 +25,7 @@ export function trueFalseGame(run: Run): Game {
             disabled={!asked || answered || wrong}
             onPointerDown={() => taps.send(answer)}
           >
-            <span className="answer-face">{answer ? <CheckIcon /> : <CrossIcon />}</span>
+            <span className="answer-face">{answer ? <ThumbUpIcon /> : <ThumbDownIcon />}</span>
             <Verdict right={wrong ? false : answered && right ? true : undefined} />
           </button>
         )

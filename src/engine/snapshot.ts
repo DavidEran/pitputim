@@ -18,6 +18,8 @@ export interface WordInfo {
   selectionsToday: number
   /** 0 if the word was never shown. */
   lastSeen: number
+  /** The days on which the child said the word, and not just repeated it. */
+  saidDays: number
   /** How often another word was picked for this one. */
   confusedWith: Map<string, number>
 }
@@ -56,6 +58,8 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
   return groups
 }
 
+const days = (said: Said[]): number => new Set(said.map((x) => x.dayKey)).size
+
 /** The word a wrong answer was confused with (spec §11.2), or undefined. */
 export function confusionOf(t: Trial): { target: string; chosen: string } | undefined {
   if (t.probe || t.firstTryCorrect !== false) return undefined
@@ -86,19 +90,21 @@ export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'se
   const info = new Map<string, WordInfo>()
   for (const word of data.words) {
     const own = byWord.get(word.id) ?? []
-    const said = saidByWord.get(word.id) ?? []
+    // Repeating a word that was just heard is practice, and no sign yet that the word is remembered.
+    const said = (saidByWord.get(word.id) ?? []).filter((x) => x.how !== 'repeat')
+    const saidDays = days(said)
     const { knownSince, hidden = false } = marks.get(word.id) ?? {}
-    const days = (of: Said[]) => new Set(of.map((x) => x.dayKey)).size
     info.set(word.id, {
       word,
       images: imagesByWord.get(word.id) ?? [],
       trials: own,
       hidden,
       knownSince,
-      stage: stageOf({ trials: own, knownSince, saidDays: days(said), useDays: days(said.filter((x) => x.outside)) }),
+      stage: stageOf({ trials: own, knownSince, saidDays, useDays: days(said.filter((x) => x.outside)) }),
       ...recentAccuracy(own),
       selectionsToday: own.filter((t) => isSelection(t) && t.dayKey === today).length,
       lastSeen: own.length ? own[own.length - 1].ts : 0,
+      saidDays,
       confusedWith: confusions.get(word.id) ?? new Map(),
     })
   }

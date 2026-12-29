@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { addSaid } from '../db/store'
+import type { SaidHow } from '../db/types'
+import { SAID_HOW } from '../ui/saidHow'
 import { allWords, dayText, labelOf, wordsById } from './data'
 import { useWork, type PageProps } from './nav'
-import { PageFrame, WordTile } from './parts'
+import { Choice, PageFrame, WordTile } from './parts'
 
 /** A word that was said outside the games, for the journal (spec §10.4). */
 export function SaidPage({ data, nav, dayKey }: PageProps & { dayKey: string }) {
   const [picked, setPicked] = useState<string | null>(null)
+  const [how, setHow] = useState<SaidHow>('alone')
   const [note, setNote] = useState('')
   const [saving, work] = useWork(nav)
   const [info] = picked ? wordsById(data, [picked]) : []
@@ -19,10 +22,11 @@ export function SaidPage({ data, nav, dayKey }: PageProps & { dayKey: string }) 
         info && (
           <>
             <b className="picked-word">{labelOf(info)}</b>
+            <Choice<SaidHow> label="איך נאמרה המילה" value={how} options={SAID_HOW} onChange={setHow} />
             <input
               type="text"
               className="text-field grow"
-              placeholder="איפה או איך? (לא חובה)"
+              placeholder="איפה? (לא חובה)"
               aria-label="הערה"
               value={note}
               maxLength={120}
@@ -39,6 +43,7 @@ export function SaidPage({ data, nav, dayKey }: PageProps & { dayKey: string }) 
                     wordId: info.word.id,
                     dayKey,
                     outside: true,
+                    how,
                     ...(note.trim() && { note: note.trim() }),
                   })
                   nav.back()

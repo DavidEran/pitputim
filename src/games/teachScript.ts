@@ -7,15 +7,27 @@ import { createStore, Inbox } from '../game/store'
 
 const MAX_CARDS = 10
 const BETWEEN_MS = 700
+/** A tap this soon after the last change is the same tap, or was meant for what was there before. */
+const TOO_SOON_MS = 450
+
+export interface TeachView {
+  card: Card | null
+  step: number
+  /** 'quiet': the picture is there, and its word was not said yet. 'ready': on to the next card. */
+  phase: 'quiet' | 'saying' | 'ready'
+}
 
 /**
- * Meet the words (spec §9, G0): one big card at a time, said twice. Then it waits,
- * for as long as it takes to talk about it. No wrong answers.
+ * Meet the words (spec §9, G0): one big card at a time. A new word is said twice. A
+ * word that the child met before comes with a moment of quiet first, to remember it,
+ * and then it is said. After that it waits, for as long as it takes to talk about it.
+ * No wrong answers.
  */
 export function createTeach(run: Run) {
-  const view = createStore<{ card: Card | null; step: number; ready: boolean }>({ card: null, step: 0, ready: false })
-  /** A tap anywhere moves on to the next card. */
+  const view = createStore<TeachView>({ card: null, step: 0, phase: 'saying' })
+  /** A tap anywhere says the word, if it was not said yet. After that it moves on to the next card. */
   const taps = new Inbox<void>()
+  const nextTap = () => run.wait(TOO_SOON_MS).then(() => run.tap(taps))
 
   async function play(): Promise<void> {
     const { current, inPlay } = run.snapshot
@@ -27,18 +39,20 @@ export function createTeach(run: Run) {
       if (run.timeUp()) return run.finish('time')
       const card = cardFor(w, run.rng)
       const id = w.word.id
+      const met = !needsTeaching(w)
       run.newTrial()
-      view.set({ card, step: view.get().step + 1, ready: false })
+      view.set({ card, step: view.get().step + 1, phase: met ? 'quiet' : 'saying' })
+      if (met) {
+        await run.moment(nextTap())
+        view.set({ phase: 'saying' })
+      }
       let moveOn = false
-      const tapped = run.tap(taps).then(() => {
+      const tapped = nextTap().then(() => {
         moveOn = true
       })
-      const steps = [
-        () => run.wait(450),
-        () => run.say(id),
-        () => run.wait(BETWEEN_MS),
-        () => run.say(id),
-      ]
+      const steps = met
+        ? [() => run.say(id)]
+        : [() => run.wait(450), () => run.say(id), () => run.wait(BETWEEN_MS), () => run.say(id)]
       for (const step of steps) {
         await Promise.race([step(), tapped])
         if (moveOn) {
@@ -49,7 +63,7 @@ export function createTeach(run: Run) {
       }
       run.log({ kind: 'activity', wordId: id, imageId: card.imageId })
       if (moveOn) continue
-      view.set({ ready: true })
+      view.set({ phase: 'ready' })
       await tapped
     }
     run.finish('completed')

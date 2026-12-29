@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v10, 2026-12-29. Describes version 1.2.1, which improves the games after the first rounds of play with 1.2: a race that climbs, clearer signs for right and wrong, and a true-or-false game that never leaves a word without an answer (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v11, 2026-12-29. Describes version 1.3, which gives the child more time to remember a word and say it, makes it harder to answer without knowing, and makes a mistake gentler (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -29,7 +29,7 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 2. **Invite speech, never make it a condition.** No mini-game waits for the child to speak. The help in every game tells the parent what to ask and when to wait. Many children stop cooperating when talking becomes a demand.
 3. **No speech recognition anywhere.**
 4. **No concessions after errors.** The app never makes things easier because the child is getting answers wrong: no easy wins, no early endings, no fewer cards. If the child is struggling, the parents adjust the settings.
-5. **Mistakes are plain, and never harsh.** The child has to see that an answer was wrong: a red X, a small shake, a short low sound, and then another try. No buzzers, no lost points, and no run that ends in failure.
+5. **Mistakes are plain, and never harsh.** The child has to see that an answer was wrong: a small X, a small shake, a quiet low sound, and then another try. No buzzers, no lost points, and no run that ends in failure.
    **Stickers are earned** (§12): the end of every run is a celebration, and a sticker says what it was for.
 6. **Short mini-games, the child chooses.** The main screen offers standalone mini-games of up to 5 minutes each. The child picks; the app only suggests (§5.1).
 7. **Log everything, show little.** Every trial is stored from the first day. The progress area shows only numbers that have enough data behind them (§11).
@@ -111,15 +111,17 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 | בועות (Bubbles) | ≥ 3 words in play |
 | מי מסתתר? (Who's hiding) | ≥ 3 words in play |
 | מה שייך לאן? (What belongs where) | ≥ 3 words in play of each of two kinds that can stand side by side (G10) |
-| נכון / לא נכון (True/False) | ≥ 3 known words in play |
+| נכון / לא נכון (True/False) | ≥ 3 words in play that are known well |
 | מה חסר? (What's missing) | ≥ 3 known words in play, and ≥ 5 words in play |
 
-- **Known, for opening a game:** a word at stage ≥ 1, or one that was right at the first try in its last 2 selection trials. Words that can't share a question (§8.4) count as one.
-- **Recommended next:** one button glows slowly and gently. The child can still tap any button. The rule is a pure function of today's runs:
+- **Known, for What's missing:** a word at stage ≥ 1, or one that was right at the first try in its last 2 selection trials.
+- **Known well, for True/False:** a word at stage ≥ 1, or one that was right at the first try in its last 3 selection trials, on 2 play days or more. This game also says wrong names, so a word shouldn't get in by luck. A word that a parent marked as known is at stage 1 at once.
+- Words that can't share a question (§8.4) count as one.
+- **Recommended next:** one button glows slowly and gently. The child can still tap any button. The rule is a pure function of the runs so far:
   1. If some words in play were never shown and aren't marked as known, recommend Teach.
   2. Else, if no listening game (Find, Race, Flashlight, Bubbles, True/False, What's missing) was played today, recommend Find.
-  3. Else, if the last run was a listening game, recommend the available one among Puzzle, Memory, Who's hiding and What belongs where that was played least recently.
-  4. Else, recommend the available listening game with the fewest runs today. Ties go in the order above.
+  3. Else, word games (Teach and the listening games) and rewards (Puzzle, Memory, Who's hiding, What belongs where) take turns, also from one day to the next. The first game of each day is left out of the count: with two games a day, every second one would be a reward.
+  4. The reward is the one that was played longest ago. The word game is the one with the fewest runs today, and among equals the one that was played longest ago.
 - **Empty state:** with no words in play, the screen shows the child's racer, one line, and a button to the page that helps: adding cards, or choosing sets.
 - The first tap unlocks audio (§4.1).
 - The screen loads its data again when the app comes back into view, since a home-screen app can stay open for days.
@@ -128,7 +130,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 
 - Every run is one `Session` (§6). A run lasts at most 5 minutes; most take 2–4.
 - **Time cap:** at 4:30 of active time (paused time doesn't count), the run stops starting new trials, finishes the current one, and ends.
-- **The end screen,** which stays until someone taps (its first second ignores taps, since a child may still be tapping): a celebration from the child's world (its racer crosses the screen in confetti), "8 מתוך 10 נכון בפעם הראשונה", the words of the run with a V or an X, and any sticker with the reason for it. The parent taps the words that were said aloud (§10.3). Two buttons: "עוד פעם" and "למסך הראשי". A run the parent ends early gets the same summary without the celebration. A run that is left before anything was played is dropped.
+- **The end screen,** which stays until someone taps (its first second ignores taps, since a child may still be tapping): a celebration from the child's world (its racer crosses the screen in confetti), "8 מתוך 10 נכון בפעם הראשונה", the words of the run with a V or an X, and any sticker with the reason for it. The parent taps a word that was said aloud, and chooses how (§10.3). Two buttons: "עוד פעם" and "למסך הראשי". A run the parent ends early gets the same summary without the celebration. A run that is left before anything was played is dropped.
 - **Corner buttons** in every mini-game, always visible: pause and "?". Pause opens a menu: continue · back to the main screen (ends the run) · help (Puzzle only: places one piece). The "?" stops the run and opens a bubble: how to play, and what to say meanwhile. A tap by mistake costs nothing.
 - **Leaving the app** in the middle of a run pauses it. Coming back shows one big "המשך" button, and that tap also unlocks the audio again. A word that was cut off is said again.
 - A run cut off by closing the app is marked `abandoned` the next time the app opens.
@@ -235,7 +237,8 @@ Trial {                         // child actions only; the parent's taps in Race
   memory?: { pairs: number, by: 'child' | 'parent' },
   ts
 }
-Said { id, childId, wordId, dayKey, ts, sessionId?, outside?: boolean, note? }   // optional, §10.3
+Said { id, childId, wordId, dayKey, ts, sessionId?, outside?: boolean, note?,     // optional, §10.3
+       how?: 'alone' | 'hint' | 'repeat' }             // missing in marks from before 1.3
 StickerAward { id, childId, sessionId, sticker, reason: 'perfect' | 'race' | 'set' | 'gift', setId?, ts }
                                 // sticker: an emoji, or 'art:space-blue' for a drawn racer
                                 // 'gift' is from before stickers had to be earned
@@ -257,13 +260,14 @@ Stages use selection trials only (§1.1), never probes.
 |---|---|---|---|
 | 0 | new | doesn't meet stage 1 | automatic |
 | 1 | understands | at least 10 selection trials; ≥ 80% first-try correct over the last 10; those 10 span ≥ 2 play days. Or a parent marked the word as already known | automatic, or the parent |
-| 2 | says | said on ≥ 3 different days | the parent's marks (§10.3) |
-| 3 | uses alone | said outside the games on ≥ 2 different days | the parent's marks (§10.3) |
+| 2 | says | said on ≥ 3 different days, alone or after a hint | the parent's marks (§10.3) |
+| 3 | uses alone | said outside the games on ≥ 2 different days, alone or after a hint | the parent's marks (§10.3) |
 
 - The parent area shows three groups: "חדשות" (stage 0), "מוכרות" (stage 1) and "נאמרות בקול" (stages 2 and 3).
 - A word's stage is the highest stage whose rule is met. Stage 2 doesn't require stage 1: hearing the child say the word is evidence that the child knows it.
 - Stage 1 can regress. Replaying the word's selection trials in time order, the word enters stage 1 when the rule is met, drops back to stage 0 when accuracy over the last 10 falls below 60%, and can enter again later.
 - **Known words.** After choosing cards, and later from the set or the word, a parent can mark words the child already understands (`knownSince`). A marked word is at stage 1 at once, which opens True/False and What's missing from the first day. The mark isn't final: once 10 trials after it are under 60%, the word is new again.
+- Repeating a word right after the parent is kept in the journal, but doesn't count for stages 2 and 3. Marks from before 1.3 don't say how the word was said, and count as they always did.
 - Stages 2–3 don't regress. A word that nobody marked is not evidence that the child didn't say the word.
 - Stages are computed from the data, so changing the thresholds later recomputes the history.
 - Probe trials don't count toward stages. They are reported separately as a generalization check.
@@ -295,15 +299,15 @@ Each run takes its words from the words in play: about 70% current and 30% revie
 
 - **Number of cards in Find:** a run starts with `findOptions` cards (default 3, set in Settings). After 3 consecutive first-try correct answers it adds one (max 4). It never drops a card because of errors, and the next run starts again from the setting.
 - **No concessions after errors** (principle 4): no easy wins, no early endings, no switching to easier words. If the child is struggling, the parents change the settings.
-- **Distractors** come from the run's words and the rest of the words in play. For a stage-0 target, avoid words it was ever confused with and its opposite, and prefer words the child already knows (stage ≥ 1) or words of another category. For a stage ≥ 1 target, include its top confusion partner when one exists (≥ 3 recorded confusions): that's the distinction to train. Two words with the same label, or the two forms of one verb, never appear in one question. In Flashlight and Bubbles the pictures stay for several words, so the wrong ones are only kept apart by this last rule.
+- **Distractors** come from the run's words and the rest of the words in play. For a stage-0 target, avoid words it was ever confused with and its opposite, and prefer words the child already knows (stage ≥ 1) or words of another category. But one of the wrong cards is always another new word, if there is one (never the opposite, and a word it was confused with only when no other new word is left). Otherwise the answer would be the only card the child can't name, and could be found by ruling out the rest. For a stage ≥ 1 target, include its top confusion partner when one exists (≥ 3 recorded confusions): that's the distinction to train. Two words with the same label, or the two forms of one verb, never appear in one question. In Flashlight and Bubbles the pictures stay for several words, so the wrong ones are only kept apart by this last rule.
 - **Positions** are random. The correct answer is never in the same position 3 times in a row.
 - **Right tap:** a green frame, a small dance and a pleasant sound. A big V pops up under the finger and floats to the upper edge of the card, above the hand and beside the picture. Then the word is said once more, and the next question comes as soon as it ends. Race and Bubbles are quick, so there the word is not repeated after a right answer, unless the tap came before the word was over.
-- **Wrong tap:** a red frame and an X on the card, a small shake, and a short low sound. The card stops responding, the word is said again, and the child taps again. After the second mistake the right card wiggles. `attempts` counts the taps; `firstTryCorrect = false`.
+- **Wrong tap:** clear, but not frightening. A small X fades in at the upper corner of the card, in a soft peach, with a frame in the same color, a small shake and a quiet low sound. The card stops responding, the word is said again, and the child taps again. After the second mistake the right card wiggles. `attempts` counts the taps; `firstTryCorrect = false`.
 - Probes (§8.6) don't count toward the streak that adds a card.
 
 ### 8.5 Room to speak
 
-The app never waits for the child to speak, and never detects it. The games leave room for it: Teach waits for a tap after the word, What's missing gives 4 seconds before the answers appear, and a pause is always one tap away. The "?" tells the parent what to ask in each game.
+The app never waits for the child to speak, and never detects it. The games leave room for it: a word the child met before comes with 5 seconds of quiet in Teach, What's missing gives 10 seconds and a hint before the answers appear, and a pause is always one tap away. The "?" tells the parent what to ask in each game.
 
 ### 8.6 Probe trials (Phase 2)
 
@@ -315,26 +319,31 @@ Common to all: up to 5 minutes (§5.2), the pause button, RTL, at most 4 cards t
 
 ### G0: הכרות (Teach)
 
-Shows up to 10 current words, never-shown words first. The card fills the screen. The word plays twice, and then the card stays for as long as it takes to talk about it. A tap, or the arrow at the side, moves to the next card. No selection and no wrong answers. Logged as activity trials.
+- Up to 10 current words, never-shown words first. One big card at a time, with a line for the parent below it.
+- **A new word** plays at once, twice. The child can't remember a word that was never heard.
+- **A word the child met before,** in any game or because it was marked as known, comes without its word first. A speaker button fills up for 5 seconds, and the line says what to ask, by the kind of word: "מה זה?", "מה עושים פה?" or "איך זה?". Then the word plays once, whether anything was said or not. A tap plays it at once.
+- For a verb, the line then suggests to do the movement together while saying the word.
+- After the word, the card stays for as long as it takes to talk about it. A tap, or the arrow at the side, moves to the next card.
+- No selection and no wrong answers. Logged as activity trials.
 
 ### G1: מצא את הכרטיסייה (Find)
 
-2–4 cards on screen (adaptive, §8.4). A word plays and the child taps a card. A big "ear" button replays the word. Child-facing cards show no text. Rounds per §8.3.
+2–4 cards on screen (adaptive, §8.4). A word plays and the child taps a card. A big "ear" button replays the word, in every game, if the word has a recording. Without one, the screen tells the parent which word to say. Child-facing cards show no text. Rounds per §8.3.
 
 ### G2: נכון / לא נכון (True/False)
 
-- Known words only (§5.1), for both the card and the spoken word: hearing a wrong label on the picture of a word the child doesn't know yet can teach the wrong pairing.
+- Words that are known well only (§5.1), for both the card and the spoken word: hearing a wrong label on the picture of a word the child doesn't know yet can teach the wrong pairing.
 - About 8 trials. One card is shown and a word plays; 50% of the time it matches, and never more than 2 identical expected answers in a row.
-- A big ✓ (green, on the right in RTL) and ✗ (red).
+- A thumb up (green, on the right in RTL) and a thumb down (purple). The V and the X are left for marking an answer: "no" is often the right one.
 - The buttons are pale until the word is said, and then wait for an answer.
 - After the right answer the same picture stays, gets a green frame, and its own name is said. So after a correct "no" the last thing seen and heard belong together, and no word is said that can't be answered. The V floats up from the button that was tapped.
-- A wrong answer: the button dims and gets an X, the card gets a red frame, and the word replays.
+- A wrong answer: the button dims and gets an X, the card gets the frame of a mistake, and the word replays.
 - Chance level is 50%, so this game is reported separately.
 
 ### G3: מירוץ (Race): the child against the parent
 
 - Both play at the same time. Each has one side of the screen, with the same word and the same 3 cards in a different order, so nobody finds the card by looking at the other side. Two tall lanes stand between them, each next to its player. The racers from the child's world climb from the bottom to the finish line at the top, `raceSquares` steps (default 6). Every step is marked, and lights up when it is passed.
-- The first to tap the right card climbs a step, and the next word comes. A wrong tap gets the red X and locks that side for 2 seconds.
+- The first to tap the right card climbs a step, and the next word comes. A wrong tap gets the X and locks that side for 2 seconds.
 - The first to reach the finish wins, and the parent can win too. A small button swaps the sides, and the choice is kept.
 - Only the child's taps are logged. When the parent was faster, the round is logged as an activity, since the child gave no answer.
 
@@ -351,8 +360,12 @@ Shows up to 10 current words, never-shown words first. The card fills the screen
 
 - 5 rounds. 3 known cards (§5.1) are shown, and each one's word is spoken as it appears.
 - A curtain closes for a 3-second countdown, and one card is covered. The screen says "עוצמים עיניים".
-- The curtain opens on the covered card, and the parent asks "מה חסר?". 4 seconds invite the child to say it from memory, with no picture to look at.
-- Then 3 cards appear below the board: the missing one plus 2 cards that aren't on the board. The child taps the missing one. This is logged as a selection trial, so the game produces data with no parent input.
+- The curtain opens on the covered card, and the parent asks "מה חסר?". The child has three steps to say it from memory, with no picture to look at:
+  1. 5 seconds of quiet.
+  2. A line for the parent, "רמז: אומרים רק את תחילת המילה" and the word, and 5 more seconds.
+  3. The answers: 3 cards below the board, the missing one plus 2 cards that aren't on the board. The child taps the missing one.
+- Was the word said already? A tap on the covered card goes straight to the answers.
+- The board keeps its place and size for the whole round, and the answers have their own place below it. They take no taps in the first half second, so a finger that is already there doesn't answer. - This is logged as a selection trial, so the game produces data with no parent input.
 - The card flies back into its slot and the word is spoken.
 - Go up to 4 board cards after 3 rounds correct on the first try. The next run starts again with 3.
 
@@ -366,7 +379,7 @@ Shows up to 10 current words, never-shown words first. The card fills the screen
 
 ### G8: בועות (Bubbles)
 
-- Four pictures float up slowly in bubbles, one in every column. A bubble that leaves at the top comes back from below. It passes both edges fast, so the asked picture is nearly always whole and in view.
+- Four pictures float up slowly in bubbles, one in every column. A bubble that leaves at the top comes back from below. It passes both edges fast, so the asked picture is nearly always whole and in view. The columns stay clear of the buttons and of the line that tells the parent which word to say.
 - A word is said, and the child pops its bubble. A wrong bubble gets an X, doesn't pop and floats on.
 - A new picture comes up instead of the popped one. It is never the next answer, since it takes a while to be seen.
 - 8 words in a run. Logged as selection trials.
@@ -432,10 +445,10 @@ For the child who plays now: verbs as "he", "she" or both · Find words per run 
 
 "התקדמות" has two tabs.
 
-- **מילים:** the words in three groups (§7): new, known, said aloud. A tap on a word opens its details (§11.1).
-- **יומן:** every day with its games: which words were right at the first try and which weren't, and what was said aloud, and in which game. A mark can be removed, and a word that was said outside the games can be added to any day, with a note.
+- **מילים:** the words in three groups (§7): new, known, said aloud. The last group says what a word needs to get there, and which words are on their way ("תפוח (1 מתוך 3 ימים)"). A tap on a word opens its details (§11.1).
+- **יומן:** every day with its games: which words were right at the first try and which weren't, and what was said aloud, how, and in which game. A mark can be removed, and a word that was said outside the games can be added to any day, with how it was said and a note.
 
-Words are marked as said on the end screen of every game, while everybody still remembers: any form counts, alone or after the parent, and recognizable is enough. This and the journal are the only source of speech data in the app.
+Words are marked as said on the end screen of every game, while everybody still remembers. A tap on a word opens a small bubble: **לבד** (nobody said the word first), **אחרי רמז** (for example, after its beginning), **אחרי ההורה** (repeating a word that was just heard) or not said. Any form of the word counts, and recognizable is enough. This and the journal are the only source of speech data in the app.
 
 ### 10.4 Children
 
@@ -446,6 +459,9 @@ Several children can share an iPad. The cards and the recordings are shared. Pro
 - Sit next to the child. The app says only the words, and the parent says everything else.
 - Ask "מה זה?" or "מה עושים פה?" and **wait** a few seconds before answering for the child.
 - If the child says it, praise the word itself ("כן! מטאטאים!"), not just "כל הכבוד".
+- Help in steps: quiet first, then only the beginning of the word, and the whole word last.
+- Do the verb: jump, drink from a cup or brush teeth together, and say the word.
+- At the end, tap a word that was said, and choose how.
 - Let the child choose the mini-game. The glowing button is only a suggestion.
 - One short game is enough. The small button in the corner stops at any moment.
 - Back up every week. Turn on Guided Access (triple-click) with Motion off.
@@ -536,6 +552,8 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 **Version 1.2: five new games** (§18, v9).
 
 **Version 1.2.1: clearer answers and a race that climbs** (§18, v10).
+
+**Version 1.3: time to remember, and fewer lucky answers** (§18, v11).
 
 **Phase 2: full insight.** The full analytics (§11.2), the SLP report (§11.3), and probe images with the extra-photo UI.
 
@@ -628,3 +646,13 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Asked by the family: a V and an X that can't be missed in every game, the race from the bottom to the top, a celebration for finding who's hiding with few covers off, no repeated word after a right answer in Race and Bubbles, and a new picture for Teach.
 - Fixed: in True/False, after a correct "no" another picture came with its word and without buttons. It looked like a question that was skipped.
 - Found while playing: puzzle pieces that look the same fit in each other's place; bubbles don't wait half hidden at the edges; "מה חסר?" is not covered by the cards that move up.
+
+**Changed in v11 (2026-12-29), version 1.3:**
+
+- Asked by the family: a gentler X. It is smaller, stands in the corner and has no red. No Russian and no work on pronunciation for now.
+- Fixed: in What's missing, the answers used to jump under the finger, and a tap on the question mark at that moment counted as a mistake. The bubble with the explanations flew over the screen when it opened (since 1.2).
+- Remembering before hearing: a moment of quiet in Teach for words that were met before, a hint in What's missing, and the glowing button offers both games more often.
+- Fewer lucky answers. Next to a new word there is always another new one, and True/False opens with three right answers in a row over two days. A simulated child who always rules out the known pictures used to pass for knowing 66% of the words, and now about 10%. A child who does know the words opens True/False on the second or third play day.
+- How a word was said: alone, after a hint, or after the parent. Only the first two count as progress.
+- Explained where it was missing: the empty album, how a word gets to "נאמרות בקול", and when the ear button is there.
+- Next, after seeing how children play with this version: a small book of the words, and words for people, body and places.

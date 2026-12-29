@@ -170,6 +170,9 @@ export interface Trial {
   ts: number
 }
 
+/** How a word was said: on its own, after a hint such as its first sound, or right after someone said it. */
+export type SaidHow = 'alone' | 'hint' | 'repeat'
+
 /** A word the child said out loud: marked after a game, or added to the journal. */
 export interface Said {
   id: string
@@ -181,6 +184,8 @@ export interface Said {
   sessionId?: string
   /** Said in daily life, not in a game. */
   outside?: boolean
+  /** Marks from before version 1.3 don't say. */
+  how?: SaidHow
   note?: string
 }
 

@@ -17,8 +17,9 @@ export function cardFor(w: WordInfo, rng: Rng): Card {
 
 /**
  * The wrong cards next to a target (spec §8.4). A new word gets easy company: words
- * it was never confused with, known ones, or another category. A known word gets
- * the word it's most often confused with, since that is what's left to learn.
+ * it was never confused with, known ones, or another category. But one of them is
+ * another new word, or the answer would be the only card the child can't name. A known
+ * word gets the word it's most often confused with, since that is what's left to learn.
  */
 export function pickDistractors(target: WordInfo, pool: WordInfo[], count: number, rng: Rng): WordInfo[] {
   const others = pool.filter((w) => w.word.id !== target.word.id && !tooClose(w.word, target.word))
@@ -39,6 +40,8 @@ export function pickDistractors(target: WordInfo, pool: WordInfo[], count: numbe
       .sort((a, b) => b[1] - a[1])
     order = sortByKeys(others, (w) => [partner && w.word.id === partner[0] ? 0 : 1], rng)
   }
+  const alsoNew = target.stage === 0 && order.find((w) => w.stage === 0 && w.word.id !== target.word.oppositeWordId)
+  if (alsoNew) order = [alsoNew, ...order.filter((w) => w !== alsoNew)]
   // The wrong cards must not be too close to each other either.
   return apart(order).slice(0, count)
 }

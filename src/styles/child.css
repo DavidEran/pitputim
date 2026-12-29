@@ -538,6 +538,15 @@
   font-size: 20px;
 }
 
+/* A line for the parent, under the pictures. */
+.parent-line {
+  margin: 0;
+  min-height: 1.45em;
+  font-size: 22px;
+  text-align: center;
+  animation: fade-in 0.4s;
+}
+
 .stage {
   position: absolute;
   inset: 0;
@@ -608,7 +617,7 @@
   }
 }
 
-/* The wrong card shakes its head. Its picture fades, and the X on it stays clear. */
+/* The wrong card shakes its head a little. Its picture fades, and the X on it stays clear. */
 .card.dimmed {
   animation: shake 0.45s ease-in-out;
 }
@@ -616,24 +625,25 @@
 .card.dimmed .card-face {
   opacity: 0.45;
   box-shadow:
-    0 0 0 7px #e0604f,
+    0 0 0 6px var(--wrong),
     var(--shadow);
 }
 
 @keyframes shake {
   20%,
   60% {
-    transform: translateX(-9px);
+    transform: translateX(-5px);
   }
   40%,
   80% {
-    transform: translateX(9px);
+    transform: translateX(5px);
   }
 }
 
 /*
- * The V and the X pop up under the finger, large. The V then floats up to the edge of
- * the card: a small hand hides the lower half of it, and the picture stays in view.
+ * The V pops up under the finger, large, and floats up to the edge of the card: a small
+ * hand hides the lower half of it, and the picture stays in view. The X is smaller, and
+ * just appears in the upper corner. It says "not this one", and nothing more.
  */
 .verdict {
   position: absolute;
@@ -659,8 +669,16 @@
 }
 
 .verdict.wrong {
-  background: linear-gradient(#f3786b, #d64a3a);
-  animation: verdict 0.4s cubic-bezier(0.2, 1.9, 0.4, 1) backwards;
+  top: 4%;
+  right: 4%;
+  left: auto;
+  width: 30%;
+  border-width: 4px;
+  background: var(--wrong-soft);
+  color: var(--wrong-ink);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.14);
+  translate: none;
+  animation: fade-in 0.35s ease-out backwards;
 }
 
 /* A few sparks fly from the V. */
@@ -708,13 +726,6 @@
   }
   85% {
     transform: translateY(-9%) scale(1);
-  }
-}
-
-@keyframes verdict {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
   }
 }
 
@@ -1119,9 +1130,9 @@
   box-shadow: none;
 }
 
-.end-mark,
-.end-said {
+.end-mark {
   position: absolute;
+  right: -5px;
   bottom: -5px;
   width: 32px;
   height: 32px;
@@ -1133,19 +1144,59 @@
   font-size: 13px;
 }
 
-.end-mark {
-  right: -5px;
-}
 .end-mark.right {
   background: #3f9a4a;
 }
 .end-mark.wrong {
-  background: #d9503f;
+  background: var(--wrong-soft);
+  color: var(--wrong-ink);
 }
 
+/* How the word was said. */
 .end-said {
-  left: -5px;
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  padding: 1px 9px;
+  border: 2px solid #fff;
+  border-radius: 13px;
   background: var(--blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.said-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.said-choices button {
+  min-height: 96px;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 12px;
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+}
+
+.said-choices button.on {
+  border-color: var(--blue);
+  background: #e4f0fb;
+}
+
+.said-choices small {
+  color: var(--muted);
+}
+
+.said-choices .undo {
+  grid-column: 1 / -1;
+  min-height: 52px;
 }
 
 .end-label {
@@ -1196,6 +1247,13 @@
   --ground: #ffd9e6;
   overflow-y: auto;
   padding: 84px 32px 32px;
+}
+
+.album-note {
+  max-width: 700px;
+  margin: 0 auto 24px;
+  font-size: 21px;
+  text-align: center;
 }
 
 .album-page {

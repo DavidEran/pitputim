@@ -1,4 +1,4 @@
-import type { Child, EndReason, GameId, Said, Session, Settings, StickerReason, Trial, WorldId } from '../db/types'
+import type { Child, EndReason, GameId, Said, SaidHow, Session, Settings, StickerReason, Trial, WorldId } from '../db/types'
 import { dayKey } from '../engine/days'
 import { wordResults, type WordResult } from '../engine/progress'
 import type { Rng } from '../engine/random'
@@ -10,6 +10,9 @@ export const TIME_CAP_MS = 270_000
 
 /** How long the app waits for the parent to say a word that has no recording. */
 const SILENT_WORD_MS = 1500
+
+/** How long a picture stays without its word, so the child can remember it and say it. */
+export const THINK_MS = 5000
 
 export type SoundName = 'chime' | 'oops' | 'pop' | 'whoosh' | 'fanfare' | 'tick'
 
@@ -65,8 +68,8 @@ export interface RunView {
   /** A word without a recording, for the parent to say now. */
   sayNow: string
   ended: Ended | null
-  /** The words that were said aloud, as marked on the end screen. */
-  said: string[]
+  /** The words that were said aloud, and how, as marked on the end screen. */
+  said: Record<string, SaidHow | undefined>
 }
 
 export type TrialDetails = Omit<Trial, 'id' | 'childId' | 'sessionId' | 'dayKey' | 'game' | 'ts' | 'probe'>
@@ -78,7 +81,7 @@ const timer = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * script awaits here stops during a pause, and never continues after the end.
  */
 export class Run {
-  readonly view = createStore<RunView>({ paused: false, sayNow: '', ended: null, said: [] })
+  readonly view = createStore<RunView>({ paused: false, sayNow: '', ended: null, said: {} })
   readonly session: Session
   /** Logs the trial that was cut off, when a parent ends the run in the middle of it. */
   unfinished: (() => void) | null = null
@@ -184,6 +187,11 @@ export class Run {
     const value = await inbox.next()
     await this.running()
     return value
+  }
+
+  /** Quiet, to remember a word and say it. A tap ends it early. Returns whether it did. */
+  moment(tap: Promise<void>): Promise<boolean> {
+    return Promise.race([this.wait(THINK_MS).then(() => false), tap.then(() => true)])
   }
 
   // ---------- Sound ----------
@@ -311,17 +319,12 @@ export class Run {
     this.view.set({ ended: { played: false, completed: false, results: [], stickers: [] }, paused: false })
   }
 
-  /** On the end screen, a parent marks a word that was said aloud, or takes the mark back. */
-  toggleSaid(wordId: string): void {
-    const { said } = this.view.get()
+  /** On the end screen, a parent marks how a word was said aloud, or takes the mark back. */
+  markSaid(wordId: string, how: SaidHow | undefined): void {
     const { id: sessionId, childId, dayKey } = this.session
     const id = `${sessionId}-${wordId}`
-    if (said.includes(wordId)) {
-      this.view.set({ said: said.filter((w) => w !== wordId) })
-      this.deps.save.unsaid(id)
-    } else {
-      this.view.set({ said: [...said, wordId] })
-      this.deps.save.said({ id, childId, wordId, dayKey, ts: this.deps.now(), sessionId })
-    }
+    this.view.set({ said: { ...this.view.get().said, [wordId]: how } })
+    if (how) this.deps.save.said({ id, childId, wordId, dayKey, ts: this.deps.now(), sessionId, how })
+    else this.deps.save.unsaid(id)
   }
 }

@@ -23,7 +23,8 @@ describe('the games on the main screen', () => {
   test('say what they are missing until then', () => {
     const s = snapshot({ words: [...plain(4), ...known(1)] })
     expect(lockOf(s, 'find')).toBeUndefined()
-    expect(lockOf(s, 'truefalse')).toEqual({ need: 'known', count: 3, have: 1 })
+    expect(lockOf(s, 'truefalse')).toEqual({ need: 'sure', count: 3, have: 1 })
+    expect(lockOf(s, 'missing')).toEqual({ need: 'known', count: 3, have: 1 })
     expect(lockOf(snapshot({ words: known(4) }), 'missing')).toEqual({ need: 'words', count: 5, have: 4 })
   })
 
@@ -41,13 +42,26 @@ describe('the games on the main screen', () => {
     expect(lockOf(snapshot({ words: [...verbs, ...plain(1)] }), 'race')).toEqual({ need: 'words', count: 3, have: 2 })
   })
 
-  test('open for a word that was right twice in a row', () => {
-    const words = plain(3)
+  test("What's missing opens for words that were right twice in a row", () => {
+    const words = plain(5)
     const open = (results: string) =>
-      !lockOf(snapshot({ words, trials: words.flatMap((w) => trials(w.id, results)) }), 'truefalse')
+      !lockOf(snapshot({ words, trials: words.flatMap((w) => trials(w.id, results)) }), 'missing')
     expect(open('-++')).toBe(true)
     expect(open('++-')).toBe(false)
     expect(open('+')).toBe(false)
+  })
+
+  test('True or False says wrong names, so it takes three in a row, on more than one day', () => {
+    const words = plain(3)
+    const open = (yesterday: string, today: string) =>
+      !lockOf(
+        snapshot({ words, trials: words.flatMap((w) => [...trials(w.id, yesterday, NOW - DAY), ...trials(w.id, today)]) }),
+        'truefalse',
+      )
+    expect(open('-+', '++')).toBe(true)
+    expect(open('+', '+')).toBe(false)
+    expect(open('+-', '++')).toBe(false)
+    expect(open('', '+++++')).toBe(false)
   })
 })
 
@@ -73,10 +87,33 @@ describe('the recommended game', () => {
     expect(recommend(['puzzle', 'memory', 'peek', 'bubbles'])).toBe('puzzle')
   })
 
-  test('is the choosing game played least after a reward', () => {
-    expect(recommend(['find', 'puzzle'])).toBe('race')
-    expect(recommend(['find', 'race', 'puzzle'])).toBe('light')
-    expect(recommend(['find', 'race', 'light', 'bubbles', 'truefalse', 'missing', 'memory'])).toBe('find')
+  test('is, after a reward, the word game that was played least today, and longest ago', () => {
+    expect(recommend(['find', 'puzzle'])).toBe('teach')
+    expect(recommend(['teach', 'find', 'puzzle'])).toBe('missing')
+    expect(recommend(['teach', 'find', 'missing', 'puzzle'])).toBe('race')
+    expect(recommend(['teach', 'find', 'race', 'light', 'bubbles', 'truefalse', 'missing', 'memory'])).toBe('teach')
+  })
+
+  test('goes on from the last days, so every game gets its turn', () => {
+    const days = (...played: Parameters<typeof session>[0][][]) =>
+      recommendGame(
+        snapshot({
+          words: shown,
+          trials: seen,
+          sessions: played.flatMap((games, d) => games.map((g, i) => session(g, NOW - (played.length - 1 - d) * DAY + i * 1000))),
+        }),
+      )
+    expect(days(['find', 'puzzle', 'teach', 'memory', 'missing'], ['find', 'puzzle'])).toBe('race')
+    // Two games a day: after Find, a reward on one day and a word game on the next.
+    expect(days(['find', 'puzzle'], ['find'])).toBe('teach')
+    expect(days(['find', 'puzzle'], ['find', 'teach'], ['find'])).toBe('memory')
+    // A word game that has locked since then is still a word game: here only 3 words are known, and none well.
+    const locked = snapshot({
+      words: plain(6),
+      trials: plain(6).map((w) => trial(w.id, { ts: NOW - DAY })),
+      sessions: [session('find', NOW - DAY), session('truefalse', NOW - DAY + 1000), session('find', NOW)],
+    })
+    expect(recommendGame(locked)).toBe('puzzle')
   })
 
   test('works with a single word', () => {

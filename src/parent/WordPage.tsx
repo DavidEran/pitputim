@@ -12,9 +12,8 @@ import { PlayButton } from './RecordPage'
 export function WordPage({ data, nav, id }: PageProps & { id: string }) {
   const info = data.snapshot.info.get(id)
   if (!info || info.word.hidden) return null
-  const { word, stage, lastSeen, knownSince, hidden, n, accuracy } = info
-  const { child, children, said } = data
-  const saidDays = new Set(said.filter((x) => x.wordId === id).map((x) => x.dayKey)).size
+  const { word, stage, lastSeen, knownSince, hidden, n, accuracy, saidDays } = info
+  const { child, children } = data
   const drawn = info.images.some((i) => i.source === 'library')
   const reason = outOfPlay(data, info)
   const others = allWords(data).filter((w) => w.word.category === 'adjective' && w.word.id !== id)
@@ -120,7 +119,7 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
                   זוהתה נכון בפעם הראשונה {Math.round(accuracy * n)} מתוך {n}
                 </li>
               )}
-              {saidDays > 0 && <li>נאמרה בקול {saidDays === 1 ? 'ביום אחד' : `ב-${saidDays} ימים`}</li>}
+              {saidDays > 0 && <li>נאמרה בקול, לבד או אחרי רמז, {saidDays === 1 ? 'ביום אחד' : `ב-${saidDays} ימים`}</li>}
             </ul>
             {stage > 0 && knownSince === undefined ? (
               <span className={`badge stage-${stage}`}>{stageName(stage)}</span>

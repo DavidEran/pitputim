@@ -61,6 +61,18 @@ export const CrossIcon = () => (
     <path d="m6.500 6.500 11 11M17.500 6.500l-11 11" strokeWidth="3.2" />
   </Icon>
 )
+/** A thumb up, in a 24 by 24 box. */
+export const THUMB = 'M4 11h3v9.500H4.500a1 1 0 0 1-1-1V12a1 1 0 0 1 .5-1ZM9 11l3.800-7.500c1.700 0 2.700 1.200 2.400 2.800L14.600 9.500h4.200a2 2 0 0 1 2 2.300l-1.100 6.800a2.300 2.300 0 0 1-2.300 1.900H9Z'
+export const ThumbUpIcon = () => (
+  <Icon>
+    <path d={THUMB} fill="currentColor" strokeWidth="1.2" />
+  </Icon>
+)
+export const ThumbDownIcon = () => (
+  <Icon>
+    <path d={THUMB} fill="currentColor" strokeWidth="1.2" transform="rotate(180 12 12)" />
+  </Icon>
+)
 export const MicIcon = () => (
   <Icon>
     <rect x="9" y="3.500" width="6" height="11" rx="3" fill="currentColor" />

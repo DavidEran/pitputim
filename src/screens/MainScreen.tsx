@@ -131,6 +131,8 @@ function whyLocked(lock: GameLock): string {
       return `במשחק הזה צריך ${lock.count} מילים שונות, ויש עכשיו ${lock.have}.`
     case 'known':
       return `במשחק הזה צריך ${lock.count} מילים מוכרות שונות, ויש עכשיו ${lock.have}. מילה נחשבת מוכרת כשמסמנים אותה, או אחרי שזוהתה נכון פעמיים ברצף במשחקים.`
+    case 'sure':
+      return `במשחק הזה נשמעים גם שמות לא נכונים, ולכן צריך ${lock.count} מילים שכבר מוכרות היטב. יש עכשיו ${lock.have}. מילה נחשבת מוכרת היטב כשמסמנים אותה, או אחרי שזוהתה נכון 3 פעמים ברצף, ביותר מיום אחד.`
     case 'baskets':
       return `במשחק הזה ממיינים לשני סלים, וצריך לפחות ${FEWEST} מילים לכל סל, למשל ${FEWEST} חיות ו-${FEWEST} בגדים. לתמונות שצילמתם בוחרים במסך של המילה לאן היא שייכת.`
   }
@@ -148,7 +150,7 @@ function LockBubble({
   onClose: () => void
   onOpenParent: (start: ParentStart) => void
 }) {
-  const known = lock.need === 'known'
+  const known = lock.need === 'known' || lock.need === 'sure'
   return (
     <Bubble title={`"${GAME_NAMES[game]}" עוד נעול`} from="middle" onClose={onClose}>
       <p>{whyLocked(lock)}</p>

@@ -6,14 +6,16 @@ import { useStore } from '../game/store'
 import { createMissing } from './missingScript'
 
 export function missingGame(run: Run): Game {
-  const { view, taps, play } = createMissing(run)
+  const { view, taps, skips, play } = createMissing(run)
   return {
     run,
     play,
     View: function Missing() {
       const { round, board, dealt, countdown, coveredId, asking, choices } = useStore(view)
+      const waiting = asking === 'quiet' || asking === 'hint'
+      const label = coveredId && run.word(coveredId).word.label
       return (
-        <div className={`stage missing ${choices ? 'choosing' : ''}`}>
+        <div className="stage missing">
           {asking && <h1 className="missing-ask">מה חסר?</h1>}
           <div className="missing-board" key={`board${round}`} style={{ '--n': board.length } as CSSProperties}>
             {board.map((card, i) => (
@@ -21,13 +23,36 @@ export function missingGame(run: Run): Game {
                 <span className="card-face">
                   <CardImage run={run} card={card} />
                 </span>
-                <span className={`cover ${card.wordId === coveredId ? 'on' : ''}`} aria-hidden="true">
+                <button
+                  type="button"
+                  className={`cover ${card.wordId === coveredId ? 'on' : ''}`}
+                  aria-label="לתשובות"
+                  disabled={!waiting || card.wordId !== coveredId}
+                  onPointerDown={() => skips.send()}
+                >
                   ?
-                </span>
+                </button>
               </div>
             ))}
           </div>
-          {choices && <ChoiceRow key={`choices${round}`} run={run} choices={choices} onPick={taps.send} />}
+          {/* The answers have a place of their own from the start: nothing moves under a finger. */}
+          <div className="missing-below">
+            {choices ? (
+              <ChoiceRow key={`choices${round}`} run={run} choices={choices} onPick={taps.send} />
+            ) : asking ? (
+              <p className="parent-line" key={asking}>
+                {asking === 'quiet' ? (
+                  <>מחכים רגע. אם המילה כבר נאמרה, מקישים על סימן השאלה.</>
+                ) : (
+                  <>
+                    <b>רמז:</b> אומרים רק את תחילת המילה{label && <b> "{label}"</b>}
+                  </>
+                )}
+              </p>
+            ) : (
+              <p className="parent-line">מסתכלים וזוכרים…</p>
+            )}
+          </div>
           <div className={`curtain ${countdown === null ? '' : 'closed'}`} aria-hidden="true">
             <div className="curtain-half" />
             <div className="curtain-half" />
