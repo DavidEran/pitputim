@@ -1,9 +1,8 @@
-import type { CSSProperties } from 'react'
-import type { Card } from '../engine/cards'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Sticker } from '../theme/Sticker'
 import { WORLDS, WorldRacer } from '../theme/worlds'
 import { CheckIcon, CrossIcon, HomeIcon, RotateIcon, SpeechIcon } from '../ui/icons'
-import { CardImage } from './Choices'
+import { Picture } from '../ui/Picture'
 import { Confetti } from './Confetti'
 import type { EarnedSticker, Ended, Run } from './run'
 import { useStore } from './store'
@@ -14,9 +13,17 @@ const why = ({ reason, setName }: EarnedSticker): string =>
 const title = ({ completed, winner }: Ended): string =>
   !completed ? 'עצרנו באמצע' : winner === 'child' ? 'ניצחון!' : winner === 'parent' ? 'ההורה ניצח הפעם' : 'סיימנו!'
 
+/** A child who was still tapping when the game ended must not press anything here. */
+const CALM_MS = 1000
+
 /** The end of a game (spec §5.2): the celebration, what was earned and why, and how it went. */
 export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => void; onHome: () => void }) {
   const { ended, said } = useStore(run.view)
+  const [calm, setCalm] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setCalm(true), CALM_MS)
+    return () => clearTimeout(timer)
+  }, [])
   if (!ended) return null
   const { world } = run.deps
   const { results, stickers, completed, winner } = ended
@@ -41,7 +48,7 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
         ))}
         {!stickers.length && <h1>{title(ended)}</h1>}
       </div>
-      <section className="end-summary">
+      <section className="end-summary" inert={!calm}>
         {judged.length > 0 && (
           <p className="end-score">
             <b>
@@ -55,7 +62,9 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
         </p>
         <div className="end-words">
           {results.map((r) => {
-            const card: Card = { wordId: r.wordId, imageId: r.imageId }
+            // In True or False the word may have come up with the picture of another word.
+            const pictures = run.word(r.wordId).images.filter((i) => i.role === 'practice')
+            const picture = pictures.find((i) => i.id === r.imageId) ?? pictures[0]
             const on = said.includes(r.wordId)
             return (
               <button
@@ -66,7 +75,7 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
                 onClick={() => run.toggleSaid(r.wordId)}
               >
                 <span className="end-picture">
-                  <CardImage run={run} card={card} />
+                  <Picture image={picture} />
                   {r.right !== undefined && (
                     <span className={`end-mark ${r.right ? 'right' : 'wrong'}`}>{r.right ? <CheckIcon /> : <CrossIcon />}</span>
                   )}

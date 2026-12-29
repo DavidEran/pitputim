@@ -154,7 +154,7 @@ function LockBubble({
 }
 
 /** Sky, hills and the racer of the child's world. */
-export function Scenery({ world }: { world: WorldId }) {
+function Scenery({ world }: { world: WorldId }) {
   return (
     <div className={`scenery world-${world}`} aria-hidden="true">
       <svg viewBox="0 0 1200 300" preserveAspectRatio="none" className="hills">

@@ -108,6 +108,13 @@ export const ofChild = ({ child, children }: ParentData, title: string): string 
 /** "3 מילים", "מילה אחת". */
 export const countWords = (n: number): string => (n === 1 ? 'מילה אחת' : `${n} מילים`)
 
+/** "נבחרו 3 מילים". */
+export const chosenText = (n: number): string => `${n === 1 ? 'נבחרה' : 'נבחרו'} ${countWords(n)}`
+
+/** The chosen ids after a tap on one of them. */
+export const toggled = (chosen: string[], id: string): string[] =>
+  chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]
+
 /** "היום", "אתמול", "לפני 5 ימים", or a date. */
 export function agoText(ts: number, now: number): string {
   const day = (t: number) => new Date(new Date(t).toDateString()).getTime()

@@ -4,7 +4,19 @@ import type { Settings } from '../db/types'
 import { fitsForm } from '../engine/snapshot'
 import { LIBRARY, libraryUrl, type LibraryCard } from '../library/library'
 import { BackIcon, CameraIcon, CardsIcon, CheckIcon, PencilIcon } from '../ui/icons'
-import { allWords, countWords, nextSetName, ofChild, VERB_FORMS, withoutRecording, wordsById, wordsOfSet, type ParentData } from './data'
+import {
+  allWords,
+  chosenText,
+  countWords,
+  nextSetName,
+  ofChild,
+  toggled,
+  VERB_FORMS,
+  withoutRecording,
+  wordsById,
+  wordsOfSet,
+  type ParentData,
+} from './data'
 import { useWork, type Nav, type PageProps, type Target } from './nav'
 import { Choice, PageFrame, TextField, WordTile } from './parts'
 
@@ -13,11 +25,6 @@ export const targetSet = async (data: ParentData, { setId, setName }: Target): P
   setId ?? (await createSet(setName || nextSetName(data.sets))).id
 
 const setTitle = (data: ParentData, { setId, setName }: Target) => data.sets.find((s) => s.id === setId)?.name ?? setName
-
-const choose = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
-
-/** "נבחרו 3 מילים". */
-const chosenText = (n: number) => `${n === 1 ? 'נבחרה' : 'נבחרו'} ${countWords(n)}`
 
 /** A new set: its name, and where its first cards come from. */
 export function NewSetPage({ data, nav }: PageProps) {
@@ -93,7 +100,7 @@ export function ExistingPage({ data, nav, target }: PageProps & { target: Target
             key={w.word.id}
             info={w}
             selected={chosen.includes(w.word.id)}
-            onClick={() => setChosen(choose(chosen, w.word.id))}
+            onClick={() => setChosen(toggled(chosen, w.word.id))}
           />
         ))}
       </div>
@@ -118,6 +125,8 @@ function groupsOf(forms: Settings['verbForms']): { title: string; cards: Library
   ]
 }
 
+const cardOf = (id: string): LibraryCard => LIBRARY.find((c) => c.id === id)!
+
 /** Choosing ready-made drawings (spec §10.1). */
 export function LibraryPage({ data, nav, target }: PageProps & { target: Target }) {
   const [chosen, setChosen] = useState<string[]>([])
@@ -130,7 +139,7 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
   const add = () =>
     work(async () => {
       const id = await targetSet(data, target)
-      nav.added(id, await addLibraryCards(id, chosen.map((c) => LIBRARY.find((l) => l.id === c)!)))
+      nav.added(id, await addLibraryCards(id, chosen.map(cardOf)))
     })
 
   return (
@@ -160,14 +169,18 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
       </button>
       <p className="lead">או לבחור מהציורים המוכנים:</p>
       <div className="toolbar">
-        <span>פעלים:</span>
+        <span>פעלים שמתרגלים:</span>
         <Choice<Settings['verbForms']>
           label="צורת הפעלים"
           value={verbForms}
           options={VERB_FORMS}
-          onChange={(forms) => nav.attempt(() => updateSettings(data.child, { verbForms: forms }))}
+          onChange={(forms) => {
+            // Nothing stays chosen out of sight.
+            setChosen(chosen.filter((id) => fitsForm(cardOf(id), forms)))
+            nav.attempt(() => updateSettings(data.child, { verbForms: forms }))
+          }}
         />
-        <small>זכר: ישן. נקבה: ישנה. צורה אחת קלה יותר להתחלה.</small>
+        <small>זכר: ישן. נקבה: ישנה. הבחירה חלה על כל המשחקים, ואפשר לשנות אותה בהגדרות.</small>
       </div>
       {groupsOf(verbForms).map(({ title, cards }) => (
         <section key={title} className="group">
@@ -184,7 +197,7 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
                   data-card={c.id}
                   aria-pressed={selected || there}
                   disabled={there}
-                  onClick={() => setChosen(choose(chosen, c.id))}
+                  onClick={() => setChosen(toggled(chosen, c.id))}
                 >
                   <span className="tile-picture">
                     <img className="picture" src={libraryUrl(c.id)} alt="" draggable={false} />

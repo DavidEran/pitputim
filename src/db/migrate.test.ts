@@ -34,6 +34,7 @@ const V1: TablesV1 & { namings: object[] } = {
     { id: 'i1', wordId: 'dog', source: 'library', libraryId: 'dog', role: 'practice', createdAt: 1 },
     { id: 'i2', wordId: 'dog2', source: 'library', libraryId: 'cat', role: 'practice', createdAt: 1 },
     { id: 'i3', wordId: 'eat', source: 'library', libraryId: 'eat', role: 'practice', createdAt: 1 },
+    { id: 'i3b', wordId: 'eat', source: 'photo', blobId: 'jpg2', role: 'practice', createdAt: 2 },
     { id: 'i4', wordId: 'photo', source: 'photo', blobId: 'jpg', role: 'practice', createdAt: 1 },
   ],
   sessions: [{ id: 's', childId: 'c', dayKey: day(19), game: 'find', startedAt: DAY1, endedAt: DAY1 + 1, appVersion: '1' }],

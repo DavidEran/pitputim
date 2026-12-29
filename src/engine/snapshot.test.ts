@@ -23,7 +23,9 @@ describe('words in play', () => {
   })
 
   test('hold only the form of the verbs that is practiced', () => {
-    const verbs = [word('a', { form: 'm', verb: 'a' }), word('b', { form: 'f', verb: 'a' }), word('c'), word('d')]
+    const verb = { category: 'verb', verb: 'a' } as const
+    // The last one was a verb once, and its kind was corrected.
+    const verbs = [word('a', { ...verb, form: 'm' }), word('b', { ...verb, form: 'f' }), word('c'), word('d', { form: 'f' })]
     const inPlay = (verbForms: 'm' | 'f' | 'both') => ids(snapshot({ words: verbs, sets }, child({}, { verbForms })).inPlay)
     expect(inPlay('m')).toEqual(['d', 'c', 'a'])
     expect(inPlay('f')).toEqual(['d', 'c', 'b'])

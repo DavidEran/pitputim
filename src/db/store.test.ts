@@ -63,6 +63,17 @@ describe('cards', () => {
     expect(await db.blobs.count()).toBe(3)
   })
 
+  test('a joined photo brings what other children did with it', async () => {
+    const set = await store.createSet('a')
+    const [dog] = await store.addLibraryCards(set.id, [card('dog')])
+    const [photo] = await store.addPhotos(set.id, [new Blob(['x'])])
+    await db.trials.add(trial(photo, { id: 't', childId: 'other' }))
+    await store.setKnown('other', photo, true)
+    await store.joinWord(photo, dog)
+    expect(await db.trials.get('t')).toMatchObject({ childId: 'other', wordId: dog })
+    expect(await db.marks.count()).toBe(0)
+  })
+
   test('a cropped photo takes the place of the first one', async () => {
     const set = await store.createSet('a')
     const [id] = await store.addPhotos(set.id, [new Blob(['x'])])
@@ -115,6 +126,14 @@ describe('cards', () => {
     const [he, she] = await store.addLibraryCards(set.id, [card('drink'), card('drink_f')])
     expect(he).not.toBe(she)
     expect(await db.words.get(she)).toMatchObject({ label: 'שותה', form: 'f', verb: 'drink' })
+  })
+
+  test('a drawing of a verb makes the photo it joins a verb', async () => {
+    const set = await store.createSet('a')
+    const [id] = await store.addPhotos(set.id, [new Blob(['x'])])
+    await store.updateWord(id, { label: 'שותה' })
+    expect(await store.addLibraryCards(set.id, [card('drink')])).toEqual([id])
+    expect(await db.words.get(id)).toMatchObject({ category: 'verb', form: 'm', verb: 'drink' })
   })
 
   test('a word has one opposite, linked both ways', async () => {

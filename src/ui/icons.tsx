@@ -156,12 +156,6 @@ export const ChartIcon = () => (
     <path d="M5 19.500V13M12 19.500V5M19 19.500V9.500" strokeWidth="3" />
   </Icon>
 )
-export const CalendarIcon = () => (
-  <Icon>
-    <rect x="4" y="5.500" width="16" height="14" rx="2.500" />
-    <path d="M4 10h16M8.500 3.500v4M15.500 3.500v4M9 14.800l2.200 2 3.800-3.800" />
-  </Icon>
-)
 export const SpeechIcon = () => (
   <Icon>
     <path d="M12 4.500c4.700 0 8 2.800 8 6.500s-3.300 6.500-8 6.500c-.9 0-1.700-.1-2.500-.3L5 19.500l1.200-3.700C4.800 14.600 4 12.900 4 11c0-3.700 3.300-6.500 8-6.500z" />
@@ -177,11 +171,6 @@ export const SettingsIcon = () => (
 export const BackupIcon = () => (
   <Icon>
     <path d="M12 15V4.500M8 8l4-3.500L16 8M4.500 14v4.500h15V14" />
-  </Icon>
-)
-export const BookIcon = () => (
-  <Icon>
-    <path d="M12 7c-2-1.500-4.500-2-8-2v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2V5c-3.500 0-6 .5-8 2zM12 7v13" />
   </Icon>
 )
 export const TrashIcon = () => (

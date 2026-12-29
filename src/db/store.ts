@@ -17,6 +17,9 @@ import {
 
 /** Everything that changes the stored cards and settings. Each change is one transaction. */
 
+/** Where a word leaves traces. */
+const WORD_TABLES = [db.sets, db.words, db.images, db.blobs, db.trials, db.said, db.marks]
+
 // ---------- Children ----------
 
 /** Settings added in a later version get their defaults. */
@@ -153,7 +156,8 @@ export async function addLibraryCards(setId: string, cards: LibraryCard[]): Prom
         wordId = (await findByLabel(card.label, card.form))?.id
         const verb = card.form && { form: card.form, verb: card.verb }
         if (wordId) {
-          if (verb) await db.words.update(wordId, verb)
+          // A photo starts as a noun, and only a verb has a form.
+          if (verb) await db.words.update(wordId, { ...verb, category: card.category })
         } else {
           wordId = newId()
           // One millisecond apart, so the cards keep the order they were picked in.
@@ -227,11 +231,14 @@ export async function replacePhoto(imageId: string, photo: Blob): Promise<void> 
 
 /** Makes a new photo another picture of a word that is already there. Its recording is kept if the word has none. */
 export async function joinWord(photoWordId: string, wordId: string): Promise<void> {
-  await db.transaction('rw', db.sets, db.words, db.images, db.blobs, db.said, async () => {
+  await db.transaction('rw', WORD_TABLES, async () => {
     const [from, into] = await db.words.bulkGet([photoWordId, wordId])
     if (!from || !into) return
     await db.images.where('wordId').equals(from.id).modify({ wordId: into.id })
     await db.said.where('wordId').equals(from.id).modify({ wordId: into.id })
+    // Another child may have played it already. What was marked on the word that stays is kept.
+    await db.trials.where('wordId').equals(from.id).modify({ wordId: into.id })
+    await db.marks.filter((m) => m.wordId === from.id).delete()
     await db.sets.toCollection().modify((set) => {
       set.wordIds = [...new Set(set.wordIds.map((id) => (id === from.id ? into.id : id)))]
     })
@@ -311,8 +318,6 @@ async function removeWords(wordIds: string[]): Promise<void> {
     await db.words.delete(id)
   }
 }
-
-const WORD_TABLES = [db.sets, db.words, db.images, db.blobs, db.trials, db.said, db.marks]
 
 export async function deleteWord(id: string): Promise<void> {
   await db.transaction('rw', WORD_TABLES, () => removeWords([id]))

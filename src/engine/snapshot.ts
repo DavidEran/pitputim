@@ -1,4 +1,4 @@
-import type { CardSet, Child, Said, Session, Settings, Trial, VerbForm, Word, WordImage, WordMark } from '../db/types'
+import type { CardSet, Category, Child, Said, Session, Settings, Trial, VerbForm, Word, WordImage, WordMark } from '../db/types'
 import { dayKey } from './days'
 import { isSelection, recentAccuracy, stageOf, type Stage } from './stages'
 
@@ -116,7 +116,8 @@ export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'se
 }
 
 /** Whether a child practices this form of the verb. Every other word fits. */
-export const fitsForm = ({ form }: { form?: VerbForm }, forms: Settings['verbForms']): boolean => !form || forms === 'both' || form === forms
+export const fitsForm = (w: { category: Category; form?: VerbForm }, forms: Settings['verbForms']): boolean =>
+  w.category !== 'verb' || !w.form || forms === 'both' || w.form === forms
 
 /** The words of the sets that are in play, without hidden ones and verbs in the other form (spec §8.1). */
 function wordsInPlay(

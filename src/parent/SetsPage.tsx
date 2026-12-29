@@ -4,11 +4,13 @@ import type { CardSet } from '../db/types'
 import { CameraIcon, CardsIcon, CheckIcon, EyeOffIcon, MicIcon, PlusIcon, PencilIcon, StarIcon, TrashIcon } from '../ui/icons'
 import {
   allWords,
+  chosenText,
   countWords,
   isWaiting,
   nextSetName,
   ofChild,
   outOfPlay,
+  toggled,
   unfinished,
   withoutRecording,
   wordsOfSet,
@@ -154,7 +156,7 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
                 }
                 onClick={() =>
                   chosen
-                    ? setChosen(chosen.includes(wordId) ? chosen.filter((x) => x !== wordId) : [...chosen, wordId])
+                    ? setChosen(toggled(chosen, wordId))
                     : nav.open({ name: 'word', id: wordId })
                 }
               />
@@ -230,9 +232,7 @@ function ChosenActions({
   const allHidden = chosen.every((id) => info.get(id)?.hidden)
   return (
     <>
-      <span className="foot-note">
-        {chosen.length === 1 ? 'נבחרה' : 'נבחרו'} {countWords(chosen.length)}
-      </span>
+      <span className="foot-note">{chosenText(chosen.length)}</span>
       <button type="button" className="button" onClick={() => run(() => setHidden(data.child.id, chosen, !allHidden))}>
         <EyeOffIcon /> {allHidden ? 'להחזיר למשחק' : 'להסתיר מהמשחק'}
       </button>

@@ -60,7 +60,8 @@ export function migrateV1(old: TablesV1): TablesV2 {
   const scope = first?.settings?.practiceScope
   const chosen = scope?.mode === 'custom' && scope.setIds.length ? scope.setIds : undefined
   const isOff = (s: SetV1) => (chosen ? !chosen.includes(s.id) : s.archived === true)
-  const cardOf = new Map(old.images.map((i) => [i.wordId, LIBRARY.find((c) => c.id === i.libraryId)]))
+  // A word can have a photo too, which says nothing about its form.
+  const cardOf = new Map(old.images.flatMap((i) => (i.libraryId ? [[i.wordId, LIBRARY.find((c) => c.id === i.libraryId)]] : [])))
 
   return {
     children: old.children.map(({ id, name, createdAt, settings = {} }) => {
