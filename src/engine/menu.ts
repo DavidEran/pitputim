@@ -1,7 +1,7 @@
 import type { GameId } from '../db/types'
 import { apart } from './label'
 import type { Snapshot, WordInfo } from './snapshot'
-import { basketPairs, fullKinds } from './sort'
+import { basketPairs } from './sort'
 import { isSelection } from './stages'
 
 /** The order of the buttons on the main screen. */
@@ -36,7 +36,7 @@ const looksKnown = (w: WordInfo): boolean => {
 export const knownWords = (s: Snapshot): WordInfo[] => s.inPlay.filter((w) => w.stage >= 1 || looksKnown(w))
 
 /** What a game needs before it opens (spec §5.1). */
-const NEEDS: Record<GameId, { words: number; known?: number; kinds?: number }> = {
+const NEEDS: Record<GameId, { words: number; known?: number; baskets?: boolean }> = {
   teach: { words: 1 },
   find: { words: 2 },
   race: { words: 3 },
@@ -45,29 +45,25 @@ const NEEDS: Record<GameId, { words: number; known?: number; kinds?: number }> =
   light: { words: 5 },
   bubbles: { words: 3 },
   peek: { words: 3 },
-  sort: { words: 1, kinds: 2 },
+  sort: { words: 1, baskets: true },
   truefalse: { words: 3, known: 3 },
   missing: { words: 5, known: 3 },
 }
 
-export interface GameLock {
-  /** For 'kinds': how many of them have enough words. */
-  need: 'words' | 'known' | 'kinds'
-  count: number
-  have: number
-}
+export type GameLock =
+  | { need: 'words' | 'known'; count: number; have: number }
+  /** Two kinds with enough words, that can stand side by side. */
+  | { need: 'baskets' }
 
 /** Why a game can't be played yet, or undefined if it can. */
 export function lockOf(s: Snapshot, game: GameId): GameLock | undefined {
-  const { words, known = 0, kinds = 0 } = NEEDS[game]
+  const { words, known = 0, baskets } = NEEDS[game]
   // Words that can't be told apart don't make a question.
   const playing = apart(s.inPlay).length
   if (playing < words) return { need: 'words', count: words, have: playing }
   const have = apart(knownWords(s)).length
   if (have < known) return { need: 'known', count: known, have }
-  // Two kinds that can't stand side by side are like one.
-  if (kinds && !basketPairs(s.inPlay).length) return { need: 'kinds', count: kinds, have: Math.min(1, fullKinds(s.inPlay).length) }
-  return undefined
+  return baskets && !basketPairs(s.inPlay).length ? { need: 'baskets' } : undefined
 }
 
 export const availableGames = (s: Snapshot): GameId[] => GAMES.filter((g) => !lockOf(s, g))

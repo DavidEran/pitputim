@@ -139,7 +139,7 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
           <g transform="translate(116 80) rotate(33)">
             <path d="M-24 -13L-8 -8V8L-24 13Z" fill="#ffd75e" />
             <rect x="-9" y="-8" width="36" height="16" rx="5" fill="#e2503f" />
-            <circle cx="6" cy="0" r="3.400" fill="#fff" />
+            <circle cx="6" cy="0" r="3.4" fill="#fff" />
           </g>
         </Svg>
       )
@@ -149,8 +149,8 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
           <Soap x={44} y={62} size={74} card="car" />
           <Soap x={112} y={38} size={62} card="banana" />
           <circle cx="98" cy="90" r="11" fill="#ffffff40" stroke="#fff" strokeWidth="3" />
-          <circle cx="132" cy="90" r="7" fill="#ffffff40" stroke="#fff" strokeWidth="2.500" />
-          <circle cx="76" cy="16" r="7" fill="#ffffff40" stroke="#fff" strokeWidth="2.500" />
+          <circle cx="132" cy="90" r="7" fill="#ffffff40" stroke="#fff" strokeWidth="2.5" />
+          <circle cx="76" cy="16" r="7" fill="#ffffff40" stroke="#fff" strokeWidth="2.5" />
         </Svg>
       )
     case 'peek':
@@ -162,7 +162,7 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
             return (
               <g key={i} transform={`translate(${x} ${y})`}>
                 <rect width="27" height="27" rx="6" fill={i % 2 ? '#ffc53d' : '#f29a2e'} stroke="#fff" strokeWidth="2" />
-                <text x="13.500" y="20" fill="#fff" fontSize="18" fontWeight="700" textAnchor="middle">
+                <text x="13.5" y="20" fill="#fff" fontSize="18" fontWeight="700" textAnchor="middle">
                   ?
                 </text>
               </g>

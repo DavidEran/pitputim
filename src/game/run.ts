@@ -136,6 +136,12 @@ export class Run {
     return this.activeMs() >= TIME_CAP_MS
   }
 
+  /** The clock starts here, and not on the screen where the size of the game was chosen. */
+  startClock(): void {
+    this.activeBefore = 0
+    this.activeSince = this.deps.now()
+  }
+
   pause(why: 'menu' | 'help' | 'away'): void {
     const { paused, ended } = this.view.get()
     if (paused || ended) return
@@ -205,11 +211,11 @@ export class Run {
     const clip = this.deps.clip(wordId)
     const spoken = { wordId, source: clip ? ('clip' as const) : ('silent' as const) }
     this.spoken = spoken
+    this.view.set({ sayNow: clip ? '' : this.word(wordId).word.label })
     if (clip) {
       await this.playThrough(clip)
       if (this.spoken === spoken) this.spoken = { ...spoken, endedAt: this.activeMs() }
     } else {
-      this.view.set({ sayNow: this.word(wordId).word.label })
       await this.wait(SILENT_WORD_MS)
     }
   }

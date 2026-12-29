@@ -90,8 +90,8 @@ const LIBRARY_KINDS = new Map(LIBRARY.map((c) => [c.id, c.kind]))
 
 /** A drawing knows what it belongs to. */
 function withKinds(words: Word[], images: WordImage[]): Word[] {
-  const kinds = new Map(images.flatMap((i) => (i.libraryId ? [[i.wordId, LIBRARY_KINDS.get(i.libraryId)] as const] : [])))
-  return words.map((w) => (kinds.get(w.id) ? { ...w, kind: kinds.get(w.id) } : w))
+  const drawn = new Map(images.map((i) => [i.wordId, i.libraryId] as const).filter(([, card]) => card))
+  return words.map((w) => ({ ...w, kind: LIBRARY_KINDS.get(drawn.get(w.id) ?? '') ?? w.kind }))
 }
 
 // ---------- Sets ----------

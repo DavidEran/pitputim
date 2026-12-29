@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { apart } from '../engine/label'
 import { CardImage } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
-import { PLAYER_PAINT, playerNames } from '../game/players'
+import { PLAYER_PAINT, playerNames, seats } from '../game/players'
 import type { Player, Run } from '../game/run'
 import { SizeChoice, type Size } from '../game/SizeChoice'
 import { useStore } from '../game/store'
@@ -11,7 +11,7 @@ import { createMemory, pairsOf, type Pairs } from './memoryScript'
 
 const PAIRS: Pairs[] = [3, 6, 8]
 /** Cards in a row. */
-const COLUMNS: Record<Pairs, number> = { 3: 3, 6: 4, 8: 4 }
+const columnsFor = (pairs: number) => (pairs > 3 ? 4 : 3)
 
 export function memoryGame(run: Run): Game {
   const { view, chosen, taps, play } = createMemory(run)
@@ -22,7 +22,7 @@ export function memoryGame(run: Run): Game {
     (value): Size<Pairs> => ({
       value,
       squares: value * 2,
-      columns: COLUMNS[value],
+      columns: columnsFor(value),
       locked: words < value ? `צריך ${value} מילים` : undefined,
     }),
   )
@@ -36,7 +36,7 @@ export function memoryGame(run: Run): Game {
       if (!deck.length) {
         return <SizeChoice title="כמה זוגות?" sizes={sizes} last={run.settings.memoryPairs} onChoose={chosen.send} />
       }
-      const columns = COLUMNS[(deck.length / 2) as Pairs]
+      const columns = columnsFor(deck.length / 2)
       const player = (who: Player) => {
         const pairs = pairsOf(state, who)
         return (
@@ -54,10 +54,10 @@ export function memoryGame(run: Run): Game {
           </section>
         )
       }
-      const order: Player[] = run.settings.raceSide === 'right' ? ['child', 'parent'] : ['parent', 'child']
+      const [first, second] = seats(run.settings.raceSide)
       return (
         <div className="memory">
-          {player(order[0])}
+          {player(first)}
           <div className="memory-table" style={{ '--cols': columns, '--rows': deck.length / columns } as CSSProperties}>
             {deck.map((card, i) => {
               const up = open.includes(i)
@@ -85,7 +85,7 @@ export function memoryGame(run: Run): Game {
               )
             })}
           </div>
-          {player(order[1])}
+          {player(second)}
         </div>
       )
     },

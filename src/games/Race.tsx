@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { ChoiceRow, EarButton } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
-import { PLAYER_PAINT, playerNames } from '../game/players'
+import { PLAYER_PAINT, playerNames, seats } from '../game/players'
 import type { Player, Run } from '../game/run'
 import { useStore } from '../game/store'
 import { WORLDS, WorldRacer } from '../theme/worlds'
@@ -19,7 +19,7 @@ export function raceGame(run: Run): Game {
     View: function Race() {
       const state = useStore(view)
       const { sides, round, moving, winner, childSide } = state
-      const order: Player[] = childSide === 'right' ? ['child', 'parent'] : ['parent', 'child']
+      const [first, second] = seats(childSide)
 
       const column = (who: Player) => {
         const side = sides?.[who]
@@ -41,7 +41,7 @@ export function raceGame(run: Run): Game {
 
       return (
         <div className={`race world-${world}`}>
-          {column(order[0])}
+          {column(first)}
           <div className="race-middle">
             {(['child', 'parent'] as const).map((who) => (
               <div key={who} className={`lane lane-${who} ${winner === who ? 'won' : ''}`}>
@@ -61,7 +61,7 @@ export function raceGame(run: Run): Game {
               </button>
             </div>
           </div>
-          {column(order[1])}
+          {column(second)}
         </div>
       )
     },

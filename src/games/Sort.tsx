@@ -8,7 +8,7 @@ import { useStore } from '../game/store'
 import { KINDS } from '../ui/kinds'
 import { createSort } from './sortScript'
 
-/** A card that is let go this close to a basket falls into it. */
+/** The middle of a card that is let go this close to a basket falls into it. */
 const NEAR_PX = 40
 
 export function sortGame(run: Run): Game {
@@ -71,10 +71,7 @@ function DragCard({ run, card, placed, onDrop }: { run: Run; card: Card; placed:
     const middle = { x: box.left + box.width / 2 + x, y: box.top + box.height / 2 + y }
     for (const basket of document.querySelectorAll<HTMLElement>('.basket')) {
       const b = basket.getBoundingClientRect()
-      const over = [middle, { x: e.clientX, y: e.clientY }].some(
-        (p) => p.x > b.left - NEAR_PX && p.x < b.right + NEAR_PX && p.y > b.top - NEAR_PX,
-      )
-      if (!over) continue
+      if (middle.x < b.left - NEAR_PX || middle.x > b.right + NEAR_PX || middle.y < b.top - NEAR_PX) continue
       setSpot({ x: b.left + b.width / 2 - (box.left + box.width / 2), y: b.top + b.height * 0.18 - (box.top + box.height / 2) })
       onDrop(basket.dataset.kind as WordKind)
       return

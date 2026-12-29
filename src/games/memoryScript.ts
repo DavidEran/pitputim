@@ -48,12 +48,14 @@ export function createMemory(run: Run) {
   async function play(): Promise<void> {
     const pairs = await run.tap(chosen)
     if (pairs !== run.settings.memoryPairs) run.deps.save.settings({ memoryPairs: pairs })
+    run.startClock()
     const cards = pickBoard(run.snapshot, pairs, run.rng).map((w) => cardFor(w, run.rng))
     view.set({ deck: shuffle([...cards, ...cards], run.rng) })
 
     const count = (who: Player) => pairsOf(view.get(), who).length
     const done = () => count('child') + count('parent') === cards.length
     while (!done() && !run.timeUp()) {
+      run.newTrial()
       const first = await turnOver()
       const second = await turnOver()
       await second.said

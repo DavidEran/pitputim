@@ -25,7 +25,7 @@ const MIXED: Kinds[] = [
 export const kindOf = ({ word }: WordInfo): WordKind | undefined => (word.category === 'noun' ? word.kind : undefined)
 
 /** The kinds with enough words for a basket. */
-export function fullKinds(words: WordInfo[]): WordKind[] {
+function fullKinds(words: WordInfo[]): WordKind[] {
   const kinds = words.map(kindOf)
   return [...new Set(kinds)].filter((k): k is WordKind => k !== undefined && kinds.filter((x) => x === k).length >= FEWEST)
 }

@@ -18,6 +18,31 @@ export const sameLabel = (a: { label: string }, b: { label: string }): boolean =
 export const tooClose = (a: { label: string; verb?: string }, b: { label: string; verb?: string }): boolean =>
   sameLabel(a, b) || (a.verb !== undefined && a.verb === b.verb)
 
-/** The words in this order, without any that is too close to one before it. */
-export const apart = <T extends { word: { label: string; verb?: string } }>(words: T[]): T[] =>
-  words.reduce<T[]>((kept, w) => (kept.some((k) => tooClose(k.word, w.word)) ? kept : [...kept, w]), [])
+/**
+ * The first word of every group that is too close. A photo named "ישנה" links the two
+ * drawings of that verb, so all three are one group. The number of groups is the same
+ * in any order: a game that opens for enough words always finds them.
+ */
+export function apart<T extends { word: { label: string; verb?: string } }>(words: T[]): T[] {
+  const keysOf = ({ word }: T): string[] => {
+    const label = normalizeLabel(word.label)
+    return [...(label ? [`label ${label}`] : []), ...(word.verb ? [`verb ${word.verb}`] : [])]
+  }
+  const link = new Map<string, string>()
+  const group = (key: string): string => {
+    const next = link.get(key)
+    return next === undefined ? key : group(next)
+  }
+  for (const w of words) {
+    const [a, b] = keysOf(w).map(group)
+    if (b !== undefined && a !== b) link.set(a, b)
+  }
+  const seen = new Set<string>()
+  return [...new Set(words)].filter((w) => {
+    const [key] = keysOf(w)
+    // Nobody named it, so it is only like itself.
+    if (key === undefined) return true
+    const mine = group(key)
+    return !seen.has(mine) && seen.add(mine)
+  })
+}

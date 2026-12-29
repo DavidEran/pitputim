@@ -446,7 +446,7 @@
   border: 3px solid rgb(255 255 255 / 0.85);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 19% 23%, rgb(255 255 255 / 0.95) 0 3.500%, transparent 5%),
+    radial-gradient(circle at 19% 23%, rgb(255 255 255 / 0.95) 0 3.5%, transparent 5%),
     radial-gradient(circle at 50% 50%, transparent 57%, rgb(120 205 240 / 0.45) 66%, rgb(196 160 245 / 0.4) 71%);
   box-shadow: 0 8px 22px rgb(40 120 160 / 0.22);
   transition:
@@ -474,13 +474,13 @@
 .specks i {
   position: absolute;
   top: 100%;
-  left: calc(4% + var(--i) * 10.500%);
+  left: calc(4% + var(--i) * 10.5%);
   width: calc(14px + var(--i) * 7px - var(--i) * var(--i) * 0.6px);
   aspect-ratio: 1;
   border: 2px solid rgb(255 255 255 / 0.9);
   border-radius: 50%;
   background: rgb(255 255 255 / 0.3);
-  animation: rise calc(11s + var(--i) * 1.3s) calc(var(--i) * -2.700s) linear infinite;
+  animation: rise calc(11s + var(--i) * 1.3s) calc(var(--i) * -2.7s) linear infinite;
 }
 
 /* ---------- Who is hiding? ---------- */
@@ -521,7 +521,7 @@
 
 /* Side by side without gaps, so nothing shows between them. */
 .peek-cover {
-  border: 2.500px solid #fff;
+  border: 2.5px solid #fff;
   background: linear-gradient(#ffd45e, #f3b02c);
   color: #fff;
   font-size: min(11vh, 92px);

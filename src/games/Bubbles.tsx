@@ -8,7 +8,7 @@ import { createBubbles } from './bubblesScript'
 /** The first bubbles are already on their way up: how far, as a share of the way. */
 const UNDERWAY = [0.42, 0.2, 0.52, 0.31]
 /** Seconds from the bottom to the top. Another pace in every column. */
-const RISE = [16, 18.5, 17, 19.500]
+const RISE = [16, 18.5, 17, 19.5]
 
 export function bubblesGame(run: Run): Game {
   const { view, taps, play } = createBubbles(run)

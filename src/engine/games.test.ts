@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { nextBubble, nextTarget } from './bubbles'
 import { nextPosition, pickDistractors } from './cards'
 import { OptionCount, secondRound } from './find'
+import { apart } from './label'
 import { darkWall } from './light'
 import { missingRound } from './missing'
 import { pickBoard, pickWords } from './pick'
@@ -201,6 +202,19 @@ describe('pictures that are on the screen together', () => {
       expect(next).toHaveLength(4)
       expect(next).toEqual(expect.arrayContaining(['w3', 'w4', 'w5']))
     }
+  })
+
+  test('are as many in any order, also when one word links two others', () => {
+    const words = [
+      word('he', { label: 'ישן', verb: 'sleep' }),
+      word('she', { label: 'ישנה', verb: 'sleep' }),
+      word('photo', { label: 'ישנה' }),
+      word('nameless', { label: '', audioClipId: 'a' }),
+      word('x'),
+    ]
+    const s = snapshot({ words })
+    expect(apart(s.inPlay)).toHaveLength(3)
+    for (const rng of rngs) expect(pickBoard(s, 8, rng)).toHaveLength(3)
   })
 
   test('in the dark, three are left to look among when the last word is said', () => {

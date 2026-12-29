@@ -74,6 +74,19 @@ describe('cards', () => {
     expect(await db.marks.count()).toBe(0)
   })
 
+  test('a drawing knows what it belongs to, and for a photo the parent chooses', async () => {
+    const child = await store.createChild({ name: '', worlds: ['vehicles'] })
+    const set = await store.createSet('a')
+    const [dog, sleep] = await store.addLibraryCards(set.id, [card('dog'), card('sleep')])
+    const [cup, unknown] = await store.addPhotos(set.id, [new Blob(['x']), new Blob(['y'])])
+    await store.updateWord(cup, { kind: 'dishes' })
+    const kindOf = async (id: string) => (await store.loadGameData(child.id)).words.find((w) => w.id === id)!.kind
+    expect(await Promise.all([dog, sleep, cup, unknown].map(kindOf))).toEqual(['animals', undefined, 'dishes', undefined])
+    // Joined with another photo, the word keeps what was chosen.
+    await store.joinWord(cup, unknown)
+    expect(await kindOf(unknown)).toBe('dishes')
+  })
+
   test('a cropped photo takes the place of the first one', async () => {
     const set = await store.createSet('a')
     const [id] = await store.addPhotos(set.id, [new Blob(['x'])])

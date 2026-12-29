@@ -379,6 +379,39 @@ describe('whole runs', () => {
     expect(run.view.get().ended).toMatchObject({ winner: 'parent', completed: true })
   })
 
+  test('Memory: time spent on choosing the size is not play', async () => {
+    const { run, saved, end } = setup('memory')
+    const game = createMemory(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(TIME_CAP_MS + 1000)
+    game.chosen.send(3)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(run.view.get().ended).toBeNull()
+    expect(run.activeMs()).toBe(1000)
+    expect(saved.trials).toEqual([])
+    expect(end().endedAt).toBeUndefined()
+  })
+
+  test('Memory: only the open card is for the parent to say', async () => {
+    const { run } = setup('memory', {}, { silent: ['w0', 'w1', 'w2'], words: 4 })
+    const game = createMemory(run)
+    void game.play()
+    game.chosen.send(3)
+    await vi.advanceTimersByTimeAsync(100)
+    const { deck } = game.view.get()
+    const silent = deck.findIndex((c) => c.wordId !== 'w3')
+    const recorded = deck.findIndex((c) => c.wordId === 'w3')
+    game.taps.send(silent)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(run.view.get().sayNow).toBe(deck[silent].wordId)
+    game.taps.send(recorded === -1 ? deck.findIndex((c) => c.wordId !== deck[silent].wordId) : recorded)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(run.view.get().sayNow).not.toBe(deck[silent].wordId)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(game.view.get().turn).toBe('parent')
+    expect(run.view.get().sayNow).toBe('')
+  })
+
   test('Memory: as many pairs each is a tie', async () => {
     let found = 0
     const { run } = await playMemory(6, (turn) => turn === 'parent' || ++found <= 3)

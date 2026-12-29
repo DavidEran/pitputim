@@ -24,6 +24,6 @@ export function missingRound(
   const size = Math.min(boardSize, known.length, Math.max(3, apart(inPlay).length - 2))
   const target = shuffle(known, rng).sort((a, b) => Number(used.has(a.word.id)) - Number(used.has(b.word.id)))[0]
   const board = shuffle(apart([target, ...shuffle(known, rng)]).slice(0, size), rng)
-  const others = shuffle(inPlay.filter((w) => !board.includes(w) && !tooClose(w.word, target.word)), rng).slice(0, 2)
+  const others = apart(shuffle(inPlay.filter((w) => !board.includes(w) && !tooClose(w.word, target.word)), rng)).slice(0, 2)
   return { board, target, others }
 }

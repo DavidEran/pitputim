@@ -125,10 +125,21 @@ export function MainScreen({
   )
 }
 
+function whyLocked(lock: GameLock): string {
+  switch (lock.need) {
+    case 'words':
+      return `במשחק הזה צריך ${lock.count} מילים שונות, ויש עכשיו ${lock.have}.`
+    case 'known':
+      return `במשחק הזה צריך ${lock.count} מילים מוכרות שונות, ויש עכשיו ${lock.have}. מילה נחשבת מוכרת כשמסמנים אותה, או אחרי שזוהתה נכון פעמיים ברצף במשחקים.`
+    case 'baskets':
+      return `במשחק הזה ממיינים לשני סלים, וצריך לפחות ${FEWEST} מילים לכל סל, למשל ${FEWEST} חיות ו-${FEWEST} בגדים. לתמונות שצילמתם בוחרים במסך של המילה לאן היא שייכת.`
+  }
+}
+
 /** Why a game is closed, and the way to open it. */
 function LockBubble({
   game,
-  lock: { need, count, have },
+  lock,
   onClose,
   onOpenParent,
 }: {
@@ -137,18 +148,13 @@ function LockBubble({
   onClose: () => void
   onOpenParent: (start: ParentStart) => void
 }) {
+  const known = lock.need === 'known'
   return (
     <Bubble title={`"${GAME_NAMES[game]}" עוד נעול`} from="middle" onClose={onClose}>
-      <p>
-        {need === 'known'
-          ? `במשחק הזה צריך ${count} מילים מוכרות שונות, ויש עכשיו ${have}. מילה נחשבת מוכרת כשמסמנים אותה, או אחרי שזוהתה נכון פעמיים ברצף במשחקים.`
-          : need === 'kinds'
-            ? `במשחק הזה ממיינים לשני סלים, וצריך לפחות ${FEWEST} מילים לכל סל, למשל ${FEWEST} חיות ו-${FEWEST} בגדים. לתמונות שצילמתם בוחרים במסך של המילה לאן היא שייכת.`
-            : `במשחק הזה צריך ${count} מילים שונות, ויש עכשיו ${have}.`}
-      </p>
+      <p>{whyLocked(lock)}</p>
       <div className="bubble-buttons">
-        <button type="button" className="button primary" onClick={() => onOpenParent(need === 'known' ? 'known' : 'add-cards')}>
-          {need === 'known' ? 'לסמן מילים מוכרות' : 'להוסיף כרטיסיות'}
+        <button type="button" className="button primary" onClick={() => onOpenParent(known ? 'known' : 'add-cards')}>
+          {known ? 'לסמן מילים מוכרות' : 'להוסיף כרטיסיות'}
         </button>
       </div>
     </Bubble>

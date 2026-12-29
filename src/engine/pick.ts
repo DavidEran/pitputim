@@ -35,6 +35,6 @@ export function pickBoard(
 ): WordInfo[] {
   const fresh = (words: WordInfo[]) => words.filter((w) => !skip.has(w.word.id))
   const first = pickWords({ current: fresh(from.current), review: fresh(from.review) }, count, rng)
-  const rest = from.inPlay.filter((w) => !first.includes(w))
-  return apart([...first, ...sortByKeys(rest, (w) => [skip.has(w.word.id) ? 1 : 0], rng)]).slice(0, count)
+  const rest = sortByKeys(from.inPlay, (w) => [skip.has(w.word.id) ? 1 : 0], rng)
+  return apart([...first, ...rest]).slice(0, count)
 }

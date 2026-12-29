@@ -29,10 +29,10 @@ describe('the games on the main screen', () => {
 
   test('need two kinds that can stand side by side for the baskets', () => {
     const lock = (words: ReturnType<typeof things>) => lockOf(snapshot({ words }), 'sort')
-    expect(lock([...things('food', 3), ...things('clothes', 2)])).toEqual({ need: 'kinds', count: 2, have: 1 })
-    expect(lock([...things('food', 3), ...things('dishes', 3)])).toEqual({ need: 'kinds', count: 2, have: 1 })
+    expect(lock([...things('food', 3), ...things('clothes', 2)])).toEqual({ need: 'baskets' })
+    expect(lock([...things('food', 3), ...things('dishes', 3)])).toEqual({ need: 'baskets' })
     expect(lock([...things('food', 3), ...things('clothes', 3)])).toBeUndefined()
-    expect(lock(plain(6))).toMatchObject({ have: 0 })
+    expect(lock(plain(6))).toEqual({ need: 'baskets' })
   })
 
   test('count the two forms of a verb as one word', () => {

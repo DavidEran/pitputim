@@ -49,13 +49,13 @@ export function createPuzzle(run: Run, aspectOf: (card: Card) => Promise<number>
     const aspect = await aspectOf(card)
     const pieces = await run.tap(chosen)
     if (pieces !== run.settings.puzzlePieces) run.deps.save.settings({ puzzlePieces: pieces })
-    const from = run.activeMs()
+    run.startClock()
     const log = (completed: boolean) =>
       run.log({
         kind: 'activity',
         wordId: w.word.id,
         imageId: card.imageId,
-        puzzle: { pieces, durationMs: Math.round(run.activeMs() - from), helpsUsed, completed },
+        puzzle: { pieces, durationMs: Math.round(run.activeMs()), helpsUsed, completed },
       })
     const solved = new Promise<boolean>((resolve) => {
       onSolved = () => resolve(true)
