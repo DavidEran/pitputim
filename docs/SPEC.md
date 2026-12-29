@@ -664,3 +664,6 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Asked by the family: no locks. The app explains what it advises, and the parent decides (§5.1). This is a rule for the whole app, also for what comes next.
 - Explained where it was missing: the empty album, how a word gets to "נאמרות בקול", and when the ear button is there.
 - Next, after seeing how children play with this version: a small book of the words, and words for people, body and places.
+- Also agreed for a later version, not designed or built yet:
+  - **A funny or surprising picture.** The child puts cards into a scene, for example a dog that drives a bus, and the parent asks what is going on. No right or wrong answer, and the app stays quiet.
+  - **Several pictures for one word, gradually.** A new word starts with one picture, and others join once it starts to be familiar. For a verb, the child and the action stay the same at first.
