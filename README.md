@@ -6,7 +6,7 @@
 
 ## בדיקת התאמה לאייפד
 
-לפני שמתחילים, כדאי לבדוק שהאייפד עושה את כל מה שהאפליקציה צריכה: הקראה בעברית, הקלטה, מצלמה, שמירה, שיתוף והדפסה.
+לפני שמתחילים, כדאי לבדוק שהאייפד עושה את כל מה שהאפליקציה צריכה: הקלטה והשמעה, מצלמה, שמירה, שיתוף והדפסה.
 
 1. פתחו את https://davideran.github.io/pitputim/ ב-Safari באייפד, והוסיפו למסך הבית (שיתוף ← "הוסף למסך הבית").
 2. פתחו את האפליקציה מהאייקון במסך הבית.
@@ -20,6 +20,6 @@ A Hebrew picture-card vocabulary practice app for iPad, installed as a home-scre
 
 **Work in progress.** The full design is in [docs/SPEC.md](docs/SPEC.md).
 
-**iPad check.** Open https://davideran.github.io/pitputim/ in Safari on the iPad, add it to the home screen and open it from there. Hold the 🔒 in the corner for two seconds, then tap "בדיקת התאמה לאייפד" and work through the ten checks. "העתקת הדוח" copies a plain-text report with no personal data.
+**iPad check.** Open https://davideran.github.io/pitputim/ in Safari on the iPad, add it to the home screen and open it from there. Hold the 🔒 in the corner for two seconds, then tap "בדיקת התאמה לאייפד" and work through the checks. "העתקת הדוח" copies a plain-text report with no personal data.
 
 License: [MIT](LICENSE).

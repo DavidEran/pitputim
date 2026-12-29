@@ -42,7 +42,7 @@ export async function startRecording(maxMs: number): Promise<RecordingSession> {
   if (typeof MediaRecorder === 'undefined') throw new Error('MediaRecorder unavailable')
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('getUserMedia unavailable')
 
-  // The audio module sets the session to 'playback' so speech plays in silent
+  // The audio module sets the session to 'playback' so sound plays in silent
   // mode; capture needs 'play-and-record' while it lasts.
   const audioSession = (navigator as WithAudioSession).audioSession
   const previousType = audioSession?.type

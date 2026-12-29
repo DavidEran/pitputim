@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v4, 2026-12-21. Replaces v3. This document is public and generic: it describes the app for any family and holds no details about any particular child or family. Build in the phase order in §16. Phase 0 decides go/no-go on iPad capabilities, so don't skip it.
+> Spec v5, 2026-12-29. Replaces v4: text-to-speech is dropped, and the app's only voice is the parents' recordings (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family. Build in the phase order in §16. Phase 0 decides go/no-go on iPad capabilities, so don't skip it.
 
 ## 1. What this is
 
@@ -69,12 +69,13 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 
 ### 4.1 Audio
 
-Priority for each word: **recorded clip (optional) → Hebrew TTS → silent**. TTS is the default voice: it's on out of the box, and recording a word is optional. When a word is silent (TTS turned off and no recording), the parent says it: the target word appears in small text near the top corner, for the parent (the child isn't expected to read).
+The app's only voice is the parents' own recordings. There is no text-to-speech: Phase 0 showed that the iPad's Hebrew voice works but doesn't sound good enough to model words for a child.
 
-- **Recording:** `getUserMedia` + `MediaRecorder`, with the mimeType picked by `MediaRecorder.isTypeSupported` (Safari: `audio/mp4`). Hold to record, then play back to confirm or re-record. Limits: 4 s for a word, 8 s for a sentence or a prompt. Release the microphone after each recording. No auto-trim in v1.
-- **TTS:** `speechSynthesis` with `lang: 'he-IL'` and a voice chosen in Settings (voices load asynchronously, so listen for `voiceschanged`). Default rate 0.85. Each word has a separate `ttsText` field, so the parent can type niqqud (e.g. לְקַנֵּחַ); unpointed Hebrew TTS mispronounces words. If no Hebrew voice exists, Settings explains that one may need to be downloaded (iPad Settings → Accessibility → Spoken Content → Voices).
-- **"הקראה אוטומטית"** is the global toggle for `ttsEnabled`: whether TTS fills in for missing recordings.
-- **Prompt pack:** every fixed phrase follows the same priority (recorded → TTS → silent). TTS speaks them by default; recording the pack, once in Settings and in the child's gender, is optional. TTS uses the pointed text where gender changes the pronunciation.
+A word with no recording is **silent**, and stays in play: the parent says it. The target word appears in small text near the top corner, for the parent (the child isn't expected to read). The ear button is hidden for a silent word.
+
+- **Recording:** `getUserMedia` + `MediaRecorder`, with the mimeType picked by `MediaRecorder.isTypeSupported` (Safari: `audio/mp4`). Hold to record, then play back to confirm or re-record. Limits: 4 s for a word or a prompt, 8 s for a sentence. Release the microphone after each recording. No auto-trim in v1.
+- **Playback** must start without a tap of its own, since games play words in sequence. Two engines can do it: the Web Audio context, and one shared audio element that is primed inside a tap. Phase 0 check b decides which one plays recordings and synthesized sounds.
+- **Prompt pack:** the parent records the fixed phrases below once, in first-run setup or later in Settings, about two minutes in all. Only the forms for the child's gender are asked for. A prompt with no recording is silent: its text appears in small print for the parent, and the game continues with its sound and animation.
 
 | Key | Boy | Girl | Used in |
 |---|---|---|---|
@@ -84,14 +85,14 @@ Priority for each word: **recorded clip (optional) → Hebrew TTS → silent**. 
 | praise | כל הכבוד! | (same) | correct answers, end screens |
 | retry | בוא ננסה שוב | בואי ננסה שוב | wrong answers |
 | missing | מה חסר? | (same) | What's missing |
-| closeEyes | עֲצוֹם עֵינַיִם! | עִצְמִי עֵינַיִם! | What's missing |
-| yourTurn | תּוֹרְךָ | תּוֹרֵךְ | Race |
-| myTurn | תּוֹרִי | (same) | Race |
+| closeEyes | עצום עיניים! | עצמי עיניים! | What's missing |
+| yourTurn | תורְךָ | תורֵךְ | Race |
+| myTurn | תורי | (same) | Race |
 | probeNext | יופי, הבא! | (same) | probe trials (Phase 2) |
 
-  Adjectives have no fixed prompt: their naming prompt is the word's cloze sentence (§10.1). Optional praise with the child's name ("כל הכבוד, ‹שם›!") is TTS only.
-- **Audio unlock:** iOS needs a user gesture before audio and speech can play. The first tap on the main screen unlocks both (play a silent buffer, speak an empty utterance). Unlock again after the app returns from the background.
-- **One audio module** plays clips, TTS and synthesized sounds, and returns a promise that resolves when playback ends, so sequencing and response times are exact.
+  Adjectives have no fixed prompt: their naming prompt is the word's cloze sentence (§10.1). Parents who want praise with the child's name simply say the name in their `praise` recording.
+- **Audio unlock:** iOS needs a user gesture before audio can play. The first tap on the main screen unlocks both engines (play a silent buffer, prime the audio element). Unlock again after the app returns from the background, and after a recording, which also needs a fresh audio context.
+- **One audio module** plays clips and synthesized sounds, and returns a promise that resolves when playback ends, so sequencing and response times are exact.
 
 ### 4.2 Camera
 
@@ -151,10 +152,10 @@ Priority for each word: **recorded clip (optional) → Hebrew TTS → silent**. 
 
 1. On an iPad that isn't running standalone: the "add to home screen" guide (§4).
 2. Welcome, and the parent guide (§10.5).
-3. The child: name (optional, used only for TTS praise), gender (בן / בת, drives every gendered phrase), theme (MVP: garbage truck).
+3. The child: name (optional, shown only in the parent area and on the SLP report), gender (בן / בת, drives every gendered phrase), theme (MVP: garbage truck).
 4. "Do you also practice with the physical cards at home?" Yes → `teachByDefault` off; No → on.
 5. Storage: request `persist()`, show the result, explain backup.
-6. Audio: check for a Hebrew TTS voice (the default voice) and play a sample. Recording the prompt pack is optional, any time from Settings.
+6. Audio: ask for the microphone, and record the prompt pack (§4.1). Every prompt can be skipped and recorded later from Settings.
 7. Add the first set (§10.1).
 
 ## 6. Data model (Dexie tables)
@@ -166,9 +167,6 @@ type GameId = 'teach' | 'find' | 'truefalse' | 'race' | 'puzzle' | 'reveal' | 'm
 
 ChildProfile { id, name, gender: Gender, themeId, createdAt, settings: Settings }   // one per install in v1
 Settings {
-  ttsEnabled: boolean,          // default true
-  ttsVoiceURI?: string,
-  ttsRate: number,              // default 0.85
   teachByDefault: boolean,      // set in first-run setup; only controls whether Teach is recommended
   namingPrompt: boolean,        // default true
   namingPauseMs: number,        // default 3000
@@ -194,10 +192,10 @@ CardSet { id, name, category: Category, createdAt, wordIds: string[], pinned: bo
 Word {
   id,
   label,                        // as printed on the card, e.g. לטאטא
-  ttsText,                      // what TTS says; niqqud allowed
   category: Category,
-  audioClipId?,                 // StoredBlob id
+  audioClipId?,                 // StoredBlob id; silent without it
   clozePhrase?,                 // full sentence, target in brackets: "הילדה [מטאטאת] את הרצפה"
+  sentenceClipId?,              // the recorded sentence (§10.1)
   oppositeWordId?,              // adjectives: גדול <-> קטן
   hidden: boolean,              // out of play, kept for history
   createdAt
@@ -225,7 +223,7 @@ Trial {                         // child actions only; the parent's Race turns a
   firstTryCorrect?: boolean,    // selection and judgment only
   attempts?: number,
   responseMs?,                  // from the end of the most recent word play
-  audioSource?: 'clip' | 'tts' | 'silent',
+  audioSource?: 'clip' | 'silent',
   replays?: number,             // ear-button taps
   tf?:     { cardWordId, audioWordId, expected: boolean, answered: boolean },
   puzzle?: { pieces, durationMs, helpsUsed, completed: boolean },
@@ -262,9 +260,9 @@ Stages use selection trials only (Find, Race, What's missing), never probes.
 - Stages are computed from the data, so changing thresholds recomputes the history.
 - Probe trials don't count toward stages. They are reported separately as a generalization check.
 
-**Hebrew verb note.** The natural answer to "מה עושים פה?" is the present tense (מטאטאים), not the infinitive printed on the card (לטאטא). In the recap, any form of the verb counts as "said". In what the app says (`ttsText`, or the optional recording), the parent enters the form they want the child to say (§10.1).
+**Hebrew verb note.** The natural answer to "מה עושים פה?" is the present tense (מטאטאים), not the infinitive printed on the card (לטאטא). In the recap, any form of the verb counts as "said". In the recording, the parent says the form they want the child to say (§10.1).
 
-**Adjective note.** A single card can't elicit an adjective: "מה זה?" on a picture of a big ball gets "כדור". Adjectives are entered as opposite pairs (`oppositeWordId`), and their naming prompt is the cloze sentence: "הכדור הזה [גדול]" plays as "הכדור הזה…" followed by the pause. The הפכים (opposites) mini-game stays parked until adjective sets are in use.
+**Adjective note.** A single card can't elicit an adjective: "מה זה?" on a picture of a big ball gets "כדור". Adjectives are entered as opposite pairs (`oppositeWordId`), and their naming prompt is the cloze sentence: "הכדור הזה [גדול]" plays as "הכדור הזה…" followed by the pause and then the word. The הפכים (opposites) mini-game stays parked until adjective sets are in use.
 
 ## 8. Engine
 
@@ -312,7 +310,7 @@ Common to all: up to 5 minutes (§5.2), the parent corner, RTL, at most 4 tappab
 
 ### G0: הכרות (Teach)
 
-Shows up to 10 current words, never-shown words first. The card fills the screen. The word plays twice, then the cloze sentence with the word filled in (if there is one), then the naming prompt (§8.5). A tap anywhere moves to the next card. No selection, no wrong answers, about 10 seconds per word. Logged as activity trials.
+Shows up to 10 current words, never-shown words first. The card fills the screen. The word plays twice, then the recorded sentence (if there is one), then the naming prompt (§8.5). A tap anywhere moves to the next card. No selection, no wrong answers, about 10 seconds per word. Logged as activity trials.
 
 ### G1: מצא את הכרטיסייה (Find)
 
@@ -367,9 +365,10 @@ Up to 3 cards per run. Each card is covered by the theme's layer (mud, for the g
 
 ### 10.1 Adding cards
 
-- Create a set (name + category), then add cards one after another: photo → crop and rotate → label (Hebrew, as printed on the card) → what the app says (`ttsText`, prefilled from the label; edit it for niqqud or another form) → optional recording (hold to record, play to confirm) → optional cloze sentence and opposite → next card. Aim for 15–30 seconds per card.
-- **What the app says:** by default, TTS reads `ttsText`. Enter the word the way you'd like the child to say it. For verbs that's usually the present tense that answers "מה עושים פה?" (מטאטאים), even when the card says לטאטא. The label stays as printed. A recording, if you make one, replaces TTS for that word. The flow shows this hint.
-- **Cloze sentence:** typed as a full sentence with the target form in brackets: "הילדה [מטאטאת] את הרצפה". Teach plays it with the word; an adjective's naming prompt plays it with a pause in place of the bracketed word. TTS speaks it (niqqud allowed).
+- Create a set (name + category), then add cards one after another: photo → crop and rotate → label (Hebrew, as printed on the card) → record the word (hold to record, play to confirm) → optional sentence and opposite → next card. Aim for 15–30 seconds per card.
+- **Skipping the recording** is allowed, so a set can be photographed first and recorded later. The set list and the card list mark words with no recording, and "הקלטת מילים חסרות" goes through them one after another.
+- **What to record:** say the word the way you'd like the child to say it. For verbs that's usually the present tense that answers "מה עושים פה?" (מטאטאים), even when the card says לטאטא. The label stays as printed. The flow shows this hint.
+- **Sentence (optional):** typed as a full sentence with the target form in brackets, "הילדה [מטאטאת] את הרצפה", and recorded. For verbs and nouns, record the whole sentence. For an adjective, the brackets come last and the parent records only the opening ("הכדור הזה…"): the naming prompt plays the opening, pauses, then plays the word's own recording, and Teach plays the two together. A sentence with no recording isn't played; an adjective's sentence is shown in small text for the parent to say.
 - **Opposites:** when entering an adjective, pick its opposite from the words already entered. The link is set both ways.
 - **Reuse:** if the label already exists, offer to link the new card to that word, adding the photo as another image.
 - Words and sets can be edited at any time. Deleting a word that has trials hides it. Deleting a set asks for confirmation; its words stay if another set uses them, and otherwise are hidden (if they have trials) or deleted.
@@ -378,7 +377,7 @@ Up to 3 cards per run. Each card is covered by the theme's layer (mud, for the g
 
 ### 10.2 Settings
 
-TTS on/off, voice, rate and a test button · prompt-pack recording · the child's name, gender and theme · teach by default · naming prompt on/off and pause length · Find words per run · race squares · puzzle pieces and ghost image · practice scope · stage thresholds (advanced) · storage usage and persistence status · backup/restore.
+prompt-pack recording and playback · the child's name, gender and theme · teach by default · naming prompt on/off and pause length · Find words per run · race squares · puzzle pieces and ghost image · practice scope · stage thresholds (advanced) · storage usage and persistence status · backup/restore.
 
 ### 10.3 Daily recap (optional, ~15 seconds)
 
@@ -424,7 +423,6 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 - A theme is JSON + SVG + emoji + sound presets: `{ id, name, childVehicle, parentVehicle, trackBackground, namingAnimation, revealCover, celebration, stickers: string[] /* emoji */, sounds }`. The MVP ships the garbage-truck theme; Phase 2 adds rocket and animals. Original art only, no licensed characters.
 - **Stickers:** one per completed run (rewarding effort, not accuracy), drawn from the theme's list and preferring ones not yet collected. They're collected in a sticker album reached from the main screen.
 - **Correct tap:** a sound and a small animation of ≤ 1.5 s. The naming animation is the biggest and best one, and still ≤ 2.5 s. Celebrations must not eat play time.
-- Optional TTS praise using the child's name.
 
 ## 13. Backup and restore (MVP)
 
@@ -454,15 +452,15 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 
 | | Check | If it fails |
 |---|---|---|
-| a | Hebrew TTS speaks; list the voices; compare unpointed and pointed text | TTS is the default voice, so this matters most: recordings become the default and card entry asks for one |
-| b | Mic recording and playback | TTS only (the default anyway); hide the recording controls |
+| a | Hebrew TTS | Dropped: it works, but doesn't sound good enough (§4.1) |
+| b | Mic recording, and playback through each engine, with and without a tap | recordings are the only voice, so this matters most: every word is silent and the parent says it |
 | c | Camera and photo-library input | if only the camera fails: photograph with the Camera app and pick from the library; if both fail: blocker |
 | d | IndexedDB blobs survive closing the app and restarting the iPad | store ArrayBuffers instead of Blobs; if data is lost entirely: blocker |
 | e | `storage.persist()` result and `estimate()` | lean harder on the backup reminder |
 | f | Share-sheet export of a ~20 MB file to Files and to AirDrop | try a download link; adjust §13 |
 | g | Restore: pick that file back from Files | adjust §13 |
 | h | `window.print()` | export the SLP report as a file |
-| i | Audio and TTS still work after the app returns from the background | unlock again on resume |
+| i | Audio still works after the app returns from the background | unlock again on resume |
 | j | Standalone detection works, and Safari shows separate (empty) storage | — |
 
 The diagnostics screen produces a copyable text report, and stays in the app afterwards under Settings, so other families can check their own iPad. Record the results in `docs/phase0.md` (device model and iPadOS version only, nothing personal).
@@ -493,7 +491,6 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - All seven mini-games are in the MVP. The full analytics and the SLP report follow in Phase 2.
 - Public and generic: no family details anywhere, a gender setting, first-run setup, MIT license, GitHub Pages from a public repo.
 - Phase 0 adds share-sheet backup, restore from a file, print, audio after backgrounding, and standalone/storage checks.
-- TTS is the default voice; recording words and prompts is optional.
 - No concessions after errors: v3's momentum rule (easy wins, ending a block early) is dropped, and Find no longer drops to fewer cards after errors. The parents adjust the settings if the child struggles.
 
 **Calls made while writing this spec (review these):**
@@ -506,7 +503,7 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 6. The child always wins the race (moves every turn, goes first).
 7. Stage 2 doesn't require stage 1.
 8. True/False uses stage ≥ 1 words for both the card and the spoken word, and appears once there are ≥ 3 such words.
-9. The recording is the form the child should say (present tense for verbs). The cloze sentence is typed with the target in brackets.
+9. The recording is the form the child should say (present tense for verbs). The sentence is typed with the target in brackets.
 10. The newest set is current automatically; older sets can be pinned or archived. A custom practice scope uses only the chosen words, with no review mixed in.
 11. Response time runs from the end of the most recent play before the first tap, and isn't recorded for silent words.
 12. Silent words show small text for the parent.
@@ -514,3 +511,8 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 14. The recap for the latest play day stays open until the next play day.
 15. Logging beyond v3: `kind`, `round`, `audioSource`, `replays`, `NamingEvent` (with parent skips), `appVersion`, `activeMs`.
 16. The recommendation rule in §5.1 and the review cadence and "weakest" definition in §8.1.
+
+**Changed in v5 (2026-12-29), after Phase 0 on the iPad:**
+
+- Decided with the family: no text-to-speech. The app speaks only with the parents' recordings.
+- Calls that follow from it (review these): a word with no recording stays in play and the parent says it; card entry asks for a recording but lets the parent skip it, and marks what is missing; the prompt pack is recorded in first-run setup; an adjective's sentence is recorded up to the word; `ttsText` and the TTS settings are gone.

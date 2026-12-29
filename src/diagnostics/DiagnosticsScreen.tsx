@@ -13,14 +13,12 @@ import { ResumeCheck } from './checks/ResumeCheck'
 import { ShareCheck } from './checks/ShareCheck'
 import { StandaloneCheck } from './checks/StandaloneCheck'
 import { StorageCheck } from './checks/StorageCheck'
-import { TtsCheck } from './checks/TtsCheck'
 import { CHECKS, type CheckId } from './checks'
 import { buildReport, type ReportEnv } from './report'
 import { DiagnosticsProvider, useDiagnostics } from './useDiagnostics'
 
 /** Each check's own controls. Checks without a panel show only their steps and verdict. */
 const PANELS: Partial<Record<CheckId, ComponentType>> = {
-  a: TtsCheck,
   b: MicCheck,
   c: CameraCheck,
   d: IdbCheck,

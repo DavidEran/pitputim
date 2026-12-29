@@ -490,25 +490,9 @@ button {
   font-size: 14px;
 }
 
-.inline-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.inline-field select {
-  min-height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 6px 10px;
-  background: var(--card);
-  max-width: 100%;
-}
-
-.phrase-grid {
-  display: grid;
-  gap: 8px;
-  width: 100%;
+.now-playing {
+  font-size: 28px;
+  font-weight: 700;
 }
 
 .phrase-group {

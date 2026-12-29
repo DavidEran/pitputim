@@ -24,29 +24,29 @@ test('the header has the date, version, device and user agent', () => {
   expect(text).toContain('UA-TEST')
 })
 
-test('lists the ten checks in order with their verdicts', () => {
-  let s = setVerdict(emptyState(), 'a', 'pass', 1)
-  s = setVerdict(s, 'b', 'fail', 1)
+test('lists the nine checks in order with their verdicts', () => {
+  let s = setVerdict(emptyState(), 'b', 'pass', 1)
+  s = setVerdict(s, 'c', 'fail', 1)
   const headings = buildReport(s, env, [])
     .split('\n')
     .filter((line) => /^[a-j]\. /.test(line))
-  expect(headings.map((line) => line[0])).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'])
-  expect(headings[0]).toBe(`a. ${CHECKS[0].title}: ✓ עבד`)
-  expect(headings[1]).toBe(`b. ${CHECKS[1].title}: ✗ לא עבד`)
-  expect(headings[2]).toBe(`c. ${CHECKS[2].title}: – לא נבדק`)
+  expect(headings.map((line) => line[0])).toEqual(['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'])
+  expect(headings[0]).toBe(`b. ${CHECKS[0].title}: ✓ עבד`)
+  expect(headings[1]).toBe(`c. ${CHECKS[1].title}: ✗ לא עבד`)
+  expect(headings[2]).toBe(`d. ${CHECKS[2].title}: – לא נבדק`)
 })
 
 test('facts and the note sit under their check, in order', () => {
-  let s = setFacts(emptyState(), 'a', { voices: '3', hebrewVoices: 'Carmit' }, 1)
-  s = setNote(s, 'a', 'pointed sounds right', 2)
+  let s = setFacts(emptyState(), 'b', { mime: 'audio/mp4', heard: '1, 3' }, 1)
+  s = setNote(s, 'b', 'a bit quiet', 2)
   const lines = buildReport(s, env, []).split('\n')
-  const at = lines.findIndex((line) => line.startsWith('a. '))
+  const at = lines.findIndex((line) => line.startsWith('b. '))
   expect(lines.slice(at + 1, at + 4)).toEqual([
-    '   voices: 3',
-    '   hebrewVoices: Carmit',
-    '   הערה: pointed sounds right',
+    '   mime: audio/mp4',
+    '   heard: 1, 3',
+    '   הערה: a bit quiet',
   ])
-  expect(lines[at + 4].startsWith('b. ')).toBe(true)
+  expect(lines[at + 4].startsWith('c. ')).toBe(true)
 })
 
 test('the errors section', () => {

@@ -3,7 +3,7 @@ import { audio } from '../../audio/audio'
 import { formatClock } from '../report'
 import { useCheck } from '../useDiagnostics'
 
-/** Check i: sound and speech still work after the app returns from the background. */
+/** Check i: sound still works after the app returns from the background. */
 export function ResumeCheck() {
   const { setFacts } = useCheck('i')
 
@@ -19,16 +19,17 @@ export function ResumeCheck() {
 
   async function test() {
     const before = audio.contextState()
-    await audio.playTone()
-    const speech = await audio.speak('כל הכבוד!')
+    await audio.playTone(440)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    const high = await audio.playToneWithElement(880)
     setFacts({
-      [`test ${formatClock(Date.now())}`]: `ctx before=${before}, after=${audio.contextState()}, speech=${speech.outcome} ${speech.ms} ms${speech.error ? `, ${speech.error}` : ''}`,
+      [`test ${formatClock(Date.now())}`]: `ctx before=${before}, after=${audio.contextState()}, player=${high.outcome}${high.error ? `, ${high.error}` : ''}`,
     })
   }
 
   return (
     <button type="button" className="button primary" onClick={test}>
-      ▶ צליל ואז הקראה
+      ▶ צפצוף נמוך ואז גבוה
     </button>
   )
 }

@@ -11,7 +11,7 @@ export interface Unlockable {
 const ACTIVATION_EVENTS = ['pointerup', 'touchend', 'click', 'keydown'] as const
 
 /**
- * Spec §4.1: iOS plays audio and speech only after a user gesture. Each tap
+ * Spec §4.1: iOS plays audio only after a user gesture. Each tap
  * unlocks until audio is actually running, so a gesture the browser didn't
  * accept is retried on the next one. Returning from the background locks
  * again, so the next tap unlocks again.

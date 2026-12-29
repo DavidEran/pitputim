@@ -14,9 +14,9 @@ import {
   summarizeLaunches,
 } from './store'
 
-test('empty store gives ten untested checks', () => {
+test('empty store gives nine untested checks', () => {
   const s = loadState(memoryStore())
-  expect(Object.keys(s.checks)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'])
+  expect(Object.keys(s.checks)).toEqual(['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'])
   expect(Object.values(s.checks).every((r) => r.verdict === 'untested')).toBe(true)
   expect(s.launches).toEqual([])
   expect(s.deviceNote).toBe('')
@@ -30,19 +30,27 @@ test('corrupt JSON gives the empty state', () => {
 
 test('a different version gives the empty state', () => {
   const store = memoryStore()
-  store.setItem(STORE_KEY, JSON.stringify({ ...setVerdict(emptyState(), 'a', 'pass', 1), version: 2 }))
+  store.setItem(STORE_KEY, JSON.stringify({ ...setVerdict(emptyState(), 'b', 'pass', 1), version: 2 }))
   expect(loadState(store)).toEqual(emptyState())
 })
 
 test('missing ids are filled in and existing ones kept', () => {
   const store = memoryStore()
-  const saved = setVerdict(emptyState(), 'a', 'pass', 5)
+  const saved = setVerdict(emptyState(), 'b', 'pass', 5)
   const checks: Partial<typeof saved.checks> = { ...saved.checks }
   delete checks.j
   store.setItem(STORE_KEY, JSON.stringify({ ...saved, checks }))
   const loaded = loadState(store)
-  expect(loaded.checks.a.verdict).toBe('pass')
+  expect(loaded.checks.b.verdict).toBe('pass')
   expect(loaded.checks.j.verdict).toBe('untested')
+})
+
+test('results saved before check a was dropped still load, without it', () => {
+  const store = memoryStore()
+  const saved = setVerdict(emptyState(), 'c', 'pass', 5)
+  const old = { ...saved, checks: { a: { verdict: 'pass', facts: { voices: '71' }, note: '' }, ...saved.checks } }
+  store.setItem(STORE_KEY, JSON.stringify(old))
+  expect(loadState(store)).toEqual(saved)
 })
 
 test('save then load round-trips', () => {
@@ -55,11 +63,11 @@ test('save then load round-trips', () => {
 })
 
 test('setFacts merges', () => {
-  let s = setFacts(emptyState(), 'a', { voices: '3' }, 1)
-  s = setFacts(s, 'a', { he: '1' }, 2)
-  expect(s.checks.a.facts).toEqual({ voices: '3', he: '1' })
-  expect(Object.keys(s.checks.a.facts)).toEqual(['voices', 'he'])
-  expect(s.checks.a.updatedAt).toBe(2)
+  let s = setFacts(emptyState(), 'b', { recordMs: '3' }, 1)
+  s = setFacts(s, 'b', { sizeKB: '1' }, 2)
+  expect(s.checks.b.facts).toEqual({ recordMs: '3', sizeKB: '1' })
+  expect(Object.keys(s.checks.b.facts)).toEqual(['recordMs', 'sizeKB'])
+  expect(s.checks.b.updatedAt).toBe(2)
 })
 
 test('recordLaunch keeps the newest 50', () => {

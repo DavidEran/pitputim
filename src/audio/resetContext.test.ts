@@ -22,6 +22,14 @@ class FakeContext {
   }
 }
 
+class FakeAudio {
+  src = ''
+  paused = true
+  error = null
+  async play() {}
+  pause() {}
+}
+
 class FakeRecorder {
   static isTypeSupported = () => true
   state = 'inactive'
@@ -41,6 +49,7 @@ function fakeBrowser(getUserMedia: () => Promise<unknown>) {
   const audioSession = { type: 'auto' }
   vi.stubGlobal('window', { AudioContext: FakeContext })
   vi.stubGlobal('navigator', { audioSession, mediaDevices: { getUserMedia } })
+  vi.stubGlobal('Audio', FakeAudio)
   vi.stubGlobal('MediaRecorder', FakeRecorder)
   return audioSession
 }

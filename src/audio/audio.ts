@@ -1,30 +1,16 @@
 import { describeError } from '../platform/errors'
 import { peakDb } from './level'
-import {
-  loadVoices,
-  primeSpeech,
-  speakWith,
-  type SpeakResult,
-  type SynthLike,
-  type UtteranceLike,
-} from './speech'
+import { createPlayer, type PlayerResult } from './player'
+import { encodeWav, toneSamples } from './wav'
 
 /**
- * The one audio module (spec §4.1): recorded clips, synthesized sounds and TTS.
+ * The one audio module (spec §4.1): recorded clips and synthesized sounds.
  * Every play returns a promise that settles when playback ends, so games can
  * sequence sounds and measure response times. Nothing here waits forever.
  */
 
-const TTS_LANG = 'he-IL'
-const TTS_RATE = 0.85
-/** Recordings last at most 4 s, so a player that hasn't ended by now is stuck. */
-const PLAYER_WATCHDOG_MS = 10000
-
-export interface PlayerResult {
-  outcome: 'ended' | 'error' | 'timeout'
-  ms: number
-  error?: string
-}
+const TONE_LEVEL = 0.35
+const WAV_RATE = 24000
 
 let ctx: AudioContext | null = null
 let locked = true
@@ -40,13 +26,11 @@ function context(): AudioContext {
   return ctx
 }
 
-function synth(): SynthLike | null {
-  return 'speechSynthesis' in window ? (window.speechSynthesis as unknown as SynthLike) : null
-}
-
-function utterance(text: string): UtteranceLike {
-  return new SpeechSynthesisUtterance(text) as unknown as UtteranceLike
-}
+const player = createPlayer({
+  element: () => new Audio(),
+  createUrl: (blob) => URL.createObjectURL(blob),
+  revokeUrl: (url) => URL.revokeObjectURL(url),
+})
 
 /** Resolves when `done` settles or after `ms`, whichever comes first. */
 function settleWithin(ms: number, done: (resolve: () => void) => void): Promise<void> {
@@ -59,13 +43,13 @@ function settleWithin(ms: number, done: (resolve: () => void) => void): Promise<
   })
 }
 
-/** Audio needs a gesture until unlock() has run since the last lock and the context is actually running. */
+/** The context needs a gesture until unlock() has run since the last lock and the context is actually running. */
 export function shouldUnlock(locked: boolean, contextState: string): boolean {
   return locked || contextState !== 'running'
 }
 
 export const audio = {
-  needsUnlock: (): boolean => shouldUnlock(locked, ctx ? ctx.state : 'none'),
+  needsUnlock: (): boolean => shouldUnlock(locked, ctx ? ctx.state : 'none') || !player.isPrimed(),
 
   markLocked: (): void => {
     locked = true
@@ -99,7 +83,7 @@ export const audio = {
 
   lastUnlockError: (): string => lastUnlockError,
 
-  /** Must run inside a tap: resumes the context, plays a silent frame, and primes speech if it is idle. */
+  /** Must run inside a tap: resumes the context, and plays a moment of silence through it and through the player. */
   async unlock(): Promise<void> {
     locked = false
     try {
@@ -110,9 +94,9 @@ export const audio = {
       source.buffer = c.createBuffer(1, 1, 22050)
       source.connect(c.destination)
       source.start(0)
-      const s = synth()
-      if (s) primeSpeech(s, utterance)
+      const primed = player.prime()
       if (c.state !== 'running') await c.resume()
+      await settleWithin(500, (done) => void primed.then(done))
       lastUnlockError = ''
     } catch (e) {
       lastUnlockError = describeError(e)
@@ -129,7 +113,7 @@ export const audio = {
     osc.type = 'sine'
     osc.frequency.value = freq
     gain.gain.setValueAtTime(0.0001, t)
-    gain.gain.exponentialRampToValueAtTime(0.35, t + 0.02)
+    gain.gain.exponentialRampToValueAtTime(TONE_LEVEL, t + 0.02)
     gain.gain.exponentialRampToValueAtTime(0.0001, end)
     osc.connect(gain).connect(c.destination)
     return settleWithin(ms + 500, (done) => {
@@ -154,43 +138,10 @@ export const audio = {
     return { durationMs: Math.round(buffer.duration * 1000), peakDb: peakDb(channels) }
   },
 
-  /**
-   * Plays a recording through an audio element instead of the audio context: a
-   * second path, in case recording leaves the context silent. Starts playing
-   * before its first await, so it stays inside the tap.
-   */
-  async playBlobWithElement(blob: Blob): Promise<PlayerResult> {
-    const url = URL.createObjectURL(blob)
-    const el = new Audio(url)
-    const start = performance.now()
-    try {
-      const result = await new Promise<Omit<PlayerResult, 'ms'>>((resolve) => {
-        const timer = setTimeout(() => resolve({ outcome: 'timeout' }), PLAYER_WATCHDOG_MS)
-        const settle = (r: Omit<PlayerResult, 'ms'>) => {
-          clearTimeout(timer)
-          resolve(r)
-        }
-        el.onended = () => settle({ outcome: 'ended' })
-        el.onerror = () =>
-          settle({ outcome: 'error', error: el.error ? `media error ${el.error.code}` : 'media error' })
-        el.play().catch((e: unknown) => settle({ outcome: 'error', error: describeError(e) }))
-      })
-      return { ...result, ms: Math.round(performance.now() - start) }
-    } finally {
-      el.pause()
-      URL.revokeObjectURL(url)
-    }
-  },
+  /** Plays a recording through the shared audio element instead of the context. */
+  playBlobWithElement: (blob: Blob): Promise<PlayerResult> => player.play(blob),
 
-  /** Speaks Hebrew text with the chosen voice (or the default Hebrew voice) at rate 0.85. */
-  async speak(text: string, opts: { voiceURI?: string; rate?: number } = {}): Promise<SpeakResult> {
-    const s = synth()
-    if (!s) return { outcome: 'error', ms: 0, waitedMs: 0, error: 'speechSynthesis unavailable' }
-    const voice = opts.voiceURI
-      ? (await loadVoices(s)).find((v) => v.voiceURI === opts.voiceURI)
-      : undefined
-    return speakWith(s, utterance, text, { lang: TTS_LANG, rate: opts.rate ?? TTS_RATE, voice })
-  },
-
-  synth,
+  /** The tone of playTone, rendered to a WAV file and played through the audio element. */
+  playToneWithElement: (freq = 660, ms = 300): Promise<PlayerResult> =>
+    player.play(encodeWav(toneSamples(freq, ms, WAV_RATE, TONE_LEVEL), WAV_RATE)),
 }

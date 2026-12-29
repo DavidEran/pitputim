@@ -1,6 +1,6 @@
 # Phase 0: iPad check results
 
-**Status: in progress.** Rounds 1 and 2 are recorded below. Still open: b again on a build with the fresh-context fix, d's restart step, and e–i, which have not run yet. The go/no-go decision waits for them.
+**Status: in progress.** Rounds 1–3 are recorded below. Text-to-speech was dropped after round 3, so check a is closed. Still open: b with the new listening test, d's restart step, and e–i, which have not run yet. The go/no-go decision waits for them.
 
 - Plan: [2026-12-21-phase0-ipad-check.md](superpowers/plans/2026-12-21-phase0-ipad-check.md), at Task 10, Step 4 (the iPad run).
 - Spec: [SPEC.md](SPEC.md), §16 lists what the app does if a check fails.
@@ -49,6 +49,30 @@ Also seen: after a word ends, a quick tap on the next one sometimes still waited
 
 - **Recording (b).** The recorder now drops the audio context when it releases the microphone, and the next tap makes a fresh one. The likely cause is that the old context stays tied to the audio route used while recording. This is not proven: no tone was tested before and after a recording. Check i, run once before recording and once after, tells the cases apart. If a fresh context is still silent, play recordings through the regular player, which works, but first check that it can start without a tap.
 - **Check b** reports the context's state, sample rate and session type.
+
+## Round 3
+
+2026-12-23, build `0b19d5c`, same iPad.
+
+- **a.** 13 more attempts, none failed. The voice works technically, but the family found it too poor to use. **Decision: no text-to-speech.** The app's only voice is the parents' recordings (spec v5).
+- **b.** A new recording was good (peak 0.0 dB), and both engines played it to the end. Whether the fresh-context fix made it audible is not known: the verdict and the note may be left over from round 2.
+- **d.** The data from 2026-12-21 was still intact. The restart step is not tested yet.
+- **e–i.** Not tested.
+
+## Changed after round 3
+
+- **Text-to-speech is gone** from the code and from the checks. The other checks keep their letters.
+- **Check b** plays four sounds after a single tap: the recording and a tone through the audio context (1, 2), then the same two through one shared audio element (3, 4). The last two start more than 6 seconds after the tap, because games have to play words without a tap of their own. The tester marks what they heard, and that sets the verdict.
+
+| Heard | Means |
+|---|---|
+| 1–4 | Everything works. Keep the context for sounds and recordings. |
+| 3 and 4 only | The context is silent. Play everything through the element. |
+| 2, 3 and 4 | Only recordings fail in the context. Play recordings through the element. |
+| 1 and 2 only | The element needs a tap each time. Use the context. |
+| None | Blocker for recorded words: investigate before Phase 1. |
+
+- **Check i** plays a low tone through the context and a high one through the element.
 
 ## Decisions made while building
 
