@@ -67,7 +67,7 @@ export function ProgressPage({ data, nav }: PageProps) {
               </td>
               <td>
                 <span className={`badge stage-${info.stage}`}>{stageName(info.stage, gender)}</span>
-                {info.stage > 0 && info.word.knownSince !== undefined && <small> סימנתם כמוכרת</small>}
+                {info.stage === 1 && info.word.knownSince !== undefined && <small> סימנתם כמוכרת</small>}
               </td>
               <td>
                 {accuracy === undefined ? (

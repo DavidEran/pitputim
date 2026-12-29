@@ -1,9 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Full-bleed background: iPadOS rounds the corners itself; the art stays inside the maskable safe zone. -->
-  <rect width="512" height="512" fill="#3A7D44"/>
-  <rect x="136" y="146" width="240" height="180" rx="64" fill="#FFFFFF"/>
-  <path d="M190 300 L160 372 L244 318 Z" fill="#FFFFFF"/>
-  <circle cx="196" cy="236" r="20" fill="#3A7D44"/>
-  <circle cx="256" cy="236" r="20" fill="#3A7D44"/>
-  <circle cx="316" cy="236" r="20" fill="#3A7D44"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0f5"/><stop offset="1" stop-color="#3d9fdc"/></linearGradient>
+    <radialGradient id="body" cx=".42" cy=".3" r=".85"><stop offset="0" stop-color="#ffe680"/><stop offset=".6" stop-color="#ffcf3f"/><stop offset="1" stop-color="#f3ae1c"/></radialGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc42e"/><stop offset="1" stop-color="#eb9f12"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <ellipse cx="216" cy="428" rx="118" ry="16" fill="#1d6ea6" opacity=".35"/>
+  <!-- the chick -->
+  <path d="M178 398v28M178 426l-22 8M178 426l2 12M178 426l20 6M248 398v28M248 426l-22 8M248 426l2 12M248 426l20 6" stroke="#ee7f1b" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M206 128C196 108 200 92 212 84C214 96 220 102 222 108C226 94 238 86 250 90C242 100 240 116 236 130Z" fill="#f3ae1c"/>
+  <path d="M212 118C290 118 334 172 336 236C338 330 292 408 210 408C128 408 78 344 84 262C88 184 138 118 212 118Z" fill="url(#body)"/>
+  <path d="M92 268C70 262 58 276 62 294C76 330 122 352 158 338C178 316 164 276 136 264C120 257 106 262 92 268Z" fill="url(#wing)"/>
+  <ellipse cx="180" cy="248" rx="25" ry="17" fill="#ff9d6b" opacity=".75"/>
+  <circle cx="218" cy="204" r="19" fill="#33261a"/>
+  <circle cx="225" cy="197" r="7" fill="#fff"/>
+  <circle cx="294" cy="202" r="17" fill="#33261a"/>
+  <circle cx="300" cy="196" r="6" fill="#fff"/>
+  <!-- open beak -->
+  <path d="M250 246C274 226 312 224 344 240C324 254 292 262 262 262Z" fill="#ff8f2b"/>
+  <path d="M258 260C286 264 312 260 330 252C326 284 298 300 272 288C262 282 258 270 258 260Z" fill="#c8432f"/>
+  <path d="M262 272C276 294 308 290 324 268C326 286 300 306 276 296C266 291 262 282 262 272Z" fill="#f07c1c"/>
+  <!-- what it says -->
+  <path d="M392 96C436 96 464 122 464 156C464 190 436 214 396 214C388 214 380 213 373 211L344 230L352 200C332 190 322 174 322 156C322 122 350 96 392 96Z" fill="#fff"/>
+  <path d="M393 192C362 170 360 146 374 139C384 134 391 141 393 148C395 141 402 134 412 139C426 146 424 170 393 192Z" fill="#f2574b"/>
 </svg>
