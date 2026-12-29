@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Card } from '../engine/cards'
-import { EarIcon } from '../ui/icons'
+import { CheckIcon, CrossIcon, EarIcon } from '../ui/icons'
 import { Picture } from '../ui/Picture'
 import type { Choices } from './choose'
 import type { Run } from './run'
@@ -50,6 +50,11 @@ export function ChoiceRow({
             <span className="card-face" key={state === 'wiggle' ? `w${choices.dimmed.length}` : 'face'}>
               <CardImage run={run} card={card} />
             </span>
+            {(state === 'picked' || state === 'dimmed') && (
+              <span className={`verdict ${state === 'picked' ? 'right' : 'wrong'}`} aria-hidden="true">
+                {state === 'picked' ? <CheckIcon /> : <CrossIcon />}
+              </span>
+            )}
           </button>
         )
       })}

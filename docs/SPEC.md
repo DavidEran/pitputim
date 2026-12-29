@@ -278,7 +278,7 @@ Each run takes its words from the words in play: about 70% current and 30% revie
 - **No concessions after errors** (principle 4): no easy wins, no early endings, no switching to easier words. If the child is struggling, the parents change the settings.
 - **Distractors** come from the run's words and the rest of the words in play. For a stage-0 target, avoid words it was ever confused with and its opposite, and prefer words the child already knows (stage ≥ 1) or words of another category. For a stage ≥ 1 target, include its top confusion partner when one exists (≥ 3 recorded confusions): that's the distinction to train. Two words with the same label never appear in one question.
 - **Positions** are random. The correct answer is never in the same position 3 times in a row.
-- **Wrong tap:** the tapped card dims and stops responding, the correct card wiggles, the word replays, and the child taps again (another wrong card dims too). `attempts` counts the taps; `firstTryCorrect = false`. No penalty sound.
+- **Wrong tap:** the tapped card dims under a red X and stops responding, the correct card wiggles, the word replays, and the child taps again (another wrong card dims too). `attempts` counts the taps; `firstTryCorrect = false`. No penalty sound.
 - Probes (§8.6) don't count toward the streak that adds a card.
 
 ### 8.5 Naming prompt: ask, pause, model (no scoring)

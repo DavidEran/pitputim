@@ -18,7 +18,7 @@ export interface Choices {
 const LOOK_MS = 450
 
 /** How long the picked card shines before the game goes on. */
-const PICKED_MS = 650
+const PICKED_MS = 1000
 
 /**
  * Shows the cards, says the word, and waits until the child taps the right card
