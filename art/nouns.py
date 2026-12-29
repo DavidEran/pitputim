@@ -222,13 +222,14 @@ def house():
     o+=el(300,232,30,30,'#fff')+el(300,232,23,23,'#9CC9E2')+ln('M300 209V255M277 232H323','#fff',5)+p(poly((250,518),(350,518),(390,600),(210,600)),'#D9C7A6')
     return svg(o)
 
-def ball():
+def ball(): return svg(shadow(304,512,150,14)+ball_art())
+def ball_art():
     R=200; L=[-90,-58,-22,14,50,90]; C=['#E0453A','#FFFFFF','#2F78BD','#FFFFFF','#F4BE2E']; w=''
     for i in range(5):
         a,b=[R*math.sin(math.radians(t)) for t in L[i:i+2]]; w+=f'<path d="M0 {-R}A{abs(a):.1f} {R} 0 0 {int(a>0)} 0 {R}A{abs(b):.1f} {R} 0 0 {int(b<0)} 0 {-R}Z" fill="{C[i]}"/>'
     c='M100 306a200 200 0 1 0 400 0a200 200 0 1 0 -400 0Z'
-    o=shadow(304,512,150,14)+grp(w+el(0,-R+7,34,9,'#fff'),'translate(300 306) rotate(24)')+p(c,rad([(0,'#fff'),(.5,'#fff'),(1,'#1E1712')],.36,.3,.85),'opacity=".28" style="mix-blend-mode:multiply"')+el(226,212,40,24,'#fff','opacity=".75" filter="url(#sm)" transform="rotate(-36 226 212)"')
-    return svg(o)
+    o=grp(w+el(0,-R+7,34,9,'#fff'),'translate(300 306) rotate(24)')+p(c,rad([(0,'#fff'),(.5,'#fff'),(1,'#1E1712')],.36,.3,.85),'opacity=".28" style="mix-blend-mode:multiply"')+el(226,212,40,24,'#fff','opacity=".75" filter="url(#sm)" transform="rotate(-36 226 212)"')
+    return o
 
 def book():
     o=shadow(320,520,190,14)+p(poly((126,116),(172,92),(462,76),(470,96),(180,132)),'#F4EFE2')+''.join(ln(f'M{136+i*9} {114-i*4.6}L{186+i*9+260-i*4} {116-i*9}','#CFC6B2',1.6) for i in range(5))

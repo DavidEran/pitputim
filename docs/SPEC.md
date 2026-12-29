@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v5, 2026-12-29. Replaces v4: text-to-speech is dropped, and the app's only voice is the parents' recordings (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family. Build in the phase order in §16. Phase 0 decides go/no-go on iPad capabilities, so don't skip it.
+> Spec v6, 2026-12-29. Adds a ready-made card library of original drawings (§10.1). v5 dropped text-to-speech: the app's only voice is the parents' recordings (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family. Build in the phase order in §16. Phase 0 decides go/no-go on iPad capabilities, so don't skip it.
 
 ## 1. What this is
 
@@ -34,7 +34,7 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 7. **Log everything, show little.** Every trial is stored from the first day. The progress area shows only numbers that have enough data behind them (§11).
 8. **Local-first.** All data, photos and recordings stay in IndexedDB on the iPad. No network calls after load except service-worker updates. No analytics, no third-party services.
 9. **Backup ships in the MVP.** Deleting the home-screen icon can wipe the app's storage.
-10. **Ships empty.** No bundled card images or recordings, for copyright reasons (SLP cards are often stock photos) and for privacy. Each family photographs its own cards.
+10. **Ships with drawings, not with cards.** The app comes with a small library of original drawings made for this project (§10.1). It never bundles SLP cards or stock photos, for copyright reasons, and never any recordings: every word is in a parent's voice. Nothing from the library is in play until a parent picks it.
 11. **Generic and public.** Anyone can set the app up for their own child. Nothing family-specific lives in the code, the docs or the repo history. Hebrew phrases follow the child's gender (§10.2).
 12. **Themeable as data.** Vehicles, stickers, sounds and animations come from theme config, so families can match their child's interests.
 13. **iPad only, Hebrew, RTL.** Optimized for landscape, and must not break in portrait.
@@ -101,6 +101,7 @@ A word with no recording is **silent**, and stays in play: the parent says it. T
 
 ### 4.3 Art and sound
 
+- **Card library:** 60 original SVG drawings, listed in `art/cards.json` and drawn by the scripts in `art/`. A picture has to be understood at a glance: one object or one action, natural proportions, a plain background, no cartoon faces. An adjective is drawn as a pair of opposites with the same object in both. The drawings ship inside the app and work offline.
 - Vehicles, track backgrounds, reveal covers, celebrations and naming animations are original SVG made for this project, with separately animatable parts (for example the garbage truck's lifter and bin). Motion uses CSS or the Web Animations API.
 - Stickers are the iPad's built-in emoji, listed per theme and shown large with a white sticker outline and a shadow. No image files are shipped for them.
 - Sounds (correct-tap chime, vehicle sounds, whoosh, celebration) are synthesized in code. No audio files.
@@ -157,7 +158,7 @@ A word with no recording is **silent**, and stays in play: the parent says it. T
 4. "Do you also practice with the physical cards at home?" Yes → `teachByDefault` off; No → on.
 5. Storage: request `persist()`, show the result, explain backup.
 6. Audio: ask for the microphone, and record the prompt pack (§4.1). Every prompt can be skipped and recorded later from Settings.
-7. Add the first set (§10.1).
+7. Add the first set, from photos or from the library (§10.1).
 
 ## 6. Data model (Dexie tables)
 
@@ -201,7 +202,13 @@ Word {
   hidden: boolean,              // out of play, kept for history
   createdAt
 }
-WordImage { id, wordId, blobId, source: 'card-photo' | 'own-photo', role: 'practice' | 'probe', createdAt }
+WordImage {
+  id, wordId,
+  source: 'card-photo' | 'own-photo' | 'library',
+  blobId?,                      // photos
+  libraryId?,                   // library drawings: the id in cards.json, never removed or reused
+  role: 'practice' | 'probe', createdAt
+}
 StoredBlob { id, kind: 'image' | 'audio', mime, data: Blob }
 PromptClip { key: PromptKey, gender: Gender, blobId }      // the recorded prompt pack
 
@@ -367,11 +374,13 @@ Up to 3 cards per run. Each card is covered by the theme's layer (mud, for the g
 ### 10.1 Adding cards
 
 - Create a set (name + category), then add cards one after another: photo → crop and rotate → label (Hebrew, as printed on the card) → record the word (hold to record, play to confirm) → optional sentence and opposite → next card. Aim for 15–30 seconds per card.
+- **From the library:** instead of photographing, tap one or more drawings. They are grouped by category, and drawings already in the set are marked. Each one arrives with its picture, its category and a label that can be edited, and then the parent records the words one after another. Picking both drawings of an opposite pair links them. A set can mix photos and drawings.
+- **Labels of library verbs** are in the present tense and match the child in the picture: ישן for a boy, קוראת for a girl.
 - **Skipping the recording** is allowed, so a set can be photographed first and recorded later. The set list and the card list mark words with no recording, and "הקלטת מילים חסרות" goes through them one after another.
 - **What to record:** say the word the way you'd like the child to say it. For verbs that's usually the present tense that answers "מה עושים פה?" (מטאטאים), even when the card says לטאטא. The label stays as printed. The flow shows this hint.
 - **Sentence (optional):** typed as a full sentence with the target form in brackets, "הילדה [מטאטאת] את הרצפה", and recorded. For verbs and nouns, record the whole sentence. For an adjective, the brackets come last and the parent records only the opening ("הכדור הזה…"): the naming prompt plays the opening, pauses, then plays the word's own recording, and Teach plays the two together. A sentence with no recording isn't played; an adjective's sentence is shown in small text for the parent to say.
 - **Opposites:** when entering an adjective, pick its opposite from the words already entered. The link is set both ways.
-- **Reuse:** if the label already exists, offer to link the new card to that word, adding the photo as another image.
+- **Reuse:** if the label already exists, offer to link the new card to that word, adding the photo or the drawing as another image.
 - Words and sets can be edited at any time. Deleting a word that has trials hides it. Deleting a set asks for confirmation; its words stay if another set uses them, and otherwise are hidden (if they have trials) or deleted.
 - The newest set is current automatically. From the set list, other sets can be pinned as current or archived.
 - **Phase 2:** on a word's page, "add a photo" (the family's own photos) and marking one image as the probe.
@@ -437,7 +446,7 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 - No outbound requests except loading the app and service-worker updates. No analytics, no error-reporting services, no CDN fonts.
 - The repo (code, docs, issues and commit messages) contains no real child data, photos, recordings, names or family details. Dev fixtures are emoji placeholders.
 - Commits use the GitHub noreply address.
-- Never bundle SLP card images.
+- Never bundle SLP card images. The card library holds only original drawings made for this project.
 
 ## 15. Child-facing UI rules
 
@@ -469,7 +478,7 @@ The rest is settled, or is tested as part of the feature that needs it:
 
 The check stays in the parent area, so other families can try their own iPad. It produces a copyable text report. Results are in `docs/phase0.md` (device model and iPadOS version only, nothing personal).
 
-**Phase 1: MVP.** First-run setup, the main screen with its recommendation, card entry, all seven mini-games, the naming prompt, the card-count and distractor rules, stickers and the album, the daily recap, the "heard it" log, full logging, backup and restore, the basic progress table and mini-games summary, the garbage-truck theme, and a Hebrew README for parents. Build order, so the family can start photographing cards early: data layer → card entry → engine (pure TS + tests) → Find → Race → Scratch-reveal → Teach → Puzzle → True/False → What's missing → recap, backup/restore and progress.
+**Phase 1: MVP.** First-run setup, the main screen with its recommendation, card entry with the card library, all seven mini-games, the naming prompt, the card-count and distractor rules, stickers and the album, the daily recap, the "heard it" log, full logging, backup and restore, the basic progress table and mini-games summary, the garbage-truck theme, and a Hebrew README for parents. Build order, so the family can start photographing cards early: data layer → card entry → engine (pure TS + tests) → Find → Race → Scratch-reveal → Teach → Puzzle → True/False → What's missing → recap, backup/restore and progress.
 
 **Phase 2: full insight and more themes.** The full analytics (§11.2), the SLP report (§11.3), probe images with the extra-photo UI, and the rocket and animals themes.
 
@@ -522,3 +531,8 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Calls that follow from it (review these): a word with no recording stays in play and the parent says it; card entry asks for a recording but lets the parent skip it, and marks what is missing; the prompt pack is recorded in first-run setup; an adjective's sentence is recorded up to the word; `ttsText` and the TTS settings are gone.
 - Recordings are leveled and trimmed, because they came out very quiet on the iPad, and are stored as WAV (§4.1).
 - Phase 0 is cut to one check. Backup, restore, print and audio after backgrounding are tested with the features that use them (§16).
+
+**Changed in v6 (2026-12-29):**
+
+- Decided with the family: a ready-made card library, in addition to photographing. The first 60 words are 20 verbs, 30 nouns and 10 adjectives.
+- Calls that follow from it (review these): the drawings are made in advance and ship with the app, with no image generation on the iPad; library verbs are labeled in the form that matches the child in the picture; a drawing is stored as a reference, so backups don't grow.
