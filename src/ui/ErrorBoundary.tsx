@@ -4,13 +4,9 @@ import { browserStore } from '../platform/kv'
 
 interface Props {
   children: ReactNode
-  /** Recorded with the error, e.g. 'app' or 'check-a'. */
-  where: string
-  /** One line in place of the content, instead of a full error screen. */
-  compact?: boolean
 }
 
-/** Shows a render error on screen and records it for the diagnostics report. */
+/** Shows an error that stopped the app, and records it for the error report. */
 export class ErrorBoundary extends Component<Props, { error: Error | null }> {
   state = { error: null as Error | null }
 
@@ -19,19 +15,12 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
   }
 
   componentDidCatch(error: Error) {
-    recordError(browserStore(), this.props.where, describeError(error))
+    recordError(browserStore(), 'app', describeError(error))
   }
 
   render() {
     const { error } = this.state
     if (!error) return this.props.children
-    if (this.props.compact) {
-      return (
-        <p className="error-inline" dir="ltr">
-          {describeError(error)}
-        </p>
-      )
-    }
     return (
       <main className="error-screen">
         <h1>משהו השתבש</h1>

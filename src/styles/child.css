@@ -1,0 +1,813 @@
+/* ---------- Scenery ---------- */
+.scenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(#bfe4f7, #eaf7fb 62%);
+  z-index: 0;
+}
+
+.hills {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 60px;
+  width: 100%;
+  height: 34%;
+}
+
+.road {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 64px;
+  background: linear-gradient(#7b8590, #69737d);
+  border-top: 5px solid #e8edf0;
+}
+
+.road::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 27px;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, #fff 0 46px, transparent 46px 84px);
+  opacity: 0.75;
+}
+
+.scenery .truck {
+  position: absolute;
+  bottom: 14px;
+  right: 3%;
+  width: min(150px, 15.5vh);
+}
+
+.cloud {
+  position: absolute;
+  width: 150px;
+  height: 44px;
+  border-radius: 44px;
+  background: #fff;
+  opacity: 0.85;
+}
+
+.cloud::before {
+  content: '';
+  position: absolute;
+  left: 34px;
+  bottom: 12px;
+  width: 72px;
+  height: 58px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.c1 {
+  top: 44px;
+  left: 16%;
+}
+
+.c2 {
+  top: 26px;
+  right: 24%;
+  scale: 0.7;
+}
+
+/* ---------- Main screen ---------- */
+.main-screen {
+  position: relative;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.parent-button {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  z-index: 2;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.pulse {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 10px rgb(255 255 255 / 0.5);
+  }
+}
+
+.game-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 1fr;
+  gap: min(2.6vh, 24px);
+  width: min(1180px, 100vw - 56px);
+  height: min(740px, 100vh - 160px);
+  margin-bottom: 24px;
+}
+
+.game-grid[data-count='4'],
+.game-grid[data-count='5'],
+.game-grid[data-count='6'] {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.game-button {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 12px 10px;
+  border: 0;
+  border-radius: 34px;
+  background: linear-gradient(var(--tint-light), var(--tint));
+  box-shadow:
+    inset 0 -7px 0 rgb(0 0 0 / 0.13),
+    0 8px 18px rgb(40 60 70 / 0.18);
+  transition: transform 0.12s;
+}
+
+.game-button:active {
+  transform: scale(0.96);
+}
+
+.game-button .art {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-height: 240px;
+}
+
+.game-name {
+  color: #fff;
+  font-weight: 700;
+  font-size: 21px;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+}
+
+.tint-teach {
+  --tint-light: #ffb94f;
+  --tint: #ee8f1f;
+}
+.tint-find {
+  --tint-light: #67b9ec;
+  --tint: #2f86cc;
+}
+.tint-race {
+  --tint-light: #f98a7c;
+  --tint: #dc5243;
+}
+.tint-puzzle {
+  --tint-light: #b993e6;
+  --tint: #8a5bc4;
+}
+.tint-reveal {
+  --tint-light: #d3a57a;
+  --tint: #a87347;
+}
+.tint-truefalse {
+  --tint-light: #ffd45e;
+  --tint: #e6a91a;
+}
+.tint-missing {
+  --tint-light: #5fcabb;
+  --tint: #259385;
+}
+.tint-album {
+  --tint-light: #ff9fc0;
+  --tint: #e5689a;
+}
+
+.recommended {
+  animation: glow 3.2s ease-in-out infinite;
+}
+
+.recommended::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 41px;
+  border: 7px solid #fff;
+  opacity: 0.35;
+  animation: ring 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes glow {
+  50% {
+    transform: scale(1.025);
+    box-shadow:
+      inset 0 -7px 0 rgb(0 0 0 / 0.13),
+      0 0 44px 12px rgb(255 246 190 / 0.95);
+  }
+}
+
+@keyframes ring {
+  50% {
+    opacity: 1;
+  }
+}
+
+.art-race {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.art-race > svg:first-child {
+  width: 100%;
+  height: 100%;
+}
+
+.art-race .truck {
+  position: absolute;
+  width: min(52%, 118px);
+}
+
+.art-race .truck:nth-of-type(2) {
+  transform: translate(-4%, -33%);
+}
+
+.art-race .truck:nth-of-type(3) {
+  transform: translate(42%, 62%);
+}
+
+.empty-state {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  font-size: 22px;
+}
+
+.empty-state .truck {
+  width: min(420px, 50vw);
+}
+
+/* ---------- Around a game ---------- */
+.game,
+.album-screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #fffdf8, var(--ground, #e6f1f8));
+}
+
+.game-race {
+  --ground: #dff0d8;
+}
+.game-teach {
+  --ground: #ffeccb;
+}
+.game-puzzle {
+  --ground: #ebe2f7;
+}
+.game-reveal {
+  --ground: #f2e5d6;
+}
+.game-truefalse {
+  --ground: #fdf0c8;
+}
+.game-missing {
+  --ground: #d8f0ec;
+}
+
+.is-paused *,
+.is-paused *::before,
+.is-paused *::after {
+  animation-play-state: paused !important;
+}
+
+.corner-button {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  z-index: 30;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.8);
+  color: var(--muted);
+  font-size: 18px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.1);
+}
+
+.hint-corner {
+  position: absolute;
+  top: 22px;
+  left: 84px;
+  z-index: 30;
+  margin: 0;
+  min-height: 34px;
+  padding: 4px 14px;
+  border-radius: 17px;
+  background: rgb(255 255 255 / 0.8);
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.hint-corner:empty {
+  visibility: hidden;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: min(5vh, 44px);
+  padding: 72px 40px 24px;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.card {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  aspect-ratio: 1;
+  border-radius: 30px;
+}
+
+.card-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 3.2%;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.card-face .picture {
+  border-radius: 21px;
+}
+
+/* ---------- Choosing a card ---------- */
+.choices {
+  --gap: min(3vw, 34px);
+  display: flex;
+  justify-content: center;
+  gap: var(--gap);
+  width: 100%;
+}
+
+.choices .card {
+  width: min((100% - (var(--n) - 1) * var(--gap)) / var(--n), 58vh);
+  animation: deal 0.42s calc(var(--i) * 0.07s) cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(0.85);
+  }
+}
+
+.card.dimmed {
+  opacity: 0.28;
+  transform: scale(0.94);
+}
+
+.card.faded {
+  opacity: 0.18;
+  transform: scale(0.92);
+}
+
+.card.wiggle .card-face {
+  animation: wiggle 0.9s 0.15s ease-in-out;
+}
+
+@keyframes wiggle {
+  15%,
+  55% {
+    transform: rotate(-4deg) scale(1.04);
+  }
+  35%,
+  75% {
+    transform: rotate(4deg) scale(1.04);
+  }
+}
+
+.card.picked .card-face {
+  animation: picked 0.6s ease-out forwards;
+}
+
+@keyframes picked {
+  40% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1.06);
+    box-shadow:
+      0 0 0 8px #62bb5d,
+      0 0 50px 10px rgb(255 226 120 / 0.9);
+  }
+}
+
+.ear-button,
+.ear-space {
+  width: 112px;
+  height: 112px;
+  flex: none;
+}
+
+.ear-button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(#67b9ec, #2f86cc);
+  color: #fff;
+  font-size: 44px;
+  box-shadow:
+    inset 0 -6px 0 rgb(0 0 0 / 0.14),
+    0 6px 16px rgb(30 80 120 / 0.28);
+}
+
+.ear-button:active {
+  transform: scale(0.94);
+}
+
+/* ---------- The naming moment ---------- */
+.naming {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(#dff1fa 0 74%, #7b8590 74% 74.6%, #6f7984 74.6%);
+  animation: fade-in 0.25s;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.naming-card {
+  width: min(60vh, 60vw);
+  height: min(60vh, 60vw);
+  margin-bottom: 21vh;
+  padding: 1.6vh;
+  border-radius: 38px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  z-index: 1;
+}
+
+.naming-card .picture {
+  border-radius: 26px;
+}
+
+.naming-ask .naming-card {
+  animation:
+    arrive 0.45s cubic-bezier(0.2, 1.3, 0.4, 1),
+    breathe 1.5s 0.45s ease-in-out infinite;
+}
+
+.naming-say .naming-card {
+  animation: say 0.5s ease-in-out;
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(0.5);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes say {
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+.naming .truck {
+  position: absolute;
+  bottom: 4vh;
+  left: 5vw;
+  width: 42vh;
+  overflow: visible;
+  animation: drive-in 0.9s ease-out;
+}
+
+@keyframes drive-in {
+  from {
+    transform: translateX(110vw);
+  }
+}
+
+/* The card hops into the back of the truck, the lid shuts, and the truck drives off. Times match DUMP_MS and the truck sound. */
+.naming-dump .naming-card {
+  animation: into-truck 0.55s ease-in forwards;
+}
+
+@keyframes into-truck {
+  30% {
+    transform: translateY(-4vh) scale(0.8);
+  }
+  100% {
+    transform: translate(calc(-50vw + 5vw + 37vh), 39vh) scale(0.1);
+    opacity: 0.9;
+  }
+}
+
+.truck.dumping {
+  animation: drive-off 0.75s 1.15s ease-in forwards;
+}
+
+@keyframes drive-off {
+  12% {
+    transform: translateX(1.5vw);
+  }
+  100% {
+    transform: translateX(-70vw);
+  }
+}
+
+.truck-lid {
+  transform-origin: 306px 56px;
+}
+
+.naming .truck-lid {
+  transform: rotate(-62deg);
+}
+
+.dumping .truck-lid {
+  animation: lid 0.2s 0.55s ease-in both;
+}
+
+@keyframes lid {
+  from {
+    transform: rotate(-62deg);
+  }
+  to {
+    transform: rotate(0);
+  }
+}
+
+.dumping .truck-body {
+  animation: bounce 0.35s 0.55s ease-out;
+}
+
+@keyframes bounce {
+  30% {
+    transform: translateY(9px);
+  }
+  65% {
+    transform: translateY(-5px);
+  }
+}
+
+.truck-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.naming-ask .truck-wheel {
+  animation: roll 0.9s ease-out;
+}
+
+.dumping .truck-wheel {
+  animation: roll 0.75s 1.15s linear;
+}
+
+@keyframes roll {
+  to {
+    transform: rotate(-720deg);
+  }
+}
+
+/* ---------- Pause ---------- */
+.pause-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  background: rgb(255 248 236 / 0.93);
+}
+
+.pause-resume {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  border: 0;
+  background: none;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.pause-resume .icon {
+  width: 200px;
+  height: 200px;
+  padding: 40px;
+  border-radius: 50%;
+  background: linear-gradient(#7cc576, #4fa351);
+  color: #fff;
+  box-shadow:
+    inset 0 -9px 0 rgb(0 0 0 / 0.13),
+    var(--shadow);
+}
+
+.pause-row {
+  display: flex;
+  gap: 16px;
+}
+
+.pause-small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 24px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: #fff;
+  font-size: 18px;
+}
+
+/* ---------- The end of a run ---------- */
+.sticker {
+  display: inline-block;
+  line-height: 1.15;
+  /* A white cut-out edge, like a real sticker. */
+  filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
+    drop-shadow(0 4px 5px rgb(0 0 0 / 0.25));
+}
+
+.end-screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 42%, #fff6d6, #ffd98a 45%, #ffb95e);
+}
+
+.end-rays {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 200vmax;
+  height: 200vmax;
+  margin: -100vmax;
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.32) 0 10deg, transparent 10deg 20deg);
+  animation: turn 40s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.end-sticker {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 16vh;
+  font-size: 34vh;
+  line-height: 1;
+  animation:
+    pop-in 0.7s cubic-bezier(0.2, 1.7, 0.4, 1) backwards,
+    into-album 0.8s 3.4s ease-in forwards;
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0) rotate(-40deg);
+  }
+}
+
+@keyframes into-album {
+  40% {
+    transform: translateY(-6vh) scale(0.8);
+  }
+  100% {
+    transform: translateY(43vh) scale(0.12);
+    opacity: 0;
+  }
+}
+
+.end-album {
+  position: absolute;
+  z-index: 1;
+  bottom: 4vh;
+  left: calc(50% - 11vh);
+  width: 22vh;
+  animation: album-bump 0.4s 4.15s ease-out;
+}
+
+@keyframes album-bump {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- Sticker album ---------- */
+.album-screen {
+  --ground: #ffd9e6;
+  overflow-y: auto;
+  padding: 84px 32px 32px;
+}
+
+.album-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.album-slot {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  font-size: 82px;
+}
+
+.album-slot.empty {
+  background: none;
+  border: 3px dashed rgb(229 104 154 / 0.4);
+  box-shadow: none;
+}
+
+.album-count {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 17px;
+  background: #e5689a;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recommended,
+  .recommended::after,
+  .pulse,
+  .end-rays {
+    animation: none;
+  }
+}

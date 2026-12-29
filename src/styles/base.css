@@ -1,0 +1,157 @@
+:root {
+  --bg: #fff8ec;
+  --card: #ffffff;
+  --ink: #2f3440;
+  --muted: #6a6f7b;
+  --line: #e9dfce;
+  --green: #3a7d44;
+  --green-soft: #e3f0e4;
+  --red: #b93c2b;
+  --red-soft: #f9e4de;
+  --blue: #2f73b8;
+  --yellow: #ffc53d;
+  --shadow: 0 2px 4px rgb(60 50 30 / 0.08), 0 8px 24px rgb(60 50 30 / 0.1);
+  font-family: ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* Touch hygiene (spec §4): no double-tap zoom, no text selection or callouts, no bounce. */
+body {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+  -webkit-user-select: text;
+  font: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 1.4em;
+  height: 1.4em;
+  flex: none;
+}
+
+#root {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/* ---------- Install guide ---------- */
+.install-guide {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.install-icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+}
+
+.install-guide h1 {
+  font-size: 28px;
+  margin: 24px 0 16px;
+}
+
+.install-guide ol {
+  text-align: start;
+  font-size: 20px;
+  line-height: 1.8;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 48px 20px 24px;
+}
+
+.install-note {
+  color: var(--muted);
+}
+
+.link-button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  font-size: 15px;
+  padding: 8px 16px;
+}
+
+/* ---------- Portrait overlay (spec §4): touch screens only ---------- */
+.portrait-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+
+.portrait-art {
+  font-size: 96px;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .portrait-overlay {
+    display: flex;
+  }
+}
+
+/* ---------- Errors ---------- */
+.error-screen {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.error-inline {
+  color: var(--red);
+  background: var(--red-soft);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  text-align: left;
+}
+
