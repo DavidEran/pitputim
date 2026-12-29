@@ -5,9 +5,11 @@ import { defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/conf
 export default defineConfig({
   preset: {
     ...minimal2023Preset,
+    // The preset cuts the palette to save a few KB, which leaves dots in the soft shades.
+    png: { compressionLevel: 9 },
     transparent: { ...minimal2023Preset.transparent, padding: 0 },
-    maskable: { ...minimal2023Preset.maskable, padding: 0, resizeOptions: { background: '#3D9FDC' } },
-    apple: { ...minimal2023Preset.apple, padding: 0, resizeOptions: { background: '#3D9FDC' } },
+    maskable: { ...minimal2023Preset.maskable, padding: 0, resizeOptions: { background: '#F0604F' } },
+    apple: { ...minimal2023Preset.apple, padding: 0, resizeOptions: { background: '#F0604F' } },
   },
   images: ['public/icon.svg'],
 })
