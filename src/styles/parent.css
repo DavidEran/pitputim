@@ -1044,6 +1044,15 @@
   font-size: 21px;
 }
 
+/* The note takes what the two choices leave. */
+.page-foot .choice {
+  flex: none;
+}
+
+.page-foot .text-field.grow {
+  min-width: 90px;
+}
+
 /* ---------- Progress ---------- */
 .progress-group .count {
   display: inline-block;

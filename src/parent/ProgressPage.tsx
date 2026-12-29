@@ -42,7 +42,7 @@ export function ProgressPage({ data, nav, tab, onTab }: PageProps & { tab: Tab; 
 }
 
 const GROUPS: { title: string; note: string; stages: Stage[]; tint: string }[] = [
-  { title: 'נאמרות בקול', note: `מילה מגיעה לכאן אחרי שנאמרה ב-${THRESHOLDS.recapDays} ימים שונים, לבד או אחרי רמז.`, stages: [2, 3], tint: 'said' },
+  { title: 'נאמרות בקול', note: `מילה מגיעה לכאן אחרי שנאמרה ב-${THRESHOLDS.recapDays} ימים שונים, לבד או אחרי רמז. רושמים אותה ביומן.`, stages: [2, 3], tint: 'said' },
   { title: 'מוכרות', note: 'מזוהות נכון כמעט תמיד, או סומנו כמוכרות.', stages: [1], tint: 'known' },
   { title: 'חדשות', note: 'עוד לומדים אותן. הקשות ביותר מופיעות ראשונות.', stages: [0], tint: 'new' },
 ]
@@ -133,13 +133,13 @@ function Day({ log, data, nav }: PageProps & { log: DayLog }) {
   }
   const gameOf = new Map(data.snapshot.sessions.map((s) => [s.id, GAME_NAMES[s.game]]))
   const where = ({ sessionId, outside, how, note }: Said) =>
-    [howText(how), (sessionId && gameOf.get(sessionId)) || (outside ? 'מחוץ למשחק' : ''), note].filter(Boolean).join(', ')
+    [howText(how), (sessionId && gameOf.get(sessionId)) || (outside ? 'מחוץ למשחק' : 'במשחק'), note].filter(Boolean).join(', ')
   return (
     <section className="panel day">
       <div className="day-head">
         <h2>{dayText(log.dayKey, Date.now())}</h2>
         <button type="button" className="button" onClick={() => nav.open({ name: 'said', dayKey: log.dayKey })}>
-          <PlusIcon /> מילה שנאמרה מחוץ למשחק
+          <PlusIcon /> מילה שנאמרה בקול
         </button>
       </div>
       {log.sessions.map(({ session, results }) => {
