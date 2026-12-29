@@ -48,6 +48,17 @@ describe('cards', () => {
     expect(await db.images.where('wordId').equals(id).count()).toBe(2)
   })
 
+  test('a word has one opposite, linked both ways', async () => {
+    const set = await store.createSet('סט')
+    const [big, small, open, closed] = await store.addLibraryCards(set.id, ['big', 'small', 'open', 'closed'].map(card))
+    const opposites = async () => Object.fromEntries((await words()).map((w) => [w.id, w.oppositeWordId]))
+    expect(await opposites()).toEqual({ [big]: small, [small]: big, [open]: closed, [closed]: open })
+    await store.setOpposite(big, open)
+    expect(await opposites()).toEqual({ [big]: open, [open]: big, [small]: undefined, [closed]: undefined })
+    await store.setOpposite(open, undefined)
+    expect(Object.values(await opposites())).toEqual([undefined, undefined, undefined, undefined])
+  })
+
   test('a new recording replaces the old one', async () => {
     const set = await store.createSet('a')
     const [dog] = await store.addLibraryCards(set.id, [card('dog')])
@@ -157,8 +168,9 @@ describe('backup', () => {
   test('is due with cards and no recent backup', async () => {
     expect(await needsBackup(Date.now())).toBe(false)
     await fill()
-    expect(await needsBackup(Date.now())).toBe(true)
-    await db.meta.put({ key: 'lastBackupAt', value: 0 })
+    expect(await needsBackup(Date.now())).toBe(false)
+    expect(await needsBackup(Date.now() + 2 * 86400000)).toBe(true)
+    await store.markBackedUp(0)
     expect(await needsBackup(6 * 86400000)).toBe(false)
     expect(await needsBackup(8 * 86400000)).toBe(true)
   })

@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type SVGProps } from 'react'
 
 export type Paint = 'green' | 'orange'
 
@@ -11,7 +11,11 @@ const PAINT: Record<Paint, { light: string; mid: string; dark: string; cab: stri
  * The garbage truck, facing left, the way Hebrew reads. The parts that move have
  * classes: wheel, lid (the back opens), and body (bounces).
  */
-export function Truck({ paint = 'green', className = '' }: { paint?: Paint; className?: string }) {
+export function Truck({
+  paint = 'green',
+  className = '',
+  ...place
+}: { paint?: Paint; className?: string } & Pick<SVGProps<SVGSVGElement>, 'x' | 'y' | 'width' | 'height'>) {
   const id = useId()
   const c = PAINT[paint]
   const url = (name: string) => `url(#${id}${name})`
@@ -22,7 +26,7 @@ export function Truck({ paint = 'green', className = '' }: { paint?: Paint; clas
     </linearGradient>
   )
   return (
-    <svg className={`truck ${className}`} viewBox="0 0 400 250" aria-hidden="true">
+    <svg className={`truck ${className}`} viewBox="0 0 400 250" aria-hidden="true" {...place}>
       <defs>
         {gradient('body', c.light, c.mid)}
         {gradient('rear', c.mid, c.dark)}

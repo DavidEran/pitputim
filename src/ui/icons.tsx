@@ -88,3 +88,64 @@ export const StarIcon = () => (
     <path d="m12 4 2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.700L7 19l1.100-5.500L4 9.700 9.600 9z" fill="currentColor" />
   </Icon>
 )
+export const PlusIcon = () => (
+  <Icon>
+    <path d="M12 5v14M5 12h14" strokeWidth="2.800" />
+  </Icon>
+)
+export const CameraIcon = () => (
+  <Icon>
+    <path d="M4 8.500h3.500L9 6h6l1.500 2.500H20v10H4z" />
+    <circle cx="12" cy="13" r="3.200" />
+  </Icon>
+)
+export const CardsIcon = () => (
+  <Icon>
+    <rect x="8" y="4" width="12" height="12" rx="2.500" />
+    <path d="M16 20H6.500A2.500 2.500 0 0 1 4 17.500V8" />
+  </Icon>
+)
+export const ChartIcon = () => (
+  <Icon>
+    <path d="M5 19.500V13M12 19.500V5M19 19.500V9.500" strokeWidth="3" />
+  </Icon>
+)
+export const CalendarIcon = () => (
+  <Icon>
+    <rect x="4" y="5.500" width="16" height="14" rx="2.500" />
+    <path d="M4 10h16M8.500 3.500v4M15.500 3.500v4M9 14.800l2.200 2 3.800-3.800" />
+  </Icon>
+)
+export const SpeechIcon = () => (
+  <Icon>
+    <path d="M12 4.500c4.700 0 8 2.800 8 6.500s-3.300 6.500-8 6.500c-.9 0-1.700-.1-2.500-.3L5 19.500l1.200-3.700C4.800 14.600 4 12.900 4 11c0-3.700 3.300-6.500 8-6.500z" />
+  </Icon>
+)
+export const SettingsIcon = () => (
+  <Icon>
+    <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+    <circle cx="16" cy="7" r="2.600" />
+    <circle cx="8" cy="17" r="2.600" />
+  </Icon>
+)
+export const BackupIcon = () => (
+  <Icon>
+    <path d="M12 15V4.500M8 8l4-3.500L16 8M4.500 14v4.500h15V14" />
+  </Icon>
+)
+export const BookIcon = () => (
+  <Icon>
+    <path d="M12 7c-2-1.500-4.500-2-8-2v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2V5c-3.500 0-6 .5-8 2zM12 7v13" />
+  </Icon>
+)
+export const TrashIcon = () => (
+  <Icon>
+    <path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5" />
+  </Icon>
+)
+/** Goes on, to the left in Hebrew. */
+export const NextIcon = () => (
+  <Icon>
+    <path d="m14.500 5.500-6.500 6.500 6.500 6.500" />
+  </Icon>
+)

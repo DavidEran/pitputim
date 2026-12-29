@@ -1,0 +1,38 @@
+import type { ParentData } from './data'
+
+/** The pages of the parent area. */
+export type Page =
+  | { name: 'menu' }
+  | { name: 'sets' }
+  | { name: 'set'; id: string }
+  /** Without a set, a new one is created when cards are added. */
+  | { name: 'library'; setId?: string }
+  | { name: 'photo'; setId?: string }
+  | { name: 'known'; wordIds: string[] }
+  | { name: 'record'; wordIds: string[] }
+  | { name: 'ready' }
+  | { name: 'word'; id: string }
+  | { name: 'recap' }
+  | { name: 'heard' }
+  | { name: 'progress' }
+  | { name: 'settings' }
+  | { name: 'backup' }
+  | { name: 'guide' }
+
+export interface Nav {
+  open(page: Page): void
+  /** Goes on to a page in place of this one. */
+  swap(page: Page): void
+  back(): void
+  /** Back to the child's main screen. */
+  exit(): void
+  /** After adding cards: marking the known words, and then recording. */
+  added(setId: string, wordIds: string[]): void
+  /** Runs a change, and shows the parent if it failed. */
+  attempt(work: () => Promise<unknown>): void
+}
+
+export interface PageProps {
+  data: ParentData
+  nav: Nav
+}

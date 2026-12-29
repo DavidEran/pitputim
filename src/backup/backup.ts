@@ -145,11 +145,12 @@ export async function restoreBackup(backup: Backup): Promise<void> {
   })
 }
 
-const WEEK = 7 * 24 * 60 * 60 * 1000
+const DAY = 24 * 60 * 60 * 1000
 
-/** Whether to remind the parents to back up: there are cards, and no backup from the last week. */
+/** Whether to remind the parents: a week after the last backup, or a day after the first cards. */
 export async function needsBackup(now: number): Promise<boolean> {
-  if ((await db.words.count()) === 0) return false
+  const words = await db.words.toArray()
+  if (!words.length) return false
   const last = (await db.meta.get('lastBackupAt'))?.value
-  return typeof last !== 'number' || now - last > WEEK
+  return last === undefined ? now - Math.min(...words.map((w) => w.createdAt)) > DAY : now - last > 7 * DAY
 }

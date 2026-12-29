@@ -226,30 +226,6 @@
   }
 }
 
-.art-race {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.art-race > svg:first-child {
-  width: 100%;
-  height: 100%;
-}
-
-.art-race .truck {
-  position: absolute;
-  width: min(52%, 118px);
-}
-
-.art-race .truck:nth-of-type(2) {
-  transform: translate(-4%, -33%);
-}
-
-.art-race .truck:nth-of-type(3) {
-  transform: translate(42%, 62%);
-}
-
 .empty-state {
   position: relative;
   z-index: 1;
@@ -356,6 +332,8 @@
   border: 0;
   background: none;
   aspect-ratio: 1;
+  /* A tall photo must not stretch the square card. */
+  min-height: 0;
   border-radius: 30px;
 }
 

@@ -166,6 +166,22 @@ export async function updateWord(id: string, change: Partial<Pick<Word, 'label' 
   await db.words.update(id, change)
 }
 
+/** Links two words as opposites, in both directions, or removes the link. */
+export async function setOpposite(wordId: string, oppositeId: string | undefined): Promise<void> {
+  await db.transaction('rw', db.words, async () => {
+    const pair = [wordId, oppositeId].filter((id) => id !== undefined)
+    // A word has one opposite, so earlier partners lose their link.
+    for (const w of await db.words.toArray()) {
+      if (w.oppositeWordId && (pair.includes(w.id) || pair.includes(w.oppositeWordId))) {
+        await db.words.update(w.id, { oppositeWordId: undefined })
+      }
+    }
+    if (!oppositeId) return
+    await db.words.update(wordId, { oppositeWordId: oppositeId })
+    await db.words.update(oppositeId, { oppositeWordId: wordId })
+  })
+}
+
 /** Stores a recording of the word, in place of an earlier one. */
 export async function setRecording(wordId: string, clip: Blob): Promise<void> {
   await db.transaction('rw', db.words, db.blobs, async () => {
@@ -226,6 +242,10 @@ export async function closeAbandonedRuns(): Promise<void> {
     if (endedAt === undefined) await db.sessions.delete(s.id)
     else await db.sessions.update(s.id, { endedAt, activeMs: endedAt - s.startedAt, endedReason: 'abandoned' })
   }
+}
+
+export async function markBackedUp(now: number): Promise<void> {
+  await db.meta.put({ key: 'lastBackupAt', value: now })
 }
 
 export async function saveRecap(dayKey: string, saidWordIds: string[]): Promise<void> {

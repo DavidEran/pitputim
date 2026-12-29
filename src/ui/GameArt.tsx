@@ -64,19 +64,21 @@ export function GameArt({ game }: { game: GameId }) {
       )
     case 'race':
       return (
-        <div className="art art-race" aria-hidden="true">
-          <svg viewBox="0 0 160 110">
-            <rect x="0" y="50" width="160" height="7" rx="3.500" fill="#5b6570" />
-            <rect x="0" y="101" width="160" height="7" rx="3.500" fill="#5b6570" />
-            <path d="M12 8V52" stroke="#5b6570" strokeWidth="4" strokeLinecap="round" />
-            <g transform="translate(14 8)">
-              <rect width="32" height="22" fill="#fff" />
-              {[0, 1, 2, 3].flatMap((c) => [0, 1, 2].map((r) => ((c + r) % 2 ? null : <rect key={`${c}${r}`} x={c * 8} y={r * 7.34} width="8" height="7.34" fill="#2c3136" />)))}
-            </g>
-          </svg>
-          <Truck />
-          <Truck paint="orange" />
-        </div>
+        <Svg>
+          <rect x="4" y="50" width="152" height="7" rx="3.500" fill="#5b6570" />
+          <rect x="4" y="101" width="152" height="7" rx="3.500" fill="#5b6570" />
+          <path d="M12 8V52" stroke="#5b6570" strokeWidth="4" strokeLinecap="round" />
+          <g transform="translate(14 8)">
+            <rect width="32" height="22" fill="#fff" />
+            {[0, 1, 2, 3].flatMap((c) =>
+              [0, 1, 2].map((r) =>
+                (c + r) % 2 ? null : <rect key={`${c}${r}`} x={c * 8} y={r * 7.34} width="8" height="7.34" fill="#2c3136" />,
+              ),
+            )}
+          </g>
+          <Truck x={38} y={5} width={76} height={47.5} />
+          <Truck paint="orange" x={78} y={56} width={76} height={47.5} />
+        </Svg>
       )
     case 'puzzle':
       return (

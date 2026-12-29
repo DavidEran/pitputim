@@ -1,0 +1,175 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { WordInfo } from '../engine/snapshot'
+import { BackIcon, CheckIcon } from '../ui/icons'
+import { Picture } from '../ui/Picture'
+import type { Nav } from './nav'
+
+/** The frame of a page: a title with a way back, the content, and buttons that stay in view. */
+export function PageFrame({
+  nav,
+  title,
+  actions,
+  footer,
+  children,
+}: {
+  nav: Pick<Nav, 'back'>
+  title: ReactNode
+  actions?: ReactNode
+  footer?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <main className="page">
+      <header className="page-head">
+        <button type="button" className="round-button" aria-label="חזרה" onClick={nav.back}>
+          <BackIcon />
+        </button>
+        <h1>{title}</h1>
+        {actions && <div className="page-actions">{actions}</div>}
+      </header>
+      <div className="page-body">{children}</div>
+      {footer && <footer className="page-foot">{footer}</footer>}
+    </main>
+  )
+}
+
+/** The picture of a word: its newest one. */
+export const WordPicture = ({ info }: { info: WordInfo }) => <Picture image={info.images.at(-1)} />
+
+/** A small card with a picture and a label, that opens or selects. */
+export function WordTile({
+  info,
+  selected,
+  disabled,
+  badge,
+  onClick,
+}: {
+  info: WordInfo
+  /** Makes it a toggle. */
+  selected?: boolean
+  disabled?: boolean
+  badge?: ReactNode
+  onClick: () => void
+}) {
+  return (
+    <button type="button" className={`tile ${selected ? 'selected' : ''}`} aria-pressed={selected} disabled={disabled} onClick={onClick}>
+      <span className="tile-picture">
+        <WordPicture info={info} />
+        {selected && (
+          <span className="tile-check">
+            <CheckIcon />
+          </span>
+        )}
+      </span>
+      <span className="tile-label">{info.word.label}</span>
+      {badge && <span className="tile-badge">{badge}</span>}
+    </button>
+  )
+}
+
+/** One choice out of a few, as buttons in a row. */
+export function Choice<T extends string | number | boolean>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T | undefined
+  options: { value: T; text: string }[]
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="choice" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          type="button"
+          role="radio"
+          aria-checked={o.value === value}
+          className={o.value === value ? 'on' : ''}
+          onClick={() => onChange(o.value)}
+        >
+          {o.text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** A text field that saves when it is left. An empty value goes back to what it was, unless it may be empty. */
+export function TextField({
+  label,
+  value,
+  onSave,
+  optional = false,
+  className = '',
+}: {
+  label: string
+  value: string
+  onSave: (value: string) => void
+  optional?: boolean
+  className?: string
+}) {
+  const [draft, setDraft] = useState(value)
+  const shown = useRef(value)
+  useEffect(() => {
+    if (shown.current !== value) setDraft(value)
+    shown.current = value
+  }, [value])
+  return (
+    <input
+      type="text"
+      className={`text-field ${className}`}
+      aria-label={label}
+      value={draft}
+      maxLength={40}
+      enterKeyHint="done"
+      autoComplete="off"
+      autoCorrect="off"
+      onChange={(e) => setDraft(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+      }}
+      onBlur={() => {
+        const next = draft.trim()
+        if (next === value) setDraft(value)
+        else if (next || optional) onSave(next)
+        else setDraft(value)
+      }}
+    />
+  )
+}
+
+/** A button that asks once more before it does something that can't be undone. */
+export function ConfirmButton({
+  children,
+  question,
+  confirm,
+  onConfirm,
+}: {
+  children: ReactNode
+  question: string
+  confirm: string
+  onConfirm: () => void
+}) {
+  const [asking, setAsking] = useState(false)
+  if (!asking) {
+    return (
+      <button type="button" className="button danger" onClick={() => setAsking(true)}>
+        {children}
+      </button>
+    )
+  }
+  return (
+    <div className="confirm" role="alertdialog" aria-label={question}>
+      <span>{question}</span>
+      <button type="button" className="button danger solid" onClick={onConfirm}>
+        {confirm}
+      </button>
+      <button type="button" className="button" onClick={() => setAsking(false)}>
+        ביטול
+      </button>
+    </div>
+  )
+}

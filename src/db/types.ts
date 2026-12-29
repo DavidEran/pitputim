@@ -167,6 +167,6 @@ export interface StickerAward {
 }
 
 export interface Meta {
-  key: 'lastBackupAt' | 'persistGranted'
-  value: number | boolean
+  key: 'lastBackupAt'
+  value: number
 }
