@@ -1,9 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9d8a"/><stop offset="1" stop-color="#f4705f"/></linearGradient></defs>
   <rect width="512" height="512" fill="url(#bg)"/>
-  <path d="M222 128C214 92 236 56 284 52C268 64 266 78 274 88C284 80 298 80 310 88C296 92 290 108 292 128Z" fill="#3b2a20"/>
   <path d="M256 112C358 112 420 168 420 246C420 324 358 380 256 380C238 380 221 378.400 205 375L128 424C119 430 109 422 112 412L133 341C106 316 92 284 92 246C92 168 154 112 256 112Z" fill="#fffaf5"/>
-  <ellipse cx="150" cy="268" rx="23" ry="15" fill="#ffc2b3"/><ellipse cx="362" cy="268" rx="23" ry="15" fill="#ffc2b3"/>
-  <ellipse cx="194" cy="222" rx="17" ry="21" fill="#3b2a20"/><circle cx="200" cy="214" r="6.500" fill="#fff"/><ellipse cx="318" cy="222" rx="17" ry="21" fill="#3b2a20"/><circle cx="324" cy="214" r="6.500" fill="#fff"/>
-  <path d="M218 268Q256 258 294 268Q302 270 301 280C298 316 280 334 256 334C232 334 214 316 211 280Q210 270 218 268Z" fill="#a83428"/><path d="M229 318Q256 296 283 318Q272 334 256 334Q240 334 229 318Z" fill="#ff8f80"/>
+  <path d="M94 232C74 150 146 88 250 87C260 73 280 65 300 68C291 75 288 83 290 91C376 101 440 156 418 232C412 212 402 198 390 188C376 184 364 176 356 166C344 180 326 189 304 192C310 184 313 176 312 168C292 184 264 192 234 192C241 185 245 177 245 168C222 184 194 191 164 190C134 194 108 208 94 232Z" fill="#5b3a29"/>
+  <g transform="translate(0 12)"><ellipse cx="150" cy="268" rx="23" ry="15" fill="#ffc2b3"/><ellipse cx="362" cy="268" rx="23" ry="15" fill="#ffc2b3"/></g><g transform="translate(0 12)"><ellipse cx="194" cy="222" rx="17" ry="21" fill="#3b2a20"/><circle cx="200" cy="214" r="6.500" fill="#fff"/><ellipse cx="318" cy="222" rx="17" ry="21" fill="#3b2a20"/><circle cx="324" cy="214" r="6.500" fill="#fff"/></g><g transform="translate(0 12)"><path d="M218 268Q256 258 294 268Q302 270 301 280C298 316 280 334 256 334C232 334 214 316 211 280Q210 270 218 268Z" fill="#a83428"/><path d="M229 318Q256 296 283 318Q272 334 256 334Q240 334 229 318Z" fill="#ff8f80"/></g>
 </svg>
