@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { apart } from '../engine/label'
 import { CardImage, Verdict } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
-import { PLAYER_PAINT, playerNames, seats } from '../game/players'
+import { playerNames, seats } from '../game/players'
 import type { Player, Run } from '../game/run'
 import { SizeChoice, type Size } from '../game/SizeChoice'
 import { useStore } from '../game/store'
@@ -33,6 +33,7 @@ export function memoryGame(run: Run): Game {
     View: function Memory() {
       const state = useStore(view)
       const { deck, open, taken, turn, match } = state
+      const { paints } = useStore(run.view)
       if (!deck.length) {
         return <SizeChoice title="כמה זוגות?" sizes={sizes} last={run.settings.memoryPairs} onChoose={chosen.send} />
       }
@@ -41,7 +42,7 @@ export function memoryGame(run: Run): Game {
         const pairs = pairsOf(state, who)
         return (
           <section key={who} className={`memory-side side-${who} ${turn === who ? 'turn' : ''}`}>
-            <WorldRacer world={world} paint={PLAYER_PAINT[who]} />
+            <WorldRacer world={world} paint={paints[who]} />
             <h2>{names[who]}</h2>
             <p className="memory-turn">{turn === who ? 'עכשיו התור!' : ''}</p>
             <div className="memory-pairs">

@@ -1,13 +1,14 @@
-import { useEffect, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { adviceOn } from '../engine/menu'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
 import { adviceText } from '../ui/advice'
 import { Bubble } from '../ui/Bubble'
 import { GAME_NAMES } from '../ui/GameArt'
-import { HelpIcon, HomeIcon, PauseIcon, PlayIcon } from '../ui/icons'
+import { HelpIcon, HomeIcon, PauseIcon, PlayIcon, RotateIcon } from '../ui/icons'
 import { EndScreen } from './EndScreen'
 import { helpFor } from './help'
+import { Road } from './Road'
 import type { Run } from './run'
 import { useStore } from './store'
 
@@ -32,6 +33,7 @@ export function startScript(game: Game): Game {
 export function GameScreen({ game, onAgain, onExit }: { game: Game; onAgain: () => void; onExit: () => void }) {
   const { run, View } = game
   const { paused, sayNow, ended } = useStore(run.view)
+  const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
     const leave = () => {
@@ -43,10 +45,18 @@ export function GameScreen({ game, onAgain, onExit }: { game: Game; onAgain: () 
 
   const nothing = ended !== null && !ended.played
   useEffect(() => {
-    if (nothing) onExit()
-  }, [nothing, onExit])
+    if (nothing && !leaving) onExit()
+  }, [nothing, leaving, onExit])
 
-  if (nothing) return null
+  /** Stops in the middle, without the end screen. What was answered is kept, and a sticker that was earned on the way is shown first. */
+  function leave(next: () => void) {
+    run.quit()
+    if (run.view.get().ended?.stickers.length) return
+    setLeaving(true)
+    next()
+  }
+
+  if (nothing || leaving) return null
   if (ended) return <EndScreen run={run} onAgain={onAgain} onHome={onExit} />
   return (
     <main className={`game game-${run.game} ${paused ? 'is-paused' : ''}`}>
@@ -57,17 +67,21 @@ export function GameScreen({ game, onAgain, onExit }: { game: Game; onAgain: () 
         <button type="button" className="corner-button" aria-label="איך משחקים?" onClick={() => run.pause('help')}>
           <HelpIcon />
         </button>
-        {sayNow && (
-          <p className="say-now">
-            אִמרו: <b>{sayNow}</b>
-          </p>
-        )}
       </div>
+      {sayNow && (
+        <p className="say-now">
+          אִמרו: <b>{sayNow}</b>
+        </p>
+      )}
+      <Road run={run} />
       <View />
       {paused === 'help' ? (
         <HelpBubble game={game} />
       ) : (
-        paused && <PauseMenu onResume={() => run.resume()} onHome={() => run.quit()} />
+        // The race shows its colors by itself.
+        paused && paused !== 'colors' && (
+          <PauseMenu onResume={() => run.resume()} onRestart={() => leave(onAgain)} onHome={() => leave(onExit)} />
+        )
       )}
     </main>
   )
@@ -109,16 +123,21 @@ function HelpBubble({ game: { run, help } }: { game: Game }) {
   )
 }
 
-function PauseMenu({ onResume, onHome }: { onResume: () => void; onHome: () => void }) {
+function PauseMenu({ onResume, onRestart, onHome }: { onResume: () => void; onRestart: () => void; onHome: () => void }) {
   return (
     <div className="pause-menu">
       <button type="button" className="pause-resume" onClick={onResume} aria-label="להמשיך">
         <PlayIcon />
         <span>להמשיך</span>
       </button>
-      <button type="button" className="pause-small" onClick={onHome}>
-        <HomeIcon /> לסיים את המשחק
-      </button>
+      <div className="pause-more">
+        <button type="button" onClick={onRestart}>
+          <RotateIcon /> מההתחלה
+        </button>
+        <button type="button" onClick={onHome}>
+          <HomeIcon /> לסיים ולחזור למסך הראשי
+        </button>
+      </div>
     </div>
   )
 }

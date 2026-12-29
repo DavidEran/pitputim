@@ -4,6 +4,7 @@ import { CheckIcon, CrossIcon, EarIcon } from '../ui/icons'
 import { Picture } from '../ui/Picture'
 import type { Choices } from './choose'
 import type { Run } from './run'
+import { useStore } from './store'
 
 export function CardImage({ run, card }: { run: Run; card: Card }) {
   return <Picture image={run.word(card.wordId).images.find((i) => i.id === card.imageId)} />
@@ -75,11 +76,12 @@ export function ChoiceRow({
   )
 }
 
-/** Says the word again. Hidden when the word has no recording. */
+/** Says the word again. After a mistake it calls: the word doesn't come by itself. Hidden when the word has no recording. */
 export function EarButton({ run, wordId }: { run: Run; wordId: string }) {
+  const { missed } = useStore(run.view)
   if (!run.canReplay(wordId)) return <div className="ear-space" />
   return (
-    <button type="button" className="ear-button" aria-label="לשמוע שוב" onClick={() => run.replay(wordId)}>
+    <button type="button" className={`ear-button ${missed ? 'calls' : ''}`} aria-label="לשמוע שוב" onClick={() => run.replay(wordId)}>
       <EarIcon />
     </button>
   )

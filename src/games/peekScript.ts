@@ -1,10 +1,10 @@
 import { deal, type Card } from '../engine/cards'
+import { lengthOf } from '../engine/length'
 import { pickWords } from '../engine/pick'
 import { choose, type Choices } from '../game/choose'
 import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
 
-const ROUNDS = 6
 const OPTIONS = 3
 /** The picture hides behind this many covers. */
 export const COVERS = 9
@@ -54,8 +54,9 @@ export function createPeek(run: Run) {
 
   async function play(): Promise<void> {
     const places: number[] = []
-    for (const w of pickWords(run.snapshot, ROUNDS, run.rng)) {
-      if (run.timeUp()) return run.finish('time')
+    const words = pickWords(run.snapshot, lengthOf('peek', run.settings.length), run.rng)
+    run.setRoad(words.length)
+    for (const w of words) {
       const { card, cards } = deal(w, run.snapshot.inPlay, OPTIONS, places, run.rng)
       view.set({ round: view.get().round + 1, card, open: [], choices: null })
       uncovered = 0

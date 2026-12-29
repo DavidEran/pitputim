@@ -1,4 +1,5 @@
 import { dayKey } from '../engine/days'
+import { LENGTHS } from '../engine/length'
 import { LIBRARY } from '../library/library'
 import {
   DEFAULT_SETTINGS,
@@ -14,6 +15,17 @@ import {
   type WordMark,
 } from './types'
 
+/** Settings that ended with version 1.4: the length of Find in words, and of the race in steps. */
+interface OldLengths {
+  findWordsPerRun?: number
+  raceSquares?: number
+}
+
+/** The settings as any version stored them. What was added later gets its default. */
+export function settingsOf({ findWordsPerRun = 0, raceSquares: _, ...stored }: Partial<Settings> & OldLengths = {}): Settings {
+  return { ...DEFAULT_SETTINGS, length: findWordsPerRun >= 12 ? LENGTHS.medium : LENGTHS.short, ...stored }
+}
+
 /**
  * Version 1 of the stored data had one child, and kept what belongs to a child on
  * the words and sets. Used by the database upgrade and for backups of that version.
@@ -23,10 +35,11 @@ interface ChildV1 {
   id: string
   name: string
   createdAt: number
-  settings?: Partial<Omit<Settings, 'puzzlePieces'>> & {
-    puzzlePieces?: number | 'auto'
-    practiceScope?: { mode: 'auto' } | { mode: 'custom'; setIds: string[] }
-  }
+  settings?: Partial<Omit<Settings, 'puzzlePieces'>> &
+    OldLengths & {
+      puzzlePieces?: number | 'auto'
+      practiceScope?: { mode: 'auto' } | { mode: 'custom'; setIds: string[] }
+    }
 }
 type SetV1 = CardSet & { pinned?: boolean; archived?: boolean }
 type WordV1 = Word & { knownSince?: number }
@@ -66,23 +79,21 @@ export function migrateV1(old: TablesV1): TablesV2 {
 
   return {
     children: old.children.map(({ id, name, createdAt, settings = {} }) => {
-      const { puzzlePieces, findWordsPerRun = 10, findOptions = 3, raceSquares = 6, puzzleGhost = true } = settings
+      const { puzzlePieces, findWordsPerRun, findOptions = 3, puzzleGhost = true } = settings
       return {
         id,
         name,
         createdAt,
         worlds: ['vehicles'],
         setsOff: old.sets.filter(isOff).map((s) => s.id),
-        settings: {
-          ...DEFAULT_SETTINGS,
+        settings: settingsOf({
           // Recorded words must not disappear until the parent chooses.
           verbForms: 'both',
           findWordsPerRun,
           findOptions,
-          raceSquares,
           puzzlePieces: puzzlePieces === 9 || puzzlePieces === 6 ? 9 : 4,
           puzzleGhost,
-        },
+        }),
       }
     }),
     sets: old.sets.map(({ id, name, createdAt, wordIds }) => ({ id, name, createdAt, wordIds })),

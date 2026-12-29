@@ -1,8 +1,9 @@
 import { audio } from '../audio/audio'
 import { db, newId } from '../db/db'
-import { getChild, getChildren, loadGameData, updateSettings } from '../db/store'
-import type { Child, GameId, StickerAward, WorldId } from '../db/types'
+import { getChild, getChildren, getParentLock, loadGameData, updateSettings } from '../db/store'
+import type { Child, GameId, StickerAward, StickerReason, WorldId } from '../db/types'
 import { completedSets, isPerfect, type Award } from '../engine/awards'
+import { lengthOf } from '../engine/length'
 import { recommendGame } from '../engine/menu'
 import { buildSnapshot, type GameData, type Snapshot } from '../engine/snapshot'
 import { describeError, recordError } from '../platform/errors'
@@ -10,13 +11,14 @@ import { browserStore } from '../platform/kv'
 import { sound } from '../theme/sounds'
 import { nextSticker } from '../theme/worlds'
 import { loadClips, loadPhotos } from './media'
-import { Run } from './run'
+import { racerOf } from './players'
+import { Run, type EarnedSticker } from './run'
 
 /** Everything the main screen and the games need, loaded together so a game starts at once. */
 export interface Kit {
   child: Child
   children: Child[]
-  /** One of the child's worlds, another one every time. */
+  /** The world of the child's racer. */
   world: WorldId
   data: GameData
   snapshot: Snapshot
@@ -24,10 +26,12 @@ export interface Kit {
   /** The earned stickers, oldest first. */
   stickers: StickerAward[]
   recommended?: GameId
+  /** The parent area opens only with a long press. */
+  locked: boolean
 }
 
 export async function loadKit(): Promise<Kit | undefined> {
-  const [child, children] = await Promise.all([getChild(), getChildren()])
+  const [child, children, locked] = await Promise.all([getChild(), getChildren(), getParentLock()])
   if (!child) return undefined
   const [data, stickers] = await Promise.all([
     loadGameData(child.id),
@@ -41,12 +45,13 @@ export async function loadKit(): Promise<Kit | undefined> {
   return {
     child,
     children,
-    world: child.worlds[Math.floor(Math.random() * child.worlds.length)] ?? 'vehicles',
+    world: racerOf(child, Math.random),
     data,
     snapshot,
     clips,
     stickers,
     recommended: recommendGame(snapshot),
+    locked,
   }
 }
 
@@ -59,8 +64,23 @@ function keep(work: Promise<unknown>): void {
 export const playAnyway = ({ child }: Kit, game: GameId): void =>
   keep(updateSettings(child.id, { playAnyway: [...child.settings.playAnyway, game] }))
 
+/** Gives a sticker of the child's worlds that was not collected yet, and stores it. */
+export function giveSticker(kit: Kit, reason: StickerReason, about: Pick<StickerAward, 'sessionId' | 'setId'> = {}): StickerAward {
+  const { child, stickers } = kit
+  const sticker = nextSticker(stickers.map((s) => s.sticker), child.worlds, Math.random)
+  const award: StickerAward = { id: newId(), childId: child.id, sticker, reason, ts: Date.now(), ...about }
+  kit.stickers = [...stickers, award]
+  keep(db.stickers.add(award))
+  return award
+}
+
 export function startRun(kit: Kit, game: GameId): Run {
   const { child, data, snapshot } = kit
+  const earned = ({ sticker, reason, setId }: StickerAward): EarnedSticker => ({
+    sticker,
+    reason,
+    setName: data.sets.find((s) => s.id === setId)?.name,
+  })
   return new Run(game, snapshot, child, {
     now: Date.now,
     newId,
@@ -76,34 +96,16 @@ export function startRun(kit: Kit, game: GameId): Run {
       dropSession: (id) => keep(db.sessions.delete(id)),
       trial: (t) => keep(db.trials.add(t)),
       settings: (change) => keep(updateSettings(child.id, change)),
-      said: (s) => keep(db.said.put(s)),
-      unsaid: (id) => keep(db.said.delete(id)),
       stickers(session, trials, ended, winner) {
         const awards: Award[] = []
-        if (isPerfect(game, trials, ended)) awards.push({ reason: 'perfect' })
+        if (isPerfect(game, trials, ended, lengthOf(game, child.settings.length))) awards.push({ reason: 'perfect' })
         if (game === 'race' && winner === 'child') awards.push({ reason: 'race' })
         const after = buildSnapshot({ ...data, trials: [...data.trials, ...trials] }, child, Date.now())
         const rewarded = new Set(kit.stickers.flatMap((s) => (s.setId ? [s.setId] : [])))
         for (const set of completedSets(data.sets, snapshot, after, rewarded)) awards.push({ reason: 'set', set })
-
-        const collected = kit.stickers.map((s) => s.sticker)
-        return awards.map(({ reason, set }) => {
-          const sticker = nextSticker(collected, child.worlds, Math.random)
-          collected.push(sticker)
-          keep(
-            db.stickers.add({
-              id: newId(),
-              childId: child.id,
-              sessionId: session.id,
-              sticker,
-              reason,
-              ...(set && { setId: set.id }),
-              ts: Date.now(),
-            }),
-          )
-          return { sticker, reason, setName: set?.name }
-        })
+        return awards.map(({ reason, set }) => earned(giveSticker(kit, reason, { sessionId: session.id, ...(set && { setId: set.id }) })))
       },
+      gift: (session) => earned(giveSticker(kit, 'parent', { sessionId: session.id })),
     },
   })
 }

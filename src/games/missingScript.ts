@@ -1,11 +1,11 @@
 import { cardFor, layOut, nextPosition, type Card } from '../engine/cards'
+import { questionsOf } from '../engine/length'
 import { knownWords, orFamiliar } from '../engine/menu'
 import { missingRound } from '../engine/missing'
 import { choose, type Choices } from '../game/choose'
 import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
 
-const ROUNDS = 5
 const BOARD = 3
 const ROUNDS_TO_ADD = 3
 export const COUNTDOWN = 3
@@ -49,8 +49,9 @@ export function createMissing(run: Run) {
     const places: number[] = []
     let right = 0
 
-    for (let round = 1; round <= ROUNDS; round++) {
-      if (run.timeUp()) return run.finish('time')
+    const rounds = questionsOf('missing', run.settings.length, known.length)
+    run.setRoad(rounds)
+    for (let round = 1; round <= rounds; round++) {
       const size = right >= ROUNDS_TO_ADD ? BOARD + 1 : BOARD
       const { board, target, others } = missingRound(known, run.snapshot.inPlay, size, used, run.rng)
       used.add(target.word.id)
@@ -85,7 +86,7 @@ export function createMissing(run: Run) {
       places.push(place)
       const options = layOut(targetCard, others.map((w) => cardFor(w, run.rng)), place)
       view.set({ asking: 'choices' })
-      const first = await choose(run, taps, (choices) => view.set({ choices }), options, targetCard, { speak: 'mistake' })
+      const first = await choose(run, taps, (choices) => view.set({ choices }), options, targetCard, { speak: 'end' })
       if (first) right++
       view.set({ coveredId: null, asking: null })
       await run.wait(900)

@@ -1,12 +1,9 @@
 import { cardFor, type Card } from '../engine/cards'
+import { questionsOf } from '../engine/length'
 import { orFamiliar, sureWords } from '../engine/menu'
 import { trueFalseTrials } from '../engine/trueFalse'
 import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
-
-const TRIALS = 8
-/** From the end of an answer to the next question. */
-const NEXT_MS = 300
 
 export interface TrueFalseView {
   card: Card | null
@@ -36,8 +33,9 @@ export function createTrueFalse(run: Run) {
 
   async function play(): Promise<void> {
     const words = orFamiliar(sureWords(run.snapshot), run.snapshot)
-    for (const { card: shown, spoken, expected } of trueFalseTrials(words, TRIALS, run.rng)) {
-      if (run.timeUp()) return run.finish('time')
+    const questions = questionsOf('truefalse', run.settings.length, words.length)
+    run.setRoad(questions)
+    for (const { card: shown, spoken, expected } of trueFalseTrials(words, questions, run.rng)) {
       const card = cardFor(shown, run.rng)
       const spokenId = spoken.word.id
       run.newTrial()
@@ -70,7 +68,7 @@ export function createTrueFalse(run: Run) {
       if (answered !== expected) {
         run.unfinished = save
         view.set({ missed: true })
-        void run.mistake(spokenId)
+        void run.mistake()
         while ((await run.tap(taps)) !== expected);
         attempts++
         run.unfinished = null
@@ -81,9 +79,9 @@ export function createTrueFalse(run: Run) {
       await run.sound('chime')
       // After a "no", what the picture really shows, so the last thing heard and seen belong
       // together. The same picture stays: another one looks like a question that nobody can
-      // answer. After a "yes" its word was just heard, unless the tap cut it off.
-      if (!expected || cut) await run.say(card.wordId)
-      await run.wait(NEXT_MS)
+      // answer. After a "yes" its word was just heard, unless the tap cut it off or was wrong.
+      if (!expected || cut || view.get().missed) await run.say(card.wordId)
+      await run.step()
     }
     run.finish('completed')
   }

@@ -1,12 +1,12 @@
 import type { WordKind } from '../db/types'
 import { cardFor, type Card } from '../engine/cards'
+import { lengthOf } from '../engine/length'
 import { sortRun, type Kinds } from '../engine/sort'
 import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
 
 /** The card is seen before its word is said. */
 const LOOK_MS = 450
-const NEXT_MS = 300
 
 export interface SortView {
   /** The baskets. */
@@ -27,10 +27,10 @@ export function createSort(run: Run) {
   const drops = new Inbox<WordKind>()
 
   async function play(): Promise<void> {
-    const { kinds, cards } = sortRun(run.snapshot, run.rng)
+    const { kinds, cards } = sortRun(run.snapshot, lengthOf('sort', run.settings.length), run.rng)
+    run.setRoad(cards.length)
     view.set({ kinds })
     for (const { word, kind } of cards) {
-      if (run.timeUp()) return run.finish('time')
       const card = cardFor(word, run.rng)
       run.newTrial()
       view.set({ card, trial: view.get().trial + 1, wrong: null, placed: null })
@@ -53,7 +53,7 @@ export function createSort(run: Run) {
       if (chosen !== kind) {
         run.unfinished = save
         view.set({ wrong: chosen })
-        void run.mistake(card.wordId)
+        void run.mistake()
         while ((await run.tap(drops)) !== kind);
         attempts++
         run.unfinished = null
@@ -62,7 +62,7 @@ export function createSort(run: Run) {
       view.set({ placed: kind, wrong: null })
       await run.sound('chime')
       await run.say(card.wordId)
-      await run.wait(NEXT_MS)
+      await run.step()
       const { inside } = view.get()
       view.set({ inside: { ...inside, [kind]: [...(inside[kind] ?? []), card] } })
     }

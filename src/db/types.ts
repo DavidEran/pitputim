@@ -26,20 +26,27 @@ export type VerbForm = 'm' | 'f'
 /** What a child is into: stickers, racers and celebrations come from here (src/theme/worlds.tsx). */
 export type WorldId = 'vehicles' | 'space' | 'heroes' | 'animals' | 'dinosaurs' | 'fairy' | 'sea' | 'sport'
 
+/** The colors of the racers (src/theme/paint.ts). */
+export type Paint = 'green' | 'orange' | 'blue' | 'pink' | 'purple'
+
 export interface Settings {
   verbForms: VerbForm | 'both'
   /** When Teach says a word that was met before: only after a tap, or also by itself after a few seconds. */
   teachSays: 'tap' | 'auto'
-  findWordsPerRun: number
+  /** How many questions a quick game has. The other games follow it: see src/engine/length.ts. */
+  length: number
   findOptions: 2 | 3 | 4
-  raceSquares: number
+  /** The child's own racer, the one of this world, or another one in every game. Without a choice: of the first world. */
+  racer?: WorldId | 'surprise'
+  /** The colors of the child and of the parent. The first race asks for them. */
+  paint?: Paint
+  rivalPaint?: Paint
   /** The child's side of the screen in the race. */
   raceSide: 'right' | 'left'
   /** The last choice. */
   puzzlePieces: 4 | 9 | 16
   puzzleGhost: boolean
-  /** The last choice. */
-  /** 2 only when there are no more words. */
+  /** The last choice. 2 only when there are no more words. */
   memoryPairs: 2 | 3 | 6 | 8
   /** Games that a parent chose to play before the app advises it. It doesn't ask again. */
   playAnyway: GameId[]
@@ -48,9 +55,8 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   verbForms: 'm',
   teachSays: 'tap',
-  findWordsPerRun: 10,
+  length: 8,
   findOptions: 3,
-  raceSquares: 6,
   raceSide: 'right',
   puzzlePieces: 4,
   puzzleGhost: true,
@@ -110,6 +116,8 @@ export interface WordImage {
   source: 'photo' | 'library'
   /** Photos. */
   blobId?: string
+  /** The photo as it was taken, if it was cropped later. */
+  originalBlobId?: string
   /** Library drawings: an id in art/cards.json, which is never removed or reused. */
   libraryId?: string
   role: 'practice' | 'probe'
@@ -196,13 +204,14 @@ export interface Said {
   note?: string
 }
 
-/** 'gift' is from before stickers had to be earned. */
-export type StickerReason = 'gift' | 'perfect' | 'race' | 'set'
+/** 'parent' was given by a parent. 'gift' is from before stickers had to be earned. */
+export type StickerReason = 'gift' | 'perfect' | 'race' | 'set' | 'parent'
 
 export interface StickerAward {
   id: string
   childId: string
-  sessionId: string
+  /** The game it was earned in. A parent also gives stickers in the album. */
+  sessionId?: string
   /** An emoji, or the name of a drawing: see src/theme/worlds.tsx. */
   sticker: string
   reason: StickerReason
@@ -211,4 +220,8 @@ export interface StickerAward {
   ts: number
 }
 
-export type Meta = { key: 'lastBackupAt'; value: number } | { key: 'activeChild'; value: string }
+export type Meta =
+  | { key: 'lastBackupAt'; value: number }
+  | { key: 'activeChild'; value: string }
+  /** Whether the parent area opens only with a long press. */
+  | { key: 'parentLock'; value: boolean }

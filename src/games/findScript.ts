@@ -1,6 +1,6 @@
 import { deal } from '../engine/cards'
-import { OptionCount, secondRound } from '../engine/find'
-import { pickWords } from '../engine/pick'
+import { firstRound, OptionCount, secondRound } from '../engine/find'
+import { questionsOf } from '../engine/length'
 import type { WordInfo } from '../engine/snapshot'
 import { choose, type Choices } from '../game/choose'
 import type { Run } from '../game/run'
@@ -25,15 +25,12 @@ export function createFind(run: Run) {
       if (!right) missed.add(target.word.id)
     }
 
-    const words = pickWords(run.snapshot, run.settings.findWordsPerRun, run.rng)
-    for (const w of words) {
-      if (run.timeUp()) return run.finish('time')
-      await trial(w, 1)
-    }
-    for (const w of secondRound(words, missed, run.rng)) {
-      if (run.timeUp()) return run.finish('time')
-      await trial(w, 2)
-    }
+    const questions = questionsOf('find', run.settings.length, pool.length)
+    run.setRoad(questions)
+    const words = firstRound(run.snapshot, questions, run.rng)
+    for (const w of words) await trial(w, 1)
+    const second = secondRound(run.snapshot, words, missed, questions - words.length, run.rng)
+    for (const w of second) await trial(w, words.includes(w) ? 2 : 1)
     run.finish('completed')
   }
 

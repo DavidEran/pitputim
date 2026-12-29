@@ -1,12 +1,12 @@
 import { IN_THE_AIR, nextBubble, nextTarget } from '../engine/bubbles'
 import { cardFor, type Card } from '../engine/cards'
+import { questionsOf } from '../engine/length'
 import { pickBoard } from '../engine/pick'
 import type { WordInfo } from '../engine/snapshot'
 import { choose, type Choices } from '../game/choose'
 import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
 
-const ROUNDS = 8
 /** The popped picture shrinks away. */
 const LEAVE_MS = 220
 
@@ -35,8 +35,9 @@ export function createBubbles(run: Run) {
     let newcomer: WordInfo | undefined
     view.set({ bubbles: air.map(rise) })
 
-    for (let round = 1; round <= ROUNDS; round++) {
-      if (run.timeUp()) return run.finish('time')
+    const rounds = questionsOf('bubbles', run.settings.length, run.snapshot.inPlay.length)
+    run.setRoad(rounds)
+    for (let round = 1; round <= rounds; round++) {
       const target = nextTarget(air, newcomer, asked, run.rng)
       const column = air.indexOf(target)
       asked.add(target.word.id)
@@ -52,7 +53,7 @@ export function createBubbles(run: Run) {
       const change = (bubble: Bubble) => view.set({ bubbles: view.get().bubbles.map((b, i) => (i === column ? bubble : b)) })
       change({ ...view.get().bubbles[column], leaving: true })
       await run.wait(LEAVE_MS)
-      if (round === ROUNDS) break
+      if (round === rounds) break
       newcomer = nextBubble(run.snapshot, air.filter((w) => w !== target), asked, run.rng)
       air = air.map((w, i) => (i === column ? newcomer! : w))
       change(rise(newcomer))

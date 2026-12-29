@@ -8,6 +8,10 @@ test('a game without mistakes counts from five answers, and only when it was fin
   expect(isPerfect('find', trials('a', '++-++'), 'completed')).toBe(false)
   expect(isPerfect('find', trials('a', '+++++'), 'parent')).toBe(false)
   expect(isPerfect('race', trials('a', '+++++'), 'completed')).toBe(false)
+  // A parent who wants very short games gets the sticker for them.
+  expect(isPerfect('find', trials('a', '++++'), 'completed', 4)).toBe(true)
+  // Many questions were planned, and there are only a few words.
+  expect(isPerfect('find', trials('a', '++++'), 'completed', 14)).toBe(false)
 })
 
 describe('a completed set', () => {

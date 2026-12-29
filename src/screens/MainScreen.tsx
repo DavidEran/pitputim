@@ -1,17 +1,23 @@
-import { useState } from 'react'
-import type { GameId, WorldId } from '../db/types'
+import { useState, type ReactNode } from 'react'
+import type { GameId } from '../db/types'
 import { adviceOn, GAMES, shortageOf, type Shortage } from '../engine/menu'
 import type { Kit } from '../game/kit'
+import { paintsOf } from '../game/players'
 import type { ParentStart } from '../parent/ParentArea'
 import { WORLDS, WorldRacer } from '../theme/worlds'
 import { adviceText, shortageText } from '../ui/advice'
 import { AlbumArt } from '../ui/Album'
 import { Bubble } from '../ui/Bubble'
+import { ChildRacer } from '../ui/ChildRacer'
 import { GAME_NAMES, GameArt } from '../ui/GameArt'
+import { HoldButton } from '../ui/HoldButton'
 import { ParentIcon, PlusIcon, TipIcon } from '../ui/icons'
 import { Tips } from '../ui/Tips'
 
 type Open = { bubble: 'tips' } | { bubble: 'children' } | { bubble: 'short'; game: GameId; short: Shortage } | { bubble: 'advice'; game: GameId; advice: Shortage }
+
+/** How long to press when the parent area is locked. */
+const LOCK_HOLD_MS = 2000
 
 /** The child's main screen (spec §5.1): one big picture button per game, and the sticker album. */
 export function MainScreen({
@@ -30,43 +36,60 @@ export function MainScreen({
   onOpenParent: (start?: ParentStart) => void
   onChild: (id: string) => void
 }) {
-  const { child, children, snapshot, recommended, world } = kit
+  const { child, children, snapshot, recommended, world, locked } = kit
   const [open, setOpen] = useState<Open | null>(null)
   const close = () => setOpen(null)
   const empty = snapshot.inPlay.length === 0
+  /** A way into the parent area. If the parents lock it, it takes a long press. */
+  const toParents = (className: string, start: ParentStart | undefined, children: ReactNode) =>
+    locked ? (
+      <HoldButton ms={LOCK_HOLD_MS} className={className} onHold={() => onOpenParent(start)}>
+        {children}
+      </HoldButton>
+    ) : (
+      <button type="button" className={className} onClick={() => onOpenParent(start)}>
+        {children}
+      </button>
+    )
   return (
     <main className="main-screen">
-      <Scenery world={world} />
+      <Scenery kit={kit} />
       <div className="top-bar">
         <button type="button" className="child-button" onClick={() => setOpen({ bubble: 'children' })}>
-          <WorldRacer world={child.worlds[0]} paint="green" />
+          <ChildRacer child={child} />
           <span>{child.name || 'מי משחק?'}</span>
         </button>
         <button type="button" className="top-button" onClick={() => setOpen({ bubble: 'tips' })}>
           <TipIcon />
           <span>איך משחקים יחד?</span>
         </button>
-        <button type="button" className={`top-button ${empty ? 'pulse' : ''}`} onClick={() => onOpenParent()}>
-          <ParentIcon />
-          <span>הורים</span>
-        </button>
+        {toParents(
+          `top-button ${empty ? 'pulse' : ''}`,
+          undefined,
+          <>
+            <ParentIcon />
+            <span>הורים</span>
+          </>,
+        )}
       </div>
       {empty ? (
         <div className="empty-state">
-          <WorldRacer world={world} paint="green" />
+          <ChildRacer child={child} />
           {kit.data.sets.length ? (
             <>
               <p>אין עכשיו כרטיסיות במשחק</p>
-              <button type="button" className="button primary wide" onClick={() => onOpenParent('sets')}>
-                לבחור סטים למשחק
-              </button>
+              {toParents('button primary wide', 'sets', 'לבחור סטים למשחק')}
             </>
           ) : (
             <>
               <p>עוד אין כרטיסיות במשחק</p>
-              <button type="button" className="button primary wide" onClick={() => onOpenParent('add-cards')}>
-                <PlusIcon /> להוסיף כרטיסיות
-              </button>
+              {toParents(
+                'button primary wide',
+                'add-cards',
+                <>
+                  <PlusIcon /> להוסיף כרטיסיות
+                </>,
+              )}
             </>
           )}
         </div>
@@ -104,14 +127,12 @@ export function MainScreen({
         <Bubble title={`"${GAME_NAMES[open.game]}": חסרות כרטיסיות`} from="middle" onClose={close}>
           <p>{shortageText(open.short)}</p>
           <div className="bubble-buttons">
-            <button type="button" className="button primary" onClick={() => onOpenParent('add-cards')}>
-              להוסיף כרטיסיות
-            </button>
+            {toParents('button primary', 'add-cards', 'להוסיף כרטיסיות')}
           </div>
         </Bubble>
       )}
       {open?.bubble === 'advice' && (
-        <AdviceBubble {...open} onClose={close} onOpenParent={onOpenParent} onPlay={() => onPlayAnyway(open.game)} />
+        <AdviceBubble {...open} onClose={close} toParents={toParents} onPlay={() => onPlayAnyway(open.game)} />
       )}
       {open?.bubble === 'children' && (
         <Bubble title="מי משחק?" from="right" onClose={close}>
@@ -127,14 +148,18 @@ export function MainScreen({
                   if (c.id !== child.id) onChild(c.id)
                 }}
               >
-                <WorldRacer world={c.worlds[0]} paint="green" />
+                <ChildRacer child={c} />
                 <b>{c.name || 'בלי שם'}</b>
               </button>
             ))}
-            <button type="button" className="child-choice add" onClick={() => onOpenParent('children')}>
-              <PlusIcon />
-              <b>להוסיף או לערוך</b>
-            </button>
+            {toParents(
+              'child-choice add',
+              'children',
+              <>
+                <PlusIcon />
+                <b>להוסיף או לערוך</b>
+              </>,
+            )}
           </div>
         </Bubble>
       )}
@@ -148,13 +173,13 @@ function AdviceBubble({
   advice,
   onPlay,
   onClose,
-  onOpenParent,
+  toParents,
 }: {
   game: GameId
   advice: Shortage
   onPlay: () => void
   onClose: () => void
-  onOpenParent: (start: ParentStart) => void
+  toParents: (className: string, start: ParentStart, children: ReactNode) => ReactNode
 }) {
   const known = advice.need === 'known' || advice.need === 'sure'
   return (
@@ -164,9 +189,7 @@ function AdviceBubble({
         <b>ההחלטה שלכם.</b> אם בוחרים לשחק עכשיו, המשחק ייפתח ישר גם בפעמים הבאות.
       </p>
       <div className="bubble-buttons">
-        <button type="button" className="button" onClick={() => onOpenParent(known ? 'known' : 'add-cards')}>
-          {known ? 'לסמן מילים מוכרות' : 'להוסיף כרטיסיות'}
-        </button>
+        {toParents('button', known ? 'known' : 'add-cards', known ? 'לסמן מילים מוכרות' : 'להוסיף כרטיסיות')}
         <button type="button" className="button primary" onClick={onPlay}>
           לשחק עכשיו
         </button>
@@ -176,7 +199,7 @@ function AdviceBubble({
 }
 
 /** Sky, hills and the racer of the child's world. */
-function Scenery({ world }: { world: WorldId }) {
+function Scenery({ kit: { world, child } }: { kit: Kit }) {
   return (
     <div className={`scenery world-${world}`} aria-hidden="true">
       <svg viewBox="0 0 1200 300" preserveAspectRatio="none" className="hills">
@@ -187,7 +210,7 @@ function Scenery({ world }: { world: WorldId }) {
       <div className="cloud c2" />
       <div className="road" />
       <div className={`scenery-racer moves-${WORLDS[world].moves}`}>
-        <WorldRacer world={world} paint="green" />
+        <WorldRacer world={world} paint={paintsOf(child.settings).child} />
       </div>
     </div>
   )

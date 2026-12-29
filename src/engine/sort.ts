@@ -8,9 +8,8 @@ import { answerSequence } from './trueFalse'
 
 export type Kinds = [WordKind, WordKind]
 
-/** A good basket has this many words, and gets at most `MOST` in one game. */
+/** A good basket has this many words. */
 export const FEWEST = 3
-const MOST = 4
 
 /** Kinds that share things: a plate goes with food as well as with the dishes. They stand side by side only if there is nothing else. */
 const MIXED: Kinds[] = [
@@ -42,8 +41,8 @@ export interface SortRun {
   cards: { word: WordInfo; kind: WordKind }[]
 }
 
-/** Two baskets, other ones than last time if possible, and as many cards for each. */
-export function sortRun(s: Snapshot, rng: Rng): SortRun {
+/** Two baskets, other ones than last time if possible, and as many cards for each. At most `count` cards, or one more. */
+export function sortRun(s: Snapshot, count: number, rng: Rng): SortRun {
   const last = s.trials.filter((t) => t.sort).at(-1)?.sort?.kinds
   const good = basketPairs(s.inPlay)
   const pairs = good.length
@@ -54,7 +53,7 @@ export function sortRun(s: Snapshot, rng: Rng): SortRun {
   const kinds = shuffle(pair, rng) as Kinds
   const [a, b] = kinds.map((kind) => {
     const of = (words: WordInfo[]) => words.filter((w) => kindOf(w) === kind)
-    return pickWords({ current: of(s.current), review: of(s.review) }, MOST, rng)
+    return pickWords({ current: of(s.current), review: of(s.review) }, Math.ceil(count / 2), rng)
   })
   const each = Math.min(a.length, b.length)
   const cards = answerSequence(each * 2, rng).map((first) => (first ? { word: a.pop()!, kind: kinds[0] } : { word: b.pop()!, kind: kinds[1] }))

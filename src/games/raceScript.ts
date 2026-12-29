@@ -1,8 +1,10 @@
 import { deal, type Card } from '../engine/cards'
+import { lengthOf } from '../engine/length'
 import { pickWords } from '../engine/pick'
 import { shuffle } from '../engine/random'
 import type { Choices } from '../game/choose'
-import type { Player, Run } from '../game/run'
+import { needsPaints } from '../game/players'
+import type { Paints, Player, Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
 
 const OPTIONS = 3
@@ -28,6 +30,8 @@ export interface RaceView {
   moving: Player | null
   winner: Player | null
   childSide: 'right' | 'left'
+  /** Both players have chosen a color. */
+  colored: boolean
 }
 
 /** The same cards in another order: nobody finds the card by looking at the other side. */
@@ -44,7 +48,7 @@ function otherOrder(cards: Card[], target: Card, rng: () => number): Card[] {
  * the same cards and hear the same word, and whoever taps it first moves a step.
  */
 export function createRace(run: Run) {
-  const squares = run.settings.raceSquares
+  const squares = lengthOf('race', run.settings.length)
   const view = createStore<RaceView>({
     round: 0,
     targetId: '',
@@ -54,6 +58,7 @@ export function createRace(run: Run) {
     moving: null,
     winner: null,
     childSide: run.settings.raceSide,
+    colored: !needsPaints(run.settings),
   })
   const taps = new Inbox<{ who: Player; wordId: string }>()
 
@@ -115,7 +120,7 @@ export function createRace(run: Run) {
         return who
       }
       update(who, { locked: true, dimmed: [...dimmed, wordId] })
-      void run.mistake(target.wordId)
+      void run.mistake()
       void run.wait(LOCK_MS).then(() => {
         if (view.get().round === round) update(who, { locked: false })
       })
@@ -123,6 +128,8 @@ export function createRace(run: Run) {
   }
 
   async function play(): Promise<void> {
+    if (!view.get().colored) run.pause('colors')
+    await run.wait(0)
     const pool = run.snapshot.inPlay
     const words = pickWords(run.snapshot, squares * 2, run.rng)
     const places: number[] = []
@@ -132,10 +139,11 @@ export function createRace(run: Run) {
       const who = await playRound(card, cards)
       const steps = view.get()[who] + 1
       view.set({ [who]: steps, moving: who })
-      const cut = run.saying()
+      const { sides } = view.get()
+      // Tapped before the word was over, or after a mistake: it is heard once in full, with the right card.
+      const again = run.saying() || sides!.child.dimmed.length + sides!.parent.dimmed.length > 0
       await Promise.all([run.sound('chime'), run.wait(MOVE_MS)])
-      // Tapped before the word was over: it is heard once in full.
-      if (cut) await run.say(card.wordId)
+      if (again) await run.say(card.wordId)
       if (steps >= squares) {
         view.set({ winner: who })
         await run.wait(900)
@@ -151,5 +159,12 @@ export function createRace(run: Run) {
     run.deps.save.settings({ raceSide: childSide })
   }
 
-  return { view, taps, play, swap, squares }
+  /** The colors were chosen, before the race or in the middle of it. */
+  function setColors(paints: Paints): void {
+    run.setPaints(paints)
+    view.set({ colored: true })
+    run.resume()
+  }
+
+  return { view, taps, play, swap, setColors, squares }
 }

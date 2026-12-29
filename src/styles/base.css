@@ -8,10 +8,8 @@
   --green-soft: #e3f0e4;
   --red: #b93c2b;
   --red-soft: #f9e4de;
-  /* Not this one: warm, and not an alarm. */
-  --wrong: #f2ab90;
-  --wrong-soft: #ffe6da;
-  --wrong-ink: #c4644c;
+  /* Not this one: the one soft red of every X. It stays small and calm. */
+  --wrong: #e2645a;
   --blue: #2f73b8;
   --yellow: #ffc53d;
   --shadow: 0 2px 4px rgb(60 50 30 / 0.08), 0 8px 24px rgb(60 50 30 / 0.1);

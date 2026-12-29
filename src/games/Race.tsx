@@ -1,15 +1,19 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import type { Paint } from '../db/types'
 import { ChoiceRow, EarButton } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
-import { PLAYER_PAINT, playerNames, seats } from '../game/players'
-import type { Player, Run } from '../game/run'
+import { playerNames, seats } from '../game/players'
+import type { Paints, Player, Run } from '../game/run'
 import { useStore } from '../game/store'
+import { PAINT, PAINTS } from '../theme/paint'
 import { WORLDS } from '../theme/worlds'
-import { SwapIcon } from '../ui/icons'
+import { CheckIcon, PaintIcon, SwapIcon } from '../ui/icons'
 import { createRace } from './raceScript'
 
+const colorsOf = (paint: Paint) => ({ '--side': PAINT[paint].mid, '--side-dark': PAINT[paint].dark }) as CSSProperties
+
 export function raceGame(run: Run): Game {
-  const { view, taps, play, swap, squares } = createRace(run)
+  const { view, taps, play, swap, setColors, squares } = createRace(run)
   const { world } = run.deps
   const names = playerNames(run)
   const { Racer, Climber = Racer, moves } = WORLDS[world]
@@ -19,13 +23,18 @@ export function raceGame(run: Run): Game {
     play,
     View: function Race() {
       const state = useStore(view)
-      const { sides, round, moving, winner, childSide } = state
+      const { paints, paused } = useStore(run.view)
+      const { sides, round, moving, winner, childSide, colored } = state
       const [first, second] = seats(childSide)
 
       const column = (who: Player) => {
         const side = sides?.[who]
         return (
-          <section key={who} className={`race-side side-${who} ${side?.locked ? 'locked' : ''} ${moving && !side?.picked ? 'late' : ''}`}>
+          <section
+            key={who}
+            className={`race-side ${side?.locked ? 'locked' : ''} ${moving && !side?.picked ? 'late' : ''}`}
+            style={colorsOf(paints[who])}
+          >
             <h2>{names[who]}</h2>
             {side && (
               <ChoiceRow
@@ -42,13 +51,13 @@ export function raceGame(run: Run): Game {
 
       /** From the bottom up, one step for every word. */
       const lane = (who: Player) => (
-        <div key={who} className={`lane lane-${who} ${winner === who ? 'won' : ''}`}>
+        <div key={who} className={`lane ${winner === who ? 'won' : ''}`} style={colorsOf(paints[who])}>
           <div className="finish" />
           {Array.from({ length: squares + 1 }, (_, step) => (
             <i key={step} className={`step ${step <= state[who] ? 'done' : ''}`} style={{ '--at': step / squares } as CSSProperties} />
           ))}
           <div className={`racer ${moving === who ? 'moving' : ''}`} style={{ '--at': state[who] / squares } as CSSProperties}>
-            <Climber paint={PLAYER_PAINT[who]} />
+            <Climber paint={paints[who]} />
           </div>
         </div>
       )
@@ -63,12 +72,78 @@ export function raceGame(run: Run): Game {
               <button type="button" className="swap-button" onClick={swap}>
                 <SwapIcon /> להחליף צדדים
               </button>
+              <button type="button" className="swap-button" onClick={() => run.pause('colors')}>
+                <PaintIcon /> להחליף צבע
+              </button>
             </div>
             {lane(second)}
           </div>
           {column(second)}
+          {paused === 'colors' && (
+            <Colors order={[first, second]} names={names} chosen={colored ? paints : {}} onDone={setColors}>
+              {(paint) => <Climber paint={paint} />}
+            </Colors>
+          )}
         </div>
       )
     },
   }
+}
+
+/** Each side chooses its own color, over the whole screen. Nobody can take the color of the other one. */
+function Colors({
+  order,
+  names,
+  chosen,
+  onDone,
+  children,
+}: {
+  order: Player[]
+  names: Record<Player, string>
+  chosen: Partial<Paints>
+  onDone: (paints: Paints) => void
+  children: (paint: Paint) => ReactNode
+}) {
+  const [picks, setPicks] = useState(chosen)
+  const { child, parent } = picks
+  const side = (who: Player) => {
+    const [mine, theirs] = who === 'child' ? [child, parent] : [parent, child]
+    return (
+      <section key={who} className="race-side" style={mine ? colorsOf(mine) : undefined}>
+        <h2>{names[who]}</h2>
+        <div className="paint-choices">
+          {PAINTS.map((paint) => (
+            <button
+              key={paint}
+              type="button"
+              className={paint === mine ? 'on' : ''}
+              aria-label={PAINT[paint].name}
+              aria-pressed={paint === mine}
+              disabled={paint === theirs}
+              onClick={() => setPicks({ ...picks, [who]: paint })}
+            >
+              {children(paint)}
+              {paint === mine && (
+                <span className="tile-check">
+                  <CheckIcon />
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+    )
+  }
+  return (
+    <div className="race-colors">
+      {side(order[0])}
+      <div className="race-colors-middle">
+        <h1>בוחרים צבע</h1>
+        <button type="button" className="end-button primary" disabled={!child || !parent} onClick={() => child && parent && onDone({ child, parent })}>
+          מתחילים!
+        </button>
+      </div>
+      {side(order[1])}
+    </div>
+  )
 }

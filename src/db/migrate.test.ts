@@ -17,7 +17,7 @@ const V1: TablesV1 & { namings: object[] } = {
       id: 'c',
       name: 'Test',
       createdAt: 1,
-      settings: { findOptions: 4, raceSquares: 8, puzzlePieces: 'auto', practiceScope: { mode: 'auto' } },
+      settings: { findOptions: 4, findWordsPerRun: 12, raceSquares: 8, puzzlePieces: 'auto', practiceScope: { mode: 'auto' } },
     },
   ],
   sets: [
@@ -76,9 +76,8 @@ async function check(db: PitputimDb) {
     settings: {
       verbForms: 'both',
       teachSays: 'tap',
-      findWordsPerRun: 10,
+      length: 14,
       findOptions: 4,
-      raceSquares: 8,
       raceSide: 'right',
       memoryPairs: 3,
       playAnyway: [],

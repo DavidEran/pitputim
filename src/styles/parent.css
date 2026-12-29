@@ -1117,6 +1117,19 @@
   width: min(118px, 80%);
 }
 
+/* Another racer in every game. */
+.surprise {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffc53d, #ec6a9c 55%, #9363cf);
+  color: #fff;
+  font-size: 34px;
+  font-weight: 700;
+}
+
 .world-choice.on {
   border-color: var(--green);
   background: var(--green-soft);
@@ -1134,6 +1147,56 @@
 .setting + .setting {
   padding-top: 14px;
   border-top: 1px solid #f0ebe1;
+}
+
+/* How long the games are: by name, or by number. */
+.length-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper button {
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+}
+
+.stepper b {
+  min-width: 60px;
+  font-size: 28px;
+  text-align: center;
+}
+
+.length-table {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 6px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.length-table b {
+  display: inline-block;
+  min-width: 1.6em;
+  color: var(--green);
+  font-size: 20px;
 }
 
 /* What is chosen goes under the text. */

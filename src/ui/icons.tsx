@@ -61,18 +61,6 @@ export const CrossIcon = () => (
     <path d="m6.500 6.500 11 11M17.500 6.500l-11 11" strokeWidth="3.2" />
   </Icon>
 )
-/** A thumb up, in a 24 by 24 box. */
-export const THUMB = 'M4 11h3v9.500H4.500a1 1 0 0 1-1-1V12a1 1 0 0 1 .5-1ZM9 11l3.800-7.500c1.700 0 2.700 1.200 2.400 2.800L14.600 9.500h4.200a2 2 0 0 1 2 2.300l-1.100 6.800a2.300 2.300 0 0 1-2.300 1.900H9Z'
-export const ThumbUpIcon = () => (
-  <Icon>
-    <path d={THUMB} fill="currentColor" strokeWidth="1.2" />
-  </Icon>
-)
-export const ThumbDownIcon = () => (
-  <Icon>
-    <path d={THUMB} fill="currentColor" strokeWidth="1.2" transform="rotate(180 12 12)" />
-  </Icon>
-)
 export const MicIcon = () => (
   <Icon>
     <rect x="9" y="3.500" width="6" height="11" rx="3" fill="currentColor" />
@@ -182,5 +170,22 @@ export const BackupIcon = () => (
 export const TrashIcon = () => (
   <Icon>
     <path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5" />
+  </Icon>
+)
+/** A present: a sticker from the parent. */
+export const GiftIcon = () => (
+  <Icon>
+    <path d="M4 9.500h16v4H4zM5.500 13.500v6h13v-6M12 9.500v10M12 9.500C9 9.500 7 8 7.500 6S11 4.500 12 9.500C13 4.500 16 4 16.500 6S15 9.500 12 9.500Z" />
+  </Icon>
+)
+export const PaintIcon = () => (
+  <Icon>
+    <path d="M12 4a8 8 0 0 0 0 16c1.500 0 2-1 1.600-2.200-.5-1.400.3-2.500 1.700-2.500H17a3 3 0 0 0 3-3C20 7.500 16.500 4 12 4Z" />
+    <path d="M8 12.500h.01M9.500 8.500h.01M14 8h.01" strokeWidth="3" />
+  </Icon>
+)
+export const LockIcon = () => (
+  <Icon>
+    <path d="M6 11h12v8.500H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3" />
   </Icon>
 )

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { CardImage, ChoiceRow } from '../game/Choices'
+import { CardImage, ChoiceRow, EarButton } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import type { Run } from '../game/run'
 import { useStore } from '../game/store'
@@ -39,7 +39,11 @@ export function missingGame(run: Run): Game {
           {/* The answers have a place of their own from the start: nothing moves under a finger. */}
           <div className="missing-below">
             {choices ? (
-              <ChoiceRow key={`choices${round}`} run={run} choices={choices} onPick={taps.send} />
+              <>
+                <ChoiceRow key={`choices${round}`} run={run} choices={choices} onPick={taps.send} />
+                {/* Before a mistake it would give the answer away. */}
+                {choices.dimmed.length > 0 && <EarButton run={run} wordId={choices.targetId} />}
+              </>
             ) : asking ? (
               <>
                 <p className="parent-line" key={asking}>

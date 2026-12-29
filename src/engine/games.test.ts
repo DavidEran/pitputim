@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import { nextBubble, nextTarget } from './bubbles'
 import { nextPosition, pickDistractors } from './cards'
-import { OptionCount, secondRound } from './find'
+import { OptionCount, firstRound, secondRound } from './find'
 import { apart } from './label'
 import { darkWall } from './light'
 import { missingRound } from './missing'
 import { pickBoard, pickWords } from './pick'
-import { PIECE_DOTS, pieceLooks, pickPuzzleWord, trayOrder } from './puzzle'
+import { CORNER, cut, gridFor, homeSpot, keep, outline, PIECE_DOTS, pieceLooks, PIECES, pickPuzzleWord, scatter, table } from './puzzle'
 import { basketPairs, sortRun } from './sort'
 import { cardSet, child, DAY, ids, NOW, seeded, snapshot, trial, trials, word, type TestWord } from './testData'
 import { answerSequence, trueFalseTrials } from './trueFalse'
@@ -116,17 +116,28 @@ describe('two words with the same label', () => {
 describe('Find', () => {
   const s = snapshot({ words: [...wordsOf(names(5)), ...wordsOf(names(5, 'k'), { knownSince: 1 })] })
 
-  test('round 2 repeats new and missed words, apart from round 1', () => {
+  test('five words, and three more: first the missed one, then new ones', () => {
     for (const rng of rngs) {
-      const round1 = pickWords(s, 10, rng)
-      const again = secondRound(round1, new Set(['k3']), rng)
-      expect(ids(again).sort()).toEqual([...names(5), 'k3'].sort())
-      again.forEach((w, i) => expect(round1.length - 1 - round1.indexOf(w) + i).toBeGreaterThanOrEqual(2))
+      const round1 = firstRound(s, 8, rng)
+      expect(round1).toHaveLength(5)
+      const missed = round1[0].word.id
+      const again = secondRound(s, round1, new Set([missed]), 3, rng)
+      expect(new Set(ids(again)).size).toBe(3)
+      expect(ids(again)).toContain(missed)
+      again.forEach((w, i) => {
+        const before = round1.indexOf(w)
+        if (before >= 0) expect(round1.length - 1 - before + i).toBeGreaterThanOrEqual(2)
+      })
     }
   })
 
-  test('nothing to repeat is fine', () => {
-    expect(secondRound(pickWords(snapshot({ words: wordsOf(['k'], { knownSince: 1 }) }), 5, seeded()), new Set(), seeded())).toEqual([])
+  test('with nothing new and nothing missed, words that were not asked yet come next', () => {
+    const known = snapshot({ words: wordsOf(names(10, 'k'), { knownSince: 1 }) })
+    for (const rng of rngs) {
+      const round1 = firstRound(known, 8, rng)
+      const more = ids(secondRound(known, round1, new Set(), 3, rng))
+      expect(new Set([...ids(round1), ...more]).size).toBe(8)
+    }
   })
 
   test('three in a row add a card, up to four, and errors never remove one', () => {
@@ -193,8 +204,78 @@ test('the two forms of a verb never compete, and neither do words that are spell
 })
 
 describe('Puzzle', () => {
-  test('the tray never starts in order', () => {
-    for (const rng of rngs) expect(trayOrder(4, rng)).not.toEqual([0, 1, 2, 3])
+  test('has nearly square pieces for every picture', () => {
+    for (const aspect of [0.6, 0.75, 1, 1.1, 1.34, 1.7]) {
+      for (const pieces of PIECES) {
+        const { cols, rows } = gridFor(pieces, aspect)
+        expect(cols * rows).toBeGreaterThanOrEqual(pieces)
+        const shape = (aspect * rows) / cols
+        expect(Math.max(shape, 1 / shape)).toBeLessThan(1.36)
+      }
+    }
+    expect(gridFor(9, 1)).toEqual({ cols: 3, rows: 3 })
+    expect(gridFor(16, 1.33)).toEqual({ cols: 5, rows: 4 })
+  })
+
+  test('a tab always meets its hole, and the picture has straight edges', () => {
+    const grid = { cols: 4, rows: 3 }
+    for (const rng of rngs) {
+      const pieces = cut(grid, rng)
+      pieces.forEach(([top, right, bottom, left], i) => {
+        const [col, row] = [i % 4, Math.floor(i / 4)]
+        expect([top === 0, right === 0, bottom === 0, left === 0]).toEqual([row === 0, col === 3, row === 2, col === 0])
+        if (right) expect(pieces[i + 1][3]).toBe(-right)
+        if (bottom) expect(pieces[i + 4][0]).toBe(-bottom)
+      })
+    }
+  })
+
+  test('two neighbors have the same line between them', () => {
+    /** The points along one side, from the top or from the left. */
+    const points = (path: string, side: number, dx: number, dy: number) => {
+      const curves = path.slice(4, -1).split(/(?=[CL])/)
+      const count = path.includes('L') ? 0 : 3
+      const all = curves.slice(side * count, side * count + count).flatMap((c) => c.slice(1).split(' ').map(Number))
+      const pairs = Array.from({ length: all.length / 2 }, (_, i) => [all[2 * i] + dx, all[2 * i + 1] + dy])
+      return pairs
+    }
+    const round = (list: number[][]) => list.map((p) => p.map((n) => Math.round(n * 10) / 10))
+    // The right side of one piece goes down, and the left side of the next one goes up.
+    const down = round([[100, 0], ...points(outline(100, 80, [1, 1, 1, 1]), 1, 0, 0)])
+    const up = round([[100, 80], ...points(outline(100, 80, [1, 1, 1, -1]), 3, 100, 0)])
+    expect(up.reverse()).toEqual(down)
+  })
+
+  test('the pile lies on both sides of the board, on the screen and off the buttons', () => {
+    for (const screen of [
+      { w: 1180, h: 820 },
+      { w: 1133, h: 744 },
+    ]) {
+      for (const aspect of [0.75, 1, 1.34]) {
+        for (const pieces of PIECES) {
+          const grid = gridFor(pieces, aspect)
+          const t = table(screen, aspect, grid)
+          expect(t.board.h).toBeLessThanOrEqual(screen.h - 50)
+          const pile = scatter(t, grid.cols * grid.rows, seeded())
+          expect(pile).toHaveLength(grid.cols * grid.rows)
+          for (const spot of pile) {
+            // Not a jump: nobody would see it as moved.
+            const kept = keep(t, spot)
+            expect(Math.hypot(kept.x - spot.x, kept.y - spot.y)).toBeLessThan(0.1 * t.piece.w)
+            expect(spot.x < t.board.x || spot.x > t.board.x + t.board.w).toBe(true)
+          }
+        }
+      }
+    }
+  })
+
+  test('a piece that is let go stays there, but not off the screen or under the buttons', () => {
+    const t = table({ w: 1133, h: 744 }, 1, gridFor(9, 1))
+    expect(keep(t, { x: 560, y: 400 })).toEqual({ x: 560, y: 400 })
+    const off = keep(t, { x: 2000, y: -50 })
+    expect(off).toEqual({ x: 1133 - t.piece.w / 2, y: t.piece.h / 2 })
+    expect(keep(t, { x: 40, y: 30 }).y).toBe(CORNER.h + t.piece.h / 2)
+    expect(homeSpot(t, 4, { cols: 3, rows: 3 })).toEqual({ x: 1133 / 2, y: 744 / 2, turn: 0 })
   })
 
   test('pieces that look the same can take each other\'s place', () => {
@@ -204,14 +285,15 @@ describe('Puzzle', () => {
       const row = Math.floor(piece / 3) * PIECE_DOTS + y
       dots[(row * side + (piece % 3) * PIECE_DOTS + x) * 4] = value
     }
-    expect(pieceLooks(dots, 3)).toEqual(Array(9).fill(0))
+    const grid = { cols: 3, rows: 3 }
+    expect(pieceLooks(dots, grid)).toEqual(Array(9).fill(0))
     paint(1, 0, 0, 20)
     paint(4, 10, 10, 20)
     paint(5, 10, 10, 20)
     paint(7, PIECE_DOTS - 1, PIECE_DOTS - 1, 20)
     // Too little for the eye.
     paint(8, 3, 3, 246)
-    expect(pieceLooks(dots, 3)).toEqual([0, 1, 0, 0, 4, 4, 0, 7, 0])
+    expect(pieceLooks(dots, grid)).toEqual([0, 1, 0, 0, 4, 4, 0, 7, 0])
   })
 
   test('shows a word practiced today that the last puzzles did not show', () => {
@@ -286,7 +368,7 @@ describe('the baskets', () => {
     const s = snapshot({ words })
     expect(basketPairs(s.inPlay)).toHaveLength(2)
     for (const rng of rngs) {
-      const { kinds, cards } = sortRun(s, rng)
+      const { kinds, cards } = sortRun(s, 8, rng)
       expect(kinds).toContain('clothes')
       expect(cards).toHaveLength(6)
       expect(new Set(cards.map((c) => c.word)).size).toBe(6)
@@ -298,6 +380,6 @@ describe('the baskets', () => {
   test('are other ones than last time', () => {
     const last = trial('food0', { game: 'sort', kind: 'judgment', sort: { kinds: ['clothes', 'food'], chosen: 'food' } })
     const s = snapshot({ words, trials: [last] })
-    for (const rng of rngs) expect(sortRun(s, rng).kinds).toContain('dishes')
+    for (const rng of rngs) expect(sortRun(s, 8, rng).kinds).toContain('dishes')
   })
 })

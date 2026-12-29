@@ -46,6 +46,11 @@ const SOUNDS: Record<SoundName, { seconds: number; voices: () => Voice[] }> = {
   /** Two low, quiet notes going down a little: not this one. */
   oops: { seconds: 0.4, voices: () => [note(262, 0, 0.22, 0.24), note(220, 0.13, 0.3, 0.24)] },
   pop: { seconds: 0.12, voices: () => [slide(420, 900, 0, 0.11, 0.4)] },
+  /** Two things that snap together. */
+  click: {
+    seconds: 0.14,
+    voices: () => [noise(0.8, (t) => 0.9 * Math.exp(-t * 260)), slide(1250, 900, 0.004, 0.03, 0.4), slide(330, 200, 0.018, 0.09, 0.45)],
+  },
   tick: { seconds: 0.12, voices: () => [note(660, 0, 0.1, 0.22)] },
   whoosh: { seconds: 0.4, voices: () => [noise(0.25, (t) => 0.9 * Math.sin((Math.PI * t) / 0.4) ** 2)] },
   fanfare: {

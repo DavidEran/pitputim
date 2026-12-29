@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { updateSettings } from '../db/store'
+import { setParentLock, updateSettings } from '../db/store'
 import type { Settings } from '../db/types'
+import { FEWEST, lengthOf, LENGTHS, MOST } from '../engine/length'
 import { getErrors } from '../platform/errors'
 import { readDevice } from '../platform/device'
 import { browserStore } from '../platform/kv'
@@ -14,8 +15,6 @@ const YES_NO = [
   { value: true, text: 'כן' },
   { value: false, text: 'לא' },
 ]
-
-const numbers = (values: number[]) => values.map((value) => ({ value, text: String(value) }))
 
 export function SettingsPage({ data, nav }: PageProps) {
   const { child } = data
@@ -46,6 +45,8 @@ export function SettingsPage({ data, nav }: PageProps) {
         )}
       </section>
 
+      <LengthPanel length={settings.length} onChange={(length) => save({ length })} />
+
       <section className="panel">
         <h2>משחקים</h2>
         {row(
@@ -62,16 +63,6 @@ export function SettingsPage({ data, nav }: PageProps) {
           'השקט נותן זמן להיזכר ולומר את המילה. בהקשה, אתם מחליטים כמה לחכות. מילה חדשה נשמעת תמיד מיד.',
         )}
         {row(
-          '"מצא": כמה מילים בכל משחק',
-          <Choice
-            label="כמה מילים"
-            value={settings.findWordsPerRun}
-            options={numbers([5, 8, 10, 12])}
-            onChange={(findWordsPerRun) => save({ findWordsPerRun })}
-          />,
-          `מילים חדשות, ומילים שטעו בהן, מופיעות פעמיים. לכן ${settings.findWordsPerRun} מילים הן עד ${2 * settings.findWordsPerRun} שאלות.`,
-        )}
-        {row(
           '"מצא": כמה כרטיסיות על המסך',
           <Choice
             label="כמה כרטיסיות"
@@ -82,23 +73,83 @@ export function SettingsPage({ data, nav }: PageProps) {
           'יותר כרטיסיות: קשה יותר.',
         )}
         {row(
-          '"מירוץ": כמה צעדים עד הסוף',
-          <Choice
-            label="כמה צעדים"
-            value={settings.raceSquares}
-            options={numbers([4, 6, 8])}
-            onChange={(raceSquares) => save({ raceSquares })}
-          />,
-        )}
-        {row(
           '"פאזל": תמונה חלשה ברקע',
           <Choice label="תמונה ברקע" value={settings.puzzleGhost} options={YES_NO} onChange={(puzzleGhost) => save({ puzzleGhost })} />,
           'עוזרת לדעת איפה לשים כל חלק. את מספר החלקים בוחרים לפני כל פאזל.',
         )}
       </section>
 
+      <section className="panel">
+        <h2>אזור ההורים</h2>
+        {row(
+          'נעילה: נכנסים רק בלחיצה ארוכה',
+          <Choice label="נעילה" value={data.locked} options={YES_NO} onChange={(locked) => nav.attempt(() => setParentLock(locked))} />,
+          'מונעת כניסה בטעות. לוחצים ומחזיקים שתי שניות עד שהטבעת מתמלאת. חל על כל מי שמשחק באייפד הזה.',
+        )}
+      </section>
+
       <StorageAndHelp />
     </PageFrame>
+  )
+}
+
+/** One length for all the games, by name or by number (spec §5.2). */
+function LengthPanel({ length, onChange }: { length: number; onChange: (length: number) => void }) {
+  const named = Object.values(LENGTHS).includes(length)
+  const [custom, setCustom] = useState(!named)
+  /** How often a child who is right nine times out of ten ends such a game without a mistake. */
+  const perfect = (n: number) => Math.round(100 * 0.9 ** n)
+  const { short, medium, long } = LENGTHS
+  return (
+    <section className="panel">
+      <h2>כמה ארוך כל משחק?</h2>
+      <div className="length-choice">
+        <Choice
+          label="אורך המשחקים"
+          value={custom ? 0 : length}
+          options={[
+            { value: short, text: `קצר · ${short}` },
+            { value: medium, text: `בינוני · ${medium}` },
+            { value: long, text: `ארוך · ${long}` },
+            { value: 0, text: 'מספר אחר' },
+          ]}
+          onChange={(value) => {
+            setCustom(value === 0)
+            if (value) onChange(value)
+          }}
+        />
+        {custom && (
+          <div className="stepper" role="group" aria-label="מספר השאלות">
+            <button type="button" aria-label="פחות" disabled={length <= FEWEST} onClick={() => onChange(length - 1)}>
+              −
+            </button>
+            <b aria-live="polite">{length}</b>
+            <button type="button" aria-label="יותר" disabled={length >= MOST} onClick={() => onChange(length + 1)}>
+              +
+            </button>
+          </div>
+        )}
+      </div>
+      <ul className="length-table">
+        <li>
+          <b>{lengthOf('find', length)}</b> שאלות ב"מצא", בועות, פנס, נכון / לא נכון ומה שייך לאן
+        </li>
+        <li>
+          <b>{lengthOf('teach', length)}</b> כרטיסיות בהכרות
+        </li>
+        <li>
+          <b>{lengthOf('missing', length)}</b> סיבובים ב"מה חסר?" וב"מי מסתתר?", שבהם כל שאלה לוקחת יותר זמן
+        </li>
+        <li>
+          <b>{lengthOf('race', length)}</b> צעדים במירוץ
+        </li>
+      </ul>
+      <p className="note">
+        כשיש מעט מילים, המשחק עשוי להיות קצר יותר. במשחק ארוך קשה יותר לקבל את המדבקה על "בלי אף טעות": מי שעונה נכון 9 פעמים מתוך 10 יקבל אותה
+        בערך ב-{perfect(length)}% מהמשחקים של {length} שאלות
+        {length > short && `, לעומת ${perfect(short)}% במשחקים של ${short}`}. משחק קצר לא פוגע בלמידה: מה שקובע הוא כמה פעמים פוגשים כל מילה בסך הכול.
+      </p>
+    </section>
   )
 }
 

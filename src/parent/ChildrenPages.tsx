@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { chooseChild, createChild, deleteChild, updateChild } from '../db/store'
-import type { WorldId } from '../db/types'
+import { chooseChild, createChild, deleteChild, updateChild, updateSettings } from '../db/store'
+import type { Child, Settings, WorldId } from '../db/types'
+import { paintsOf, racerOf } from '../game/players'
+import { PAINT, PAINTS } from '../theme/paint'
 import { WORLDS, WorldRacer } from '../theme/worlds'
-import { PlusIcon, TrashIcon } from '../ui/icons'
+import { ChildRacer } from '../ui/ChildRacer'
+import { CheckIcon, PlusIcon, TrashIcon } from '../ui/icons'
 import { WorldPicker } from '../ui/WorldPicker'
 import { useWork, type PageProps } from './nav'
 import { ConfirmButton, PageFrame, TextField } from './parts'
@@ -27,7 +30,7 @@ export function ChildrenPage({ data: { child, children }, nav }: PageProps) {
           <li key={c.id}>
             <button type="button" className="set-row" onClick={() => nav.open({ name: 'child', id: c.id })}>
               <span className="child-picture">
-                <WorldRacer world={c.worlds[0]} paint="green" />
+                <ChildRacer child={c} />
               </span>
               <span className="set-text">
                 <b>{nameOf(c.name)}</b>
@@ -68,13 +71,14 @@ export function ChildPage({ data, nav, id }: PageProps & { id?: string }) {
       </section>
       <section className="panel">
         <h2>מה אוהבים?</h2>
-        <p className="note">אפשר לבחור כמה. מכאן באות המדבקות, הדמות במירוץ והחגיגה בסוף.</p>
+        <p className="note">אפשר לבחור כמה. מכאן באות המדבקות, הדמות והחגיגה בסוף.</p>
         <WorldPicker
           worlds={child.worlds}
           // At least one stays.
           onChange={(worlds) => worlds.length > 0 && nav.attempt(() => updateChild(child.id, { worlds }))}
         />
       </section>
+      <RacerPanel child={child} onChange={(change) => nav.attempt(() => updateSettings(child.id, change))} />
       {data.children.length > 1 && (
         <ConfirmButton
           question={`למחוק את ההתקדמות, המדבקות והיומן של ${nameOf(child.name)}? הכרטיסיות וההקלטות יישארו.`}
@@ -90,6 +94,61 @@ export function ChildPage({ data, nav, id }: PageProps & { id?: string }) {
         </ConfirmButton>
       )}
     </PageFrame>
+  )
+}
+
+/** The child's own racer and color: on the road at the top, in the race, in memory and at the end. */
+function RacerPanel({ child, onChange }: { child: Child; onChange: (change: Partial<Settings>) => void }) {
+  const { worlds, settings } = child
+  const surprise = settings.racer === 'surprise' && worlds.length > 1
+  const racer = racerOf(child)
+  const paint = paintsOf(settings).child
+  const check = (
+    <span className="tile-check">
+      <CheckIcon />
+    </span>
+  )
+  return (
+    <section className="panel">
+      <h2>הדמות והצבע</h2>
+      <p className="note">הדמות מופיעה בכל משחק: בדרך שבראש המסך, במירוץ, בזיכרון ובחגיגה בסוף.</p>
+      {worlds.length > 1 && (
+        <div className="world-picker" role="radiogroup" aria-label="הדמות">
+          {worlds.map((world) => {
+            const on = !surprise && world === racer
+            return (
+              <button key={world} type="button" role="radio" aria-checked={on} className={`world-choice ${on ? 'on' : ''}`} onClick={() => onChange({ racer: world })}>
+                <WorldRacer world={world} paint={paint} />
+                <b>{WORLDS[world].name}</b>
+                {on && check}
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={surprise}
+            className={`world-choice ${surprise ? 'on' : ''}`}
+            onClick={() => onChange({ racer: 'surprise' })}
+          >
+            <span className="surprise" aria-hidden="true">
+              ?
+            </span>
+            <b>הפתעה בכל משחק</b>
+            {surprise && check}
+          </button>
+        </div>
+      )}
+      <div className="world-picker" role="radiogroup" aria-label="הצבע">
+        {PAINTS.map((p) => (
+          <button key={p} type="button" role="radio" aria-checked={p === paint} className={`world-choice ${p === paint ? 'on' : ''}`} onClick={() => onChange({ paint: p })}>
+            <WorldRacer world={racer} paint={p} />
+            <b>{PAINT[p].name}</b>
+            {p === paint && check}
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 

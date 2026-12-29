@@ -1,11 +1,10 @@
 import { cardFor, type Card } from '../engine/cards'
+import { questionsOf } from '../engine/length'
 import { darkWall } from '../engine/light'
 import { shuffle } from '../engine/random'
 import { choose, type Choices } from '../game/choose'
 import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
-
-const WALLS = 2
 
 export interface LightView {
   wall: number
@@ -23,12 +22,14 @@ export function createLight(run: Run) {
 
   async function play(): Promise<void> {
     const asked = new Set<string>()
-    for (let wall = 1; wall <= WALLS; wall++) {
+    let left = questionsOf('light', run.settings.length, run.snapshot.inPlay.length)
+    run.setRoad(left)
+    for (let wall = 1; left > 0; wall++) {
       const { words, ask } = darkWall(run.snapshot, asked, run.rng)
       const cards = words.map((w) => cardFor(w, run.rng))
       view.set({ wall, places: shuffle(cards, run.rng), found: [], choices: null })
-      for (const card of cards.slice(0, ask)) {
-        if (run.timeUp()) return run.finish('time')
+      for (const card of cards.slice(0, Math.min(ask, left))) {
+        left--
         asked.add(card.wordId)
         const { places, found } = view.get()
         const hidden = places.filter((c) => !found.includes(c.wordId))

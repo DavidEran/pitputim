@@ -13,13 +13,17 @@ export interface Award {
   set?: CardSet
 }
 
-/** Every answer right at the first try, in a game that was played to its end. */
-export function isPerfect(game: GameId, trials: Trial[], ended: EndReason): boolean {
+/**
+ * Every answer right at the first try, in a game that was played to its end. `planned` is
+ * how long the parent wants this game. A game that is short because there are only a few
+ * words is too short for a sticker.
+ */
+export function isPerfect(game: GameId, trials: Trial[], ended: EndReason, planned = MIN_ANSWERS): boolean {
   const answers = trials.filter((t) => t.kind !== 'activity')
   return (
     JUDGED.includes(game) &&
     ended === 'completed' &&
-    answers.length >= MIN_ANSWERS &&
+    answers.length >= Math.min(MIN_ANSWERS, planned) &&
     answers.every((t) => t.firstTryCorrect)
   )
 }

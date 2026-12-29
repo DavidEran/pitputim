@@ -1,11 +1,11 @@
 import { cardFor, type Card } from '../engine/cards'
+import { lengthOf } from '../engine/length'
 import { needsTeaching } from '../engine/menu'
 import { pickWords } from '../engine/pick'
 import { sortByKeys } from '../engine/random'
 import type { Run } from '../game/run'
 import { createStore, Inbox } from '../game/store'
 
-const MAX_CARDS = 10
 const BETWEEN_MS = 700
 /** A tap this soon after the last change is the same tap, or was meant for what was there before. */
 const TOO_SOON_MS = 450
@@ -34,10 +34,13 @@ export function createTeach(run: Run) {
     const { current, inPlay } = run.snapshot
     const from = { current: current.length ? current : inPlay, review: [] }
     const order = pickWords(from, inPlay.length, run.rng)
-    const words = sortByKeys(order, (w) => [needsTeaching(w) ? 0 : 1, w.stage, w.lastSeen], run.rng).slice(0, MAX_CARDS)
+    const words = sortByKeys(order, (w) => [needsTeaching(w) ? 0 : 1, w.stage, w.lastSeen], run.rng).slice(
+      0,
+      lengthOf('teach', run.settings.length),
+    )
+    run.setRoad(words.length)
 
     for (const w of words) {
-      if (run.timeUp()) return run.finish('time')
       const card = cardFor(w, run.rng)
       const id = w.word.id
       const met = !needsTeaching(w)
@@ -64,9 +67,12 @@ export function createTeach(run: Run) {
         }
       }
       run.log({ kind: 'activity', wordId: id, imageId: card.imageId })
-      if (moveOn) continue
-      view.set({ phase: 'ready' })
-      await tapped
+      if (!moveOn) {
+        view.set({ phase: 'ready' })
+        await tapped
+      }
+      // Nothing to wait for: the tap asked for the next card.
+      void run.step()
     }
     run.finish('completed')
   }

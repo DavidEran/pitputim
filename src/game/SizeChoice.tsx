@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react'
 
 export interface Size<T> {
   value: T
+  /** The number on the button, when it is another one. */
+  label?: number
   /** How many squares the button shows, and how many in a row. */
   squares: number
   columns: number
@@ -25,7 +27,7 @@ export function SizeChoice<T extends number>({
     <div className="stage">
       <h1 className="size-title">{title}</h1>
       <div className="size-choices">
-        {sizes.map(({ value, squares, columns, locked }) => (
+        {sizes.map(({ value, label = value, squares, columns, locked }) => (
           <button
             key={value}
             type="button"
@@ -38,7 +40,7 @@ export function SizeChoice<T extends number>({
                 <i key={i} />
               ))}
             </span>
-            <b>{value}</b>
+            <b>{label}</b>
             {locked && <small>{locked}</small>}
           </button>
         ))}

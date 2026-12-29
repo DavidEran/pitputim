@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
 import { needsBackup } from '../backup/backup'
-import { getChild, getChildren, loadGameData } from '../db/store'
+import { getChild, getChildren, getParentLock, loadGameData } from '../db/store'
 import type { CardSet, Category, Child, Said, VerbForm } from '../db/types'
 import { buildSnapshot, fitsForm, type Snapshot, type WordInfo } from '../engine/snapshot'
 import type { Stage } from '../engine/stages'
@@ -16,12 +16,14 @@ export interface ParentData {
   snapshot: Snapshot
   said: Said[]
   backupDue: boolean
+  /** The parent area opens only with a long press. */
+  locked: boolean
 }
 
 async function loadParentData(): Promise<ParentData | undefined> {
   const [child, children] = await Promise.all([getChild(), getChildren()])
   if (!child) return undefined
-  const [data, backupDue] = await Promise.all([loadGameData(child.id), needsBackup(Date.now())])
+  const [data, backupDue, locked] = await Promise.all([loadGameData(child.id), needsBackup(Date.now()), getParentLock()])
   return {
     child,
     children,
@@ -29,6 +31,7 @@ async function loadParentData(): Promise<ParentData | undefined> {
     snapshot: buildSnapshot(data, child, Date.now()),
     said: data.said,
     backupDue,
+    locked,
   }
 }
 

@@ -3,6 +3,7 @@ import { dayKey } from '../engine/days'
 import type { GameData } from '../engine/snapshot'
 import { LIBRARY, type LibraryCard } from '../library/library'
 import { db, newId } from './db'
+import { settingsOf } from './migrate'
 import {
   DEFAULT_SETTINGS,
   type CardSet,
@@ -24,7 +25,7 @@ const WORD_TABLES = [db.sets, db.words, db.images, db.blobs, db.trials, db.said,
 // ---------- Children ----------
 
 /** Settings added in a later version get their defaults. */
-const whole = (child: Child): Child => ({ ...child, settings: { ...DEFAULT_SETTINGS, ...child.settings } })
+const whole = (child: Child): Child => ({ ...child, settings: settingsOf(child.settings) })
 
 export const getChildren = async (): Promise<Child[]> => (await db.children.toArray()).map(whole).sort((a, b) => a.createdAt - b.createdAt)
 
@@ -361,6 +362,15 @@ export async function closeAbandonedRuns(): Promise<void> {
     if (endedAt === undefined) await db.sessions.delete(s.id)
     else await db.sessions.update(s.id, { endedAt, activeMs: endedAt - s.startedAt, endedReason: 'abandoned' })
   }
+}
+
+/** Whether the parent area opens only with a long press. For the whole iPad, and off until a parent turns it on. */
+export async function getParentLock(): Promise<boolean> {
+  return (await db.meta.get('parentLock'))?.value === true
+}
+
+export async function setParentLock(value: boolean): Promise<void> {
+  await db.meta.put({ key: 'parentLock', value })
 }
 
 export async function markBackedUp(now: number): Promise<void> {
