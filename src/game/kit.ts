@@ -46,7 +46,7 @@ function keep(work: Promise<unknown>): void {
 }
 
 export function startRun(kit: Kit, game: GameId): Run {
-  return new Run(game, kit.snapshot, kit.child.settings, kit.child.id, {
+  return new Run(game, kit.snapshot, kit.child, {
     now: Date.now,
     newId,
     rng: Math.random,

@@ -1,4 +1,4 @@
-import type { EndReason, GameId, NamingEvent, Session, Settings, Trial } from '../db/types'
+import type { Child, EndReason, GameId, NamingEvent, Session, Settings, Trial } from '../db/types'
 import type { Card } from '../engine/cards'
 import { dayKey } from '../engine/days'
 import type { Rng } from '../engine/random'
@@ -76,21 +76,24 @@ export class Run {
   constructor(
     readonly game: GameId,
     readonly snapshot: Snapshot,
-    readonly settings: Settings,
-    childId: string,
+    readonly child: Pick<Child, 'id' | 'gender' | 'settings'>,
     readonly deps: RunDeps,
   ) {
     const startedAt = deps.now()
     this.activeSince = startedAt
     this.session = {
       id: deps.newId(),
-      childId,
+      childId: child.id,
       dayKey: dayKey(startedAt),
       game,
       startedAt,
       appVersion: deps.appVersion,
     }
     deps.save.session(this.session)
+  }
+
+  get settings(): Settings {
+    return this.child.settings
   }
 
   get rng(): Rng {

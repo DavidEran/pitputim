@@ -1,0 +1,456 @@
+/* ---------- One big card (Teach, Reveal) ---------- */
+.big-card {
+  position: relative;
+  width: min(76vh, 70vw);
+  animation: deal 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+/* ---------- Race ---------- */
+.race {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  --card: calc((100vh - 76px) / 3);
+  grid-template-columns: calc(var(--card) + 40px) 1fr calc(var(--card) + 40px);
+}
+
+.race-side {
+  display: grid;
+  place-items: center;
+  transition: background 0.4s;
+}
+
+.race-side.on.side-child {
+  background: rgb(79 163 81 / 0.28);
+}
+
+.race-side.on.side-parent {
+  background: rgb(242 154 46 / 0.28);
+}
+
+.race-side > .truck {
+  width: 55%;
+  opacity: 0.35;
+}
+
+.choices.column {
+  --gap: 18px;
+  flex-direction: column;
+  align-items: center;
+  width: auto;
+}
+
+.choices.column .card {
+  width: calc(var(--card) - 2px);
+}
+
+/* The parent's side is under the pause button. */
+.side-parent .choices.column {
+  padding-top: 56px;
+}
+
+.side-parent .choices.column .card {
+  width: calc(var(--card) - 20px);
+}
+
+.race-middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5vh;
+  padding: 0 20px;
+}
+
+.lane {
+  position: relative;
+  width: 100%;
+  height: 25vh;
+  border-radius: 26px;
+  background: linear-gradient(#8a959f, #717c86);
+  opacity: 0.72;
+  transition: opacity 0.4s;
+}
+
+.lane.on {
+  opacity: 1;
+  box-shadow: 0 0 0 7px #ffe07a;
+}
+
+.lane::after {
+  content: '';
+  position: absolute;
+  inset-inline: 24px;
+  bottom: 13%;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #fff 0 34px, transparent 34px 62px);
+  opacity: 0.6;
+}
+
+.finish {
+  position: absolute;
+  left: 14px;
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  background: conic-gradient(#fff 25%, #23282d 0 50%, #fff 0 75%, #23282d 0) 0 0 / 18px 18px;
+}
+
+.racer {
+  position: absolute;
+  z-index: 1;
+  bottom: 12%;
+  --width: min(31vh, 34%);
+  width: var(--width);
+  right: calc(10px + var(--at) * (100% - var(--width) - 16px));
+  transition: right 0.95s cubic-bezier(0.45, 0, 0.3, 1);
+}
+
+.racer .truck {
+  display: block;
+  width: 100%;
+}
+
+.racer.moving .truck-wheel {
+  animation: roll 0.95s ease-in-out;
+}
+
+.racer.moving .truck-body {
+  animation: rattle 0.24s linear 4;
+}
+
+@keyframes rattle {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- Scratch and reveal ---------- */
+.mud {
+  position: absolute;
+  inset: 0;
+  border-radius: 30px;
+  touch-action: none;
+}
+
+.mud canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 30px;
+  transition: opacity 0.5s;
+}
+
+.mud.clean {
+  pointer-events: none;
+}
+
+.mud.clean canvas,
+.mud.clean .sponge {
+  opacity: 0;
+}
+
+.sponge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 27%;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.35));
+  transition: opacity 0.4s;
+  animation: wipe 2.2s ease-in-out infinite;
+}
+
+.sponge.held {
+  animation: none;
+}
+
+@keyframes wipe {
+  0%,
+  100% {
+    transform: translate(-70%, -30%) rotate(-10deg);
+  }
+  50% {
+    transform: translate(70%, 30%) rotate(10deg);
+  }
+}
+
+/* ---------- Puzzle ---------- */
+.puzzle {
+  position: absolute;
+  inset: 0;
+  /* Positions are measured from the left, also in Hebrew. */
+  direction: ltr;
+  touch-action: none;
+}
+
+.puzzle-board {
+  position: absolute;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow:
+    0 0 0 10px #fff,
+    0 6px 26px 8px rgb(80 50 120 / 0.22);
+}
+
+.puzzle-ghost {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  opacity: 0.25;
+}
+
+.puzzle-slot {
+  position: absolute;
+  border: 2px dashed rgb(138 91 196 / 0.45);
+}
+
+.solved .puzzle-slot {
+  display: none;
+}
+
+.piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  border-radius: 9px;
+  touch-action: none;
+  box-shadow:
+    inset 0 0 0 3px rgb(255 255 255 / 0.85),
+    0 4px 12px rgb(60 40 90 / 0.35);
+  transition:
+    transform 0.32s cubic-bezier(0.3, 1.1, 0.4, 1),
+    box-shadow 0.3s,
+    border-radius 0.3s;
+  will-change: transform;
+}
+
+.piece.held {
+  z-index: 5;
+  box-shadow:
+    inset 0 0 0 3px rgb(255 255 255 / 0.85),
+    0 14px 30px rgb(60 40 90 / 0.4);
+  transition: box-shadow 0.2s;
+}
+
+.piece.done {
+  z-index: 1;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+
+.solved .piece {
+  box-shadow: none;
+}
+
+.solved .puzzle-board {
+  animation: solved 0.8s ease-out;
+}
+
+@keyframes solved {
+  40% {
+    box-shadow:
+      0 0 0 14px #fff,
+      0 0 60px 26px rgb(255 214 90 / 0.95);
+  }
+}
+
+/* ---------- True or false ---------- */
+.truefalse-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(4vw, 56px);
+}
+
+.truefalse-card {
+  width: min(54vh, 40vw);
+  animation: deal 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+.truefalse-card.correction .card-face {
+  box-shadow:
+    0 0 0 8px #62bb5d,
+    var(--shadow);
+}
+
+.answer {
+  width: min(24vw, 270px);
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 8px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: min(12vw, 132px);
+  box-shadow:
+    inset 0 -10px 0 rgb(0 0 0 / 0.13),
+    var(--shadow);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+.answer .icon {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+/* The word now has its own card, so nothing next to it says "no". */
+.answer.away {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.answer:active {
+  transform: scale(0.95);
+}
+
+.answer.yes {
+  background: linear-gradient(#6cc46a, #3a9145);
+}
+
+.answer.no {
+  background: linear-gradient(#f3786b, #d64a3a);
+}
+
+.answer.dimmed,
+.answer.faded {
+  opacity: 0.25;
+}
+
+.answer.wiggle {
+  animation: wiggle 0.9s 0.15s ease-in-out;
+}
+
+.answer.picked {
+  animation: answered 0.5s ease-out;
+}
+
+@keyframes answered {
+  45% {
+    transform: scale(1.14);
+  }
+}
+
+/* ---------- What's missing? ---------- */
+.missing-board {
+  --gap: min(3vw, 34px);
+  --size: 48vh;
+  display: flex;
+  justify-content: center;
+  gap: var(--gap);
+  width: 100%;
+}
+
+.missing-board .card {
+  position: relative;
+  width: min((100% - (var(--n) - 1) * var(--gap)) / var(--n), var(--size));
+  transition: width 0.5s ease-in-out;
+}
+
+.missing.choosing .missing-board {
+  --size: 31vh;
+}
+
+.missing.choosing .choices .card {
+  width: min((100% - 2 * var(--gap)) / 3, 40vh);
+}
+
+.missing .card.waiting {
+  opacity: 0;
+}
+
+.missing .card.dealt {
+  animation: deal 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 30px;
+  background: linear-gradient(#5fcabb, #259385);
+  outline: 6px dashed rgb(255 255 255 / 0.85);
+  outline-offset: -18px;
+  color: #fff;
+  font-size: 18vh;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  transform: translateY(-40%) scale(0.7);
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+}
+
+.cover.on {
+  opacity: 1;
+  transform: none;
+}
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.curtain-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background: repeating-linear-gradient(90deg, #c33d4d 0 26px, #ad3040 26px 40px, #d4505f 40px 62px);
+  transition: transform 0.65s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.curtain-half:nth-child(1) {
+  left: 0;
+  transform: translateX(-102%);
+}
+
+.curtain-half:nth-child(2) {
+  right: 0;
+  transform: translateX(102%);
+}
+
+.curtain.closed .curtain-half {
+  transform: none;
+}
+
+.curtain-count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.curtain-count span {
+  font-size: 32vh;
+  line-height: 1.15;
+}
+
+.curtain-count b {
+  font-size: 15vh;
+  line-height: 1;
+  animation: count 1s ease-out;
+}
+
+@keyframes count {
+  from {
+    transform: scale(1.7);
+    opacity: 0.2;
+  }
+  30% {
+    transform: none;
+    opacity: 1;
+  }
+}

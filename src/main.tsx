@@ -7,6 +7,7 @@ import { installErrorCapture } from './platform/errors'
 import { browserStore } from './platform/kv'
 import './styles/base.css'
 import './styles/child.css'
+import './styles/games.css'
 import './styles/parent.css'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 
