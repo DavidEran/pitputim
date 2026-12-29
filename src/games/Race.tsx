@@ -39,27 +39,31 @@ export function raceGame(run: Run): Game {
         )
       }
 
+      /** From the bottom up, one step for every word. */
+      const lane = (who: Player) => (
+        <div key={who} className={`lane lane-${who} ${winner === who ? 'won' : ''}`}>
+          <div className="finish" />
+          {Array.from({ length: squares + 1 }, (_, step) => (
+            <i key={step} className={`step ${step <= state[who] ? 'done' : ''}`} style={{ '--at': step / squares } as CSSProperties} />
+          ))}
+          <div className={`racer ${moving === who ? 'moving' : ''}`} style={{ '--at': state[who] / squares } as CSSProperties}>
+            <WorldRacer world={world} paint={PLAYER_PAINT[who]} />
+          </div>
+        </div>
+      )
+
       return (
         <div className={`race world-${world}`}>
           {column(first)}
-          <div className="race-middle">
-            {(['child', 'parent'] as const).map((who) => (
-              <div key={who} className={`lane lane-${who} ${winner === who ? 'won' : ''}`}>
-                <div className="finish" />
-                <div
-                  className={`racer moves-${WORLDS[world].moves} ${moving === who ? 'moving' : ''}`}
-                  style={{ '--at': state[who] / squares } as CSSProperties}
-                >
-                  <WorldRacer world={world} paint={PLAYER_PAINT[who]} />
-                </div>
-              </div>
-            ))}
+          <div className={`race-middle moves-${WORLDS[world].moves}`}>
+            {lane(first)}
             <div className="race-buttons">
               {sides && <EarButton run={run} wordId={state.targetId} />}
               <button type="button" className="swap-button" onClick={swap}>
                 <SwapIcon /> להחליף צדדים
               </button>
             </div>
+            {lane(second)}
           </div>
           {column(second)}
         </div>

@@ -41,7 +41,13 @@ export function createBubbles(run: Run) {
       const column = air.indexOf(target)
       asked.add(target.word.id)
       const cards = view.get().bubbles.map((b) => b.card)
-      await choose(run, taps, (choices) => view.set({ choices }), cards, cards[column], { reward: 'pop' })
+      await choose(run, taps, (choices) => view.set({ choices }), cards, cards[column], {
+        reward: async () => {
+          await run.sound('pop')
+          await run.sound('chime')
+        },
+        again: false,
+      })
 
       const change = (bubble: Bubble) => view.set({ bubbles: view.get().bubbles.map((b, i) => (i === column ? bubble : b)) })
       change({ ...view.get().bubbles[column], leaving: true })

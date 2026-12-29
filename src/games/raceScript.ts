@@ -8,7 +8,8 @@ import { createStore, Inbox } from '../game/store'
 const OPTIONS = 3
 /** The cards are seen before the word is said. */
 const LOOK_MS = 450
-const MOVE_MS = 950
+/** A step up, and a moment to see who took it. */
+const MOVE_MS = 1300
 /** A wrong tap costs time: that side waits this long. */
 export const LOCK_MS = 2000
 
@@ -131,8 +132,10 @@ export function createRace(run: Run) {
       const who = await playRound(card, cards)
       const steps = view.get()[who] + 1
       view.set({ [who]: steps, moving: who })
-      await run.sound('chime')
-      await Promise.all([run.say(card.wordId), run.wait(MOVE_MS)])
+      const cut = run.saying()
+      await Promise.all([run.sound('chime'), run.wait(MOVE_MS)])
+      // Tapped before the word was over: it is heard once in full.
+      if (cut) await run.say(card.wordId)
       if (steps >= squares) {
         view.set({ winner: who })
         await run.wait(900)

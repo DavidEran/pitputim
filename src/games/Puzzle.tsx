@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { Card } from '../engine/cards'
-import { PIECES, snaps } from '../engine/puzzle'
+import { PIECE_DOTS, pieceLooks, PIECES, snaps } from '../engine/puzzle'
 import type { Game } from '../game/GameScreen'
 import { imageUrl } from '../game/media'
 import type { Run } from '../game/run'
@@ -13,6 +13,21 @@ const TRAY_SCALE = 0.72
 
 const SIZES = PIECES.map((value) => ({ value, squares: value, columns: Math.sqrt(value) }))
 
+/** Which pieces look the same. If the picture can't be read, none do. */
+function looksOf(image: HTMLImageElement, size: number): number[] {
+  const side = size * PIECE_DOTS
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = side
+  const pen = canvas.getContext('2d')
+  try {
+    if (!pen || !image.naturalWidth) throw new Error('no picture')
+    pen.drawImage(image, 0, 0, side, side)
+    return pieceLooks(pen.getImageData(0, 0, side, side).data, size)
+  } catch {
+    return Array.from({ length: size * size }, (_, i) => i)
+  }
+}
+
 export function puzzleGame(run: Run): Game {
   const urlOf = (card: Card) => imageUrl(run.word(card.wordId).images.find((i) => i.id === card.imageId))
 
@@ -21,7 +36,10 @@ export function puzzleGame(run: Run): Game {
     image.src = urlOf(card) ?? ''
     // A picture that can't be read still gets a square puzzle.
     await image.decode().catch(() => {})
-    return image.naturalHeight ? image.naturalWidth / image.naturalHeight : 1
+    return {
+      aspect: image.naturalHeight ? image.naturalWidth / image.naturalHeight : 1,
+      looks: (size) => looksOf(image, size),
+    }
   })
 
   return {
@@ -29,7 +47,7 @@ export function puzzleGame(run: Run): Game {
     play,
     help,
     View: function Puzzle() {
-      const { card, aspect, size, tray, placed, solved } = useStore(view)
+      const { card, aspect, size, tray, placed, homes, looks, solved } = useStore(view)
       const screen = useScreenSize()
       const [drag, setDrag] = useState<Drag | null>(null)
       if (!card) return <SizeChoice title="כמה חלקים?" sizes={SIZES} last={run.settings.puzzlePieces} onChoose={chosen.send} />
@@ -44,7 +62,7 @@ export function puzzleGame(run: Run): Game {
       const cell = { w: (screen.w * 0.42 - 28) / size, h: area.h / size }
       const scale = Math.min(TRAY_SCALE, (cell.w - 14) / piece.w, (cell.h - 14) / piece.h)
 
-      const home = (i: number) => ({ x: boardX + (i % size) * piece.w, y: boardY + Math.floor(i / size) * piece.h })
+      const spot = (home: number) => ({ x: boardX + (home % size) * piece.w, y: boardY + Math.floor(home / size) * piece.h })
       const rest = (i: number) => {
         const slot = tray.indexOf(i)
         return {
@@ -55,8 +73,12 @@ export function puzzleGame(run: Run): Game {
 
       const drop = (i: number, d: Drag) => {
         const from = rest(i)
-        const to = home(i)
-        if (snaps(from.x + d.dx - to.x, from.y + d.dy - to.y, Math.min(piece.w, piece.h))) place(i)
+        const home = homes.find((h, other) => {
+          const to = spot(h)
+          const free = looks[other] === looks[i] && !placed.includes(other)
+          return free && snaps(from.x + d.dx - to.x, from.y + d.dy - to.y, Math.min(piece.w, piece.h))
+        })
+        if (home !== undefined) place(i, home)
         setDrag(null)
       }
 
@@ -75,7 +97,7 @@ export function puzzleGame(run: Run): Game {
           {tray.map((i, slot) => {
             const done = placed.includes(i)
             const held = !done && drag?.piece === i
-            const at = done ? home(i) : rest(i)
+            const at = done ? spot(homes[i]) : rest(i)
             const x = at.x + (held ? drag.dx : 0)
             const y = at.y + (held ? drag.dy : 0)
             const style: CSSProperties & Record<'--i', number> = {

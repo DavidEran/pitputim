@@ -6,7 +6,7 @@ import { apart } from './label'
 import { darkWall } from './light'
 import { missingRound } from './missing'
 import { pickBoard, pickWords } from './pick'
-import { pickPuzzleWord, trayOrder } from './puzzle'
+import { PIECE_DOTS, pieceLooks, pickPuzzleWord, trayOrder } from './puzzle'
 import { basketPairs, sortRun } from './sort'
 import { cardSet, child, DAY, ids, NOW, seeded, snapshot, trial, trials, word, type TestWord } from './testData'
 import { answerSequence, trueFalseTrials } from './trueFalse'
@@ -178,6 +178,23 @@ test('the two forms of a verb never compete, and neither do words that are spell
 describe('Puzzle', () => {
   test('the tray never starts in order', () => {
     for (const rng of rngs) expect(trayOrder(4, rng)).not.toEqual([0, 1, 2, 3])
+  })
+
+  test('pieces that look the same can take each other\'s place', () => {
+    const side = 3 * PIECE_DOTS
+    const dots = new Array(side * side * 4).fill(250)
+    const paint = (piece: number, x: number, y: number, value: number) => {
+      const row = Math.floor(piece / 3) * PIECE_DOTS + y
+      dots[(row * side + (piece % 3) * PIECE_DOTS + x) * 4] = value
+    }
+    expect(pieceLooks(dots, 3)).toEqual(Array(9).fill(0))
+    paint(1, 0, 0, 20)
+    paint(4, 10, 10, 20)
+    paint(5, 10, 10, 20)
+    paint(7, PIECE_DOTS - 1, PIECE_DOTS - 1, 20)
+    // Too little for the eye.
+    paint(8, 3, 3, 246)
+    expect(pieceLooks(dots, 3)).toEqual([0, 1, 0, 0, 4, 4, 0, 7, 0])
   })
 
   test('shows a word practiced today that the last puzzles did not show', () => {

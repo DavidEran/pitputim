@@ -9,6 +9,11 @@ const OPTIONS = 3
 /** The picture hides behind this many covers. */
 export const COVERS = 9
 
+/** Whoever finds it with this many covers off, or fewer, gets a celebration. */
+const QUICK = 3
+/** The covers turn green and jump, one after the other. */
+const CHEER_MS = 1500
+
 export interface PeekView {
   round: number
   card: Card | null
@@ -16,6 +21,10 @@ export interface PeekView {
   open: number[]
   choices: Choices | null
 }
+
+/** Found at the first guess with only a few covers off: how many. Otherwise 0. */
+export const quickFind = ({ open, choices }: PeekView): number =>
+  choices?.picked && !choices.dimmed.length && open.length <= QUICK ? open.length : 0
 
 /**
  * Who is hiding? (spec §9, G9): every tap takes off a cover, and the child guesses
@@ -52,6 +61,7 @@ export function createPeek(run: Run) {
       uncovered = 0
       await choose(run, taps, (choices) => view.set({ choices }), cards, card, {
         speak: 'end',
+        reward: () => Promise.all([run.sound('chime'), run.wait(quickFind(view.get()) ? CHEER_MS : 0)]),
         details: () => ({ kind: 'judgment', peek: { uncovered } }),
       })
     }

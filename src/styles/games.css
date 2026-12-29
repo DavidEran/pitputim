@@ -1,4 +1,4 @@
-/* ---------- One big card (Teach, Reveal) ---------- */
+/* ---------- One big card (Teach) ---------- */
 .big-card {
   position: relative;
   width: min(76vh, 70vw);
@@ -106,34 +106,59 @@
 }
 
 .race-middle {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4vh;
-  padding: 0 20px;
+  display: grid;
+  grid-template-columns: 1fr 118px 1fr;
+  gap: 14px;
+  padding: 16px 18px;
+  /* The racer: how wide, and how much of the way up it takes. */
+  --w: min(27vh, 17vw);
+  --tall: calc(var(--w) * 0.62);
+  --lift: 0px;
+  --foot: 22px;
+}
+
+/* These go up nose first. */
+.race-middle.moves-fly,
+.race-middle.moves-swim,
+.race-middle.moves-roll {
+  --w: min(23vh, 15vw);
+  --tall: var(--w);
+  --lift: calc(var(--w) * 0.19);
+}
+
+.moves-fly .racer,
+.moves-swim .racer,
+.moves-roll .racer {
+  rotate: 90deg;
 }
 
 .lane {
   position: relative;
-  width: 100%;
-  height: 25vh;
+  overflow: hidden;
   border-radius: 26px;
-  background: linear-gradient(#8a959f, #717c86);
+  --cloud: rgb(255 255 255 / 0.75) 0 70%, transparent 72%;
+  background:
+    radial-gradient(closest-side, var(--cloud)) 18% 16% / 92px 34px,
+    radial-gradient(closest-side, var(--cloud)) 30% 13.5% / 58px 42px,
+    radial-gradient(closest-side, var(--cloud)) 92% 47% / 84px 30px,
+    radial-gradient(closest-side, var(--cloud)) 78% 45% / 50px 38px,
+    radial-gradient(closest-side, var(--cloud)) 6% 73% / 76px 28px,
+    linear-gradient(#93cdf2, #def1fc);
+  background-repeat: no-repeat;
 }
 
 .world-space .lane,
 .world-heroes .lane {
-  background: linear-gradient(#5a5f9b, #41457c);
+  background:
+    radial-gradient(circle at 24px 34px, #fff 0 2px, transparent 3px) 0 0 / 90px 130px,
+    radial-gradient(circle at 70px 90px, #ffe27a 0 3px, transparent 4px) 0 0 / 130px 170px,
+    linear-gradient(#262a63, #6a68b4);
 }
 .world-sea .lane {
-  background: linear-gradient(#6cc3ec, #3790d2);
-}
-.world-animals .lane,
-.world-dinosaurs .lane,
-.world-fairy .lane,
-.world-sport .lane {
-  background: linear-gradient(#93cf7c, #64aa52);
+  background:
+    radial-gradient(circle at 24px 34px, transparent 0 5px, rgb(255 255 255 / 0.7) 6px 7px, transparent 8px) 0 0 / 90px 130px,
+    radial-gradient(circle at 80px 100px, transparent 0 9px, rgb(255 255 255 / 0.6) 10px 11px, transparent 12px) 0 0 / 130px 190px,
+    linear-gradient(#8fd6f5, #2f86cc);
 }
 
 .lane-child {
@@ -147,59 +172,81 @@
   box-shadow: 0 0 0 9px #ffd75e;
 }
 
-.lane::after {
-  content: '';
-  position: absolute;
-  inset-inline: 24px;
-  bottom: 13%;
-  height: 6px;
-  background: repeating-linear-gradient(90deg, #fff 0 34px, transparent 34px 62px);
-  opacity: 0.6;
-}
-
 .finish {
   position: absolute;
-  left: 14px;
-  top: 0;
-  bottom: 0;
-  width: 36px;
-  background: conic-gradient(#fff 25%, #23282d 0 50%, #fff 0 75%, #23282d 0) 0 0 / 18px 18px;
+  inset: 0 0 auto;
+  height: 40px;
+  background: conic-gradient(#fff 25%, #23282d 0 50%, #fff 0 75%, #23282d 0) 0 0 / 20px 20px;
+}
+
+.racer,
+.step {
+  position: absolute;
+  bottom: calc(var(--foot) + var(--at) * (100% - var(--foot) - var(--tall) - 8px));
 }
 
 .racer {
-  position: absolute;
   z-index: 1;
-  bottom: 12%;
-  --width: min(31vh, 34%);
-  width: var(--width);
-  right: calc(10px + var(--at) * (100% - var(--width) - 16px));
-  transition: right 0.95s cubic-bezier(0.45, 0, 0.3, 1);
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  margin-bottom: var(--lift);
+  transition: bottom 0.95s cubic-bezier(0.45, 0, 0.3, 1);
 }
 
 .racer.moving .wheel {
   animation: roll 0.95s ease-in-out;
 }
 
+/* A floor to stand on, or a mark in the sky. It lights up when it is passed. */
+.step {
+  left: 7%;
+  right: 7%;
+  height: 16px;
+  margin-bottom: -13px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.14);
+  transition: background 0.4s 0.5s;
+}
+
+.moves-fly .step,
+.moves-swim .step,
+.moves-roll .step {
+  left: 36%;
+  right: 36%;
+  height: 8px;
+  margin-bottom: 0;
+  box-shadow: none;
+}
+
+.lane-child .step.done {
+  background: #4fa351;
+}
+.lane-parent .step.done {
+  background: #f29a2e;
+}
+
 .race-buttons {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 28px;
+  justify-content: center;
+  gap: 26px;
 }
 
 .race-buttons .ear-button,
 .race-buttons .ear-space {
-  width: 96px;
-  height: 96px;
+  width: 100px;
+  height: 100px;
 }
 
 .swap-button {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 18px;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: 12px 10px;
   border: 0;
-  border-radius: 24px;
+  border-radius: 22px;
   background: rgb(255 255 255 / 0.85);
   color: var(--muted);
   font-size: 16px;
@@ -407,7 +454,23 @@
   left: 50%;
   width: min(94%, 36vh);
   margin-left: calc(min(94%, 36vh) / -2);
-  animation: rise linear infinite;
+  animation: bubble linear infinite;
+}
+
+/*
+ * It comes in and goes out fast, and floats slowly in between. So the bubble with the
+ * word is nearly always whole and in view.
+ */
+@keyframes bubble {
+  8% {
+    transform: translateY(calc(-30vh - 30%));
+  }
+  93% {
+    transform: translateY(-97vh);
+  }
+  to {
+    transform: translateY(calc(-100vh - 100%));
+  }
 }
 
 .float.still {
@@ -505,9 +568,8 @@
 }
 
 .peek-card .verdict {
-  bottom: -2%;
-  width: 24%;
-  height: 24%;
+  width: 22%;
+  --way: 227%;
 }
 
 .covers {
@@ -541,6 +603,54 @@
   transform: scale(0.4) rotate(35deg);
   opacity: 0;
   pointer-events: none;
+}
+
+/* Found with only a few covers off: the others turn green and jump, and only then leave. */
+.covers.cheer {
+  overflow: visible;
+}
+
+.cheer .peek-cover:not(.off) {
+  position: relative;
+  border-radius: 18px;
+  background: linear-gradient(#86d67f, #46a14e);
+  transition: none;
+  animation: cheer 1.5s calc(var(--away) * 0.08s) ease-in-out both;
+}
+
+/* One cover is worth more than three. */
+.cheer-1 .peek-cover:not(.off) {
+  --jump: -26%;
+  color: #ffe27a;
+}
+.cheer-2 .peek-cover:not(.off) {
+  --jump: -17%;
+}
+.cheer-3 .peek-cover:not(.off) {
+  --jump: -8%;
+}
+
+@keyframes cheer {
+  0%,
+  28%,
+  52% {
+    transform: none;
+  }
+  14% {
+    transform: translateY(var(--jump)) scale(1.05) rotate(-4deg);
+  }
+  40% {
+    transform: translateY(var(--jump)) scale(1.05) rotate(4deg);
+  }
+  66% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(35deg);
+  }
 }
 
 .peek-card.untouched .peek-cover:nth-child(5) {
@@ -963,12 +1073,6 @@
   animation: deal 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
 }
 
-.truefalse-card.correction .card-face {
-  box-shadow:
-    0 0 0 8px #62bb5d,
-    var(--shadow);
-}
-
 .truefalse-card.missed .card-face {
   box-shadow:
     0 0 0 8px #e0604f,
@@ -976,9 +1080,19 @@
 }
 
 .answer {
+  position: relative;
   width: min(24vw, 270px);
   aspect-ratio: 1;
   flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.answer-face {
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
   border: 8px solid #fff;
@@ -993,31 +1107,37 @@
     transform 0.3s;
 }
 
-.answer .icon {
+.answer-face .icon {
   width: 1.4em;
   height: 1.4em;
 }
 
-/* The word now has its own card, so nothing next to it says "no". */
-.answer.away {
-  opacity: 0;
-  transform: scale(0.6);
-}
-
-.answer:active {
+.answer:active .answer-face {
   transform: scale(0.95);
 }
 
-.answer.yes {
+.answer.yes .answer-face {
   background: linear-gradient(#6cc46a, #3a9145);
 }
 
-.answer.no {
+.answer.no .answer-face {
   background: linear-gradient(#f3786b, #d64a3a);
 }
 
-.answer.dimmed,
-.answer.faded {
+/* Nothing to answer before the word is said. */
+.answer.waiting .answer-face {
+  opacity: 0.4;
+  transform: scale(0.9);
+}
+
+/* The X floats up like the V, so it isn't lost on the button's own sign. */
+.answer .verdict.wrong {
+  top: 0;
+  animation: float-up 0.85s ease-out backwards;
+}
+
+.answer.dimmed .answer-face,
+.answer.faded .answer-face {
   opacity: 0.25;
 }
 
@@ -1025,7 +1145,7 @@
   animation: shake 0.45s ease-in-out;
 }
 
-.answer.picked {
+.answer.picked .answer-face {
   animation: answered 0.5s ease-out;
 }
 
@@ -1039,6 +1159,8 @@
 .missing-ask {
   position: absolute;
   top: 5vh;
+  /* The cards pass here on their way up. */
+  z-index: 1;
   margin: 0;
   font-size: 44px;
   animation: pop-in 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards;

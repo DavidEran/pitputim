@@ -1,4 +1,4 @@
-import { CardImage, EarButton } from '../game/Choices'
+import { CardImage, EarButton, Verdict } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import type { Run } from '../game/run'
 import { useStore } from '../game/store'
@@ -11,20 +11,22 @@ export function trueFalseGame(run: Run): Game {
     run,
     play,
     View: function TrueFalse() {
-      const { card, spokenId, trial, expected, missed, answered, correction } = useStore(view)
+      const { card, spokenId, trial, expected, asked, missed, answered } = useStore(view)
       if (!card) return null
       const button = (answer: boolean) => {
         const right = answer === expected
-        const state = correction ? 'away' : answered ? (right ? 'picked' : 'faded') : missed && !right ? 'dimmed' : ''
+        const wrong = missed && !right
+        const state = !asked ? 'waiting' : wrong ? 'dimmed' : !answered ? '' : right ? 'picked' : 'faded'
         return (
           <button
             type="button"
             className={`answer ${answer ? 'yes' : 'no'} ${state}`}
             aria-label={answer ? 'נכון' : 'לא נכון'}
-            disabled={answered || (missed && !right)}
+            disabled={!asked || answered || wrong}
             onPointerDown={() => taps.send(answer)}
           >
-            {answer ? <CheckIcon /> : <CrossIcon />}
+            <span className="answer-face">{answer ? <CheckIcon /> : <CrossIcon />}</span>
+            <Verdict right={wrong ? false : answered && right ? true : undefined} />
           </button>
         )
       }
@@ -32,7 +34,7 @@ export function trueFalseGame(run: Run): Game {
         <div className="stage">
           <div className="truefalse-row">
             {button(true)}
-            <div className={`card truefalse-card ${correction ? 'correction' : missed ? 'missed' : ''}`} key={`${trial}-${correction}`}>
+            <div className={`card truefalse-card ${answered ? 'picked' : missed ? 'missed' : ''}`} key={trial}>
               <span className="card-face">
                 <CardImage run={run} card={card} />
               </span>

@@ -12,11 +12,11 @@ export interface TrueFalseView {
   spokenId: string
   trial: number
   expected: boolean
+  /** The word was said, so there is something to answer. */
+  asked: boolean
   /** The wrong button was tapped, and it dims. */
   missed: boolean
   answered: boolean
-  /** After a "no": the card that belongs to the word. */
-  correction: boolean
 }
 
 /** True or false (spec §9, G2): one card, one word. Do they belong together? */
@@ -26,9 +26,9 @@ export function createTrueFalse(run: Run) {
     spokenId: '',
     trial: 0,
     expected: true,
+    asked: false,
     missed: false,
     answered: false,
-    correction: false,
   })
   const taps = new Inbox<boolean>()
 
@@ -44,11 +44,12 @@ export function createTrueFalse(run: Run) {
         spokenId,
         expected,
         trial: view.get().trial + 1,
+        asked: false,
         missed: false,
         answered: false,
-        correction: false,
       })
       await run.wait(450)
+      view.set({ asked: true })
       void run.say(spokenId)
 
       const answered = await run.tap(taps)
@@ -73,17 +74,12 @@ export function createTrueFalse(run: Run) {
         run.unfinished = null
       }
       save()
-      view.set({ answered: true, missed: false })
+      view.set({ answered: true })
       await run.sound('chime')
-
-      if (!expected) {
-        // The word gets its own card, so the last thing heard and seen belong together.
-        await run.wait(250)
-        view.set({ card: cardFor(spoken, run.rng), correction: true })
-        await run.wait(500)
-      }
-      await run.say(spokenId)
-      await run.wait(expected ? 300 : 900)
+      // What the picture really shows, so the last thing heard and seen belong together.
+      // The same picture stays: another one looks like a question that nobody can answer.
+      await run.say(card.wordId)
+      await run.wait(500)
     }
     run.finish('completed')
   }

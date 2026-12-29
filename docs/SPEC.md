@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v9, 2026-12-29. Describes version 1.2, which adds five games: memory, a flashlight in the dark, bubbles, who's hiding, and what belongs where. They take the place of scratch and reveal (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v10, 2026-12-29. Describes version 1.2.1, which improves the games after the first rounds of play with 1.2: a race that climbs, clearer signs for right and wrong, and a true-or-false game that never leaves a word without an answer (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -297,7 +297,7 @@ Each run takes its words from the words in play: about 70% current and 30% revie
 - **No concessions after errors** (principle 4): no easy wins, no early endings, no switching to easier words. If the child is struggling, the parents change the settings.
 - **Distractors** come from the run's words and the rest of the words in play. For a stage-0 target, avoid words it was ever confused with and its opposite, and prefer words the child already knows (stage ≥ 1) or words of another category. For a stage ≥ 1 target, include its top confusion partner when one exists (≥ 3 recorded confusions): that's the distinction to train. Two words with the same label, or the two forms of one verb, never appear in one question. In Flashlight and Bubbles the pictures stay for several words, so the wrong ones are only kept apart by this last rule.
 - **Positions** are random. The correct answer is never in the same position 3 times in a row.
-- **Right tap:** a green frame and a V, a small dance, a pleasant sound, and the word once more. The next question comes as soon as the word ends.
+- **Right tap:** a green frame, a small dance and a pleasant sound. A big V pops up under the finger and floats to the upper edge of the card, above the hand and beside the picture. Then the word is said once more, and the next question comes as soon as it ends. Race and Bubbles are quick, so there the word is not repeated after a right answer, unless the tap came before the word was over.
 - **Wrong tap:** a red frame and an X on the card, a small shake, and a short low sound. The card stops responding, the word is said again, and the child taps again. After the second mistake the right card wiggles. `attempts` counts the taps; `firstTryCorrect = false`.
 - Probes (§8.6) don't count toward the streak that adds a card.
 
@@ -326,14 +326,15 @@ Shows up to 10 current words, never-shown words first. The card fills the screen
 - Known words only (§5.1), for both the card and the spoken word: hearing a wrong label on the picture of a word the child doesn't know yet can teach the wrong pairing.
 - About 8 trials. One card is shown and a word plays; 50% of the time it matches, and never more than 2 identical expected answers in a row.
 - A big ✓ (green, on the right in RTL) and ✗ (red).
-- After a correct "no", the card of the spoken word takes its place and the word is said, so the last thing seen and heard belong together.
-- A wrong answer: the button dims, the card gets a red frame, and the word replays.
+- The buttons are pale until the word is said, and then wait for an answer.
+- After the right answer the same picture stays, gets a green frame, and its own name is said. So after a correct "no" the last thing seen and heard belong together, and no word is said that can't be answered. The V floats up from the button that was tapped.
+- A wrong answer: the button dims and gets an X, the card gets a red frame, and the word replays.
 - Chance level is 50%, so this game is reported separately.
 
 ### G3: מירוץ (Race): the child against the parent
 
-- Both play at the same time. Each has one side of the screen, with the same word and the same 3 cards in a different order, so nobody finds the card by looking at the other side. Two lanes run between them with racers from the child's world, `raceSquares` steps to the finish (default 6).
-- The first to tap the right card moves a step, and the next word comes. A wrong tap gets the red X and locks that side for 2 seconds.
+- Both play at the same time. Each has one side of the screen, with the same word and the same 3 cards in a different order, so nobody finds the card by looking at the other side. Two tall lanes stand between them, each next to its player. The racers from the child's world climb from the bottom to the finish line at the top, `raceSquares` steps (default 6). Every step is marked, and lights up when it is passed.
+- The first to tap the right card climbs a step, and the next word comes. A wrong tap gets the red X and locks that side for 2 seconds.
 - The first to reach the finish wins, and the parent can win too. A small button swaps the sides, and the choice is kept.
 - Only the child's taps are logged. When the parent was faster, the round is logged as an activity, since the child gave no answer.
 
@@ -341,7 +342,7 @@ Shows up to 10 current words, never-shown words first. The card fills the screen
 
 - One puzzle per run, from a current word, preferring words practiced today.
 - Before every puzzle someone picks 4 (2×2), 9 (3×3) or 16 (4×4) pieces. The last choice is marked.
-- A ghost image under the board at ~25% opacity (toggle). Generous snap (≈ 35% of the piece width). A piece dropped in the wrong place floats back to the tray. No timer shown, no fail state.
+- A ghost image under the board at ~25% opacity (toggle). Generous snap (≈ 35% of the piece width). A piece dropped in the wrong place floats back to the tray. Pieces that look the same, such as two that show only background, fit in each other's place. No timer shown, no fail state.
 - The parent's "עזרה בחלק אחד" (in the pause menu) places one piece.
 - On completion the full card is shown and the word is said. If the 5-minute cap arrives first, the remaining pieces fly into place; logged with `completed: false`.
 - Logs the pieces, duration, helps and completion.
@@ -365,7 +366,7 @@ Shows up to 10 current words, never-shown words first. The card fills the screen
 
 ### G8: בועות (Bubbles)
 
-- Four pictures float up slowly in bubbles, one in every column. A bubble that leaves at the top comes back from below.
+- Four pictures float up slowly in bubbles, one in every column. A bubble that leaves at the top comes back from below. It passes both edges fast, so the asked picture is nearly always whole and in view.
 - A word is said, and the child pops its bubble. A wrong bubble gets an X, doesn't pop and floats on.
 - A new picture comes up instead of the popped one. It is never the next answer, since it takes a while to be seen.
 - 8 words in a run. Logged as selection trials.
@@ -374,6 +375,7 @@ Shows up to 10 current words, never-shown words first. The card fills the screen
 
 - A big picture lies under nine covers, and every tap takes one off. Next to it are 3 cards to choose from. A guess counts once at least one cover is off.
 - Nobody says the word before it is found: not at the start, and not after a mistake. That leaves the guessing, and the naming, to the child and the parent.
+- Found at the first guess with only 1, 2 or 3 covers off: before the picture shows, the covers that are left turn green with a star and jump, one after the other. The fewer were taken off, the higher they jump.
 - 6 pictures in a run. It can be solved by looking alone, so it is logged as a judgment with the number of covers that were off, and doesn't count for understanding.
 
 ### G10: מה שייך לאן? (What belongs where)
@@ -533,6 +535,8 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 
 **Version 1.2: five new games** (§18, v9).
 
+**Version 1.2.1: clearer answers and a race that climbs** (§18, v10).
+
 **Phase 2: full insight.** The full analytics (§11.2), the SLP report (§11.3), and probe images with the extra-photo UI.
 
 Every phase: unit tests for the engine, stage and stats logic, and a manual test on an actual iPad before moving on.
@@ -618,3 +622,9 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 
 - Decided with the family: memory, with 3, 6 or 8 pairs, played in turns; a flashlight in the dark and who's hiding instead of scratch and reveal; what belongs where; bubbles. A game without mistakes earns a sticker in Flashlight, Bubbles and What belongs where.
 - Calls made while building (review these): in Memory whoever finds a pair goes on, and the winner gets no sticker; the flashlight only lets the child tap what is lit; Who's hiding says the word only at the end; What belongs where and Who's hiding don't count for understanding; some kinds never stand side by side; the main screen has three rows.
+
+**Changed in v10 (2026-12-29), version 1.2.1:**
+
+- Asked by the family: a V and an X that can't be missed in every game, the race from the bottom to the top, a celebration for finding who's hiding with few covers off, no repeated word after a right answer in Race and Bubbles, and a new picture for Teach.
+- Fixed: in True/False, after a correct "no" another picture came with its word and without buttons. It looked like a question that was skipped.
+- Found while playing: puzzle pieces that look the same fit in each other's place; bubbles don't wait half hidden at the edges; "מה חסר?" is not covered by the cards that move up.

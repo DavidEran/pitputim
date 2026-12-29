@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { apart } from '../engine/label'
-import { CardImage } from '../game/Choices'
+import { CardImage, Verdict } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import { PLAYER_PAINT, playerNames, seats } from '../game/players'
 import type { Player, Run } from '../game/run'
@@ -81,6 +81,7 @@ export function memoryGame(run: Run): Game {
                       <CardImage run={run} card={card} />
                     </span>
                   </span>
+                  <Verdict right={up && match ? true : undefined} />
                 </button>
               )
             })}

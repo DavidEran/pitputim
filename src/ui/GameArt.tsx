@@ -69,10 +69,11 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
     case 'teach':
       return (
         <Svg>
-          <Mini x={66} y={56} size={86} turn={-5} card="dog" />
-          <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
-            <path d="M122 42A20 20 0 0 1 122 70" />
-            <path d="M136 30A38 38 0 0 1 136 82" />
+          <Mini x={72} y={53} size={92} turn={-4} card="flower" />
+          <g transform="translate(119 78)">
+            <circle r="27" fill="#3a8fd6" stroke="#fff" strokeWidth="5" />
+            <path d="M-15 -5H-8L1 -13V13L-8 5H-15Z" fill="#fff" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+            <path d="M7 -7A10 10 0 0 1 7 7M12 -13A19 19 0 0 1 12 13" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
           </g>
         </Svg>
       )
@@ -89,19 +90,19 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
     case 'race':
       return (
         <Svg>
-          <rect x="4" y="50" width="152" height="7" rx="3.500" fill="#5b6570" />
-          <rect x="4" y="101" width="152" height="7" rx="3.500" fill="#5b6570" />
-          <path d="M12 8V52" stroke="#5b6570" strokeWidth="4" strokeLinecap="round" />
-          <g transform="translate(14 8)">
-            <rect width="32" height="22" fill="#fff" />
-            {[0, 1, 2, 3].flatMap((c) =>
-              [0, 1, 2].map((r) =>
-                (c + r) % 2 ? null : <rect key={`${c}${r}`} x={c * 8} y={r * 7.34} width="8" height="7.34" fill="#2c3136" />,
-              ),
-            )}
-          </g>
-          <WorldRacer world={world} paint="green" x={38} y={5} width={76} height={47.5} />
-          <WorldRacer world={world} paint="orange" x={78} y={56} width={76} height={47.5} />
+          {[8, 84].map((x) => (
+            <g key={x} transform={`translate(${x} 2)`}>
+              <rect width="68" height="106" rx="12" fill="#ffffff45" />
+              <path d="M8 104H60M8 70H60M8 36H60" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+              {[0, 1, 2, 3, 4, 5].flatMap((c) =>
+                [0, 1].map((r) => (
+                  <rect key={`${c}${r}`} x={4 + c * 10} y={r * 6} width="10" height="6" fill={(c + r) % 2 ? '#2c3136' : '#fff'} />
+                )),
+              )}
+            </g>
+          ))}
+          <WorldRacer world={world} paint="green" x={87} y={33} width={62} height={39} />
+          <WorldRacer world={world} paint="orange" x={11} y={67} width={62} height={39} />
         </Svg>
       )
     case 'puzzle':

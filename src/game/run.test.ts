@@ -8,7 +8,7 @@ import { createMemory, type Pairs } from '../games/memoryScript'
 import { createMissing } from '../games/missingScript'
 import { createPuzzle } from '../games/puzzleScript'
 import { createRace, LOCK_MS } from '../games/raceScript'
-import { createPeek } from '../games/peekScript'
+import { createPeek, quickFind } from '../games/peekScript'
 import { createSort } from '../games/sortScript'
 import { createTeach } from '../games/teachScript'
 import { createTrueFalse } from '../games/trueFalseScript'
@@ -158,17 +158,19 @@ describe('whole runs', () => {
   })
 
   test('Race: whoever is first moves a step, and only the answers of the child are logged', async () => {
-    const { run, saved, playOut } = setup('race', { raceSquares: 4 })
+    const { run, saved, playOut, isPlaying } = setup('race', { raceSquares: 4 })
     const game = createRace(run)
     void game.play()
     await playOut(() => {
       const { sides, round, targetId } = game.view.get()
-      if (!sides || sides.child.picked || sides.parent.picked) return
+      if (!sides || sides.child.picked || sides.parent.picked || isPlaying()) return
       expect(sides.child.cards.map((c) => c.wordId).sort()).toEqual(sides.parent.cards.map((c) => c.wordId).sort())
       const place = (who: Player) => sides[who].cards.findIndex((c) => c.wordId === targetId)
       expect(place('child')).not.toBe(place('parent'))
       game.taps.send({ who: round % 3 === 0 ? 'parent' : 'child', wordId: targetId })
     })
+    // A right answer moves on at once, and does not say the word again.
+    expect(saved.said).toHaveLength(5)
     expect(game.view.get()).toMatchObject({ child: 4, parent: 1, winner: 'child' })
     expect(saved.stickers).toEqual(['child'])
     expect(run.view.get().ended).toMatchObject({ winner: 'child', completed: true })
@@ -209,10 +211,32 @@ describe('whole runs', () => {
     expect(saved.settings).toEqual({ raceSide: 'left' })
   })
 
+  /** Every piece looks different, unless `looks` says otherwise. */
+  const picture =
+    (aspect: number, looks = (size: number) => Array.from({ length: size * size }, (_, i) => i)) =>
+    async () => ({ aspect, looks })
+
+  test('Puzzle: two pieces that look the same trade places', async () => {
+    const { run } = setup('puzzle')
+    const game = createPuzzle(run, picture(1, () => [0, 1, 0, 3]))
+    void game.play()
+    await vi.advanceTimersByTimeAsync(100)
+    game.chosen.send(4)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(game.view.get()).toMatchObject({ homes: [0, 1, 2, 3], looks: [0, 1, 0, 3] })
+    game.place(0, 2)
+    expect(game.view.get()).toMatchObject({ homes: [2, 1, 0, 3], placed: [0] })
+    game.place(2)
+    game.place(1)
+    game.place(3)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(game.view.get()).toMatchObject({ homes: [2, 1, 0, 3], solved: true })
+  })
+
   test('Puzzle: solved alone, or with the parent placing pieces', async () => {
     for (const helped of [false, true]) {
       const { run, saved, playOut } = setup('puzzle')
-      const game = createPuzzle(run, async () => 1.4)
+      const game = createPuzzle(run, picture(1.4))
       void game.play()
       await playOut(() => {
         const { card, tray, placed } = game.view.get()
@@ -232,7 +256,7 @@ describe('whole runs', () => {
 
   test('Puzzle: at the time cap the rest falls into place', async () => {
     const { run, saved, playOut, end } = setup('puzzle')
-    const game = createPuzzle(run, async () => 1)
+    const game = createPuzzle(run, picture(1))
     void game.play()
     await playOut(() => {
       if (!game.view.get().card) game.chosen.send(4)
@@ -267,12 +291,12 @@ describe('whole runs', () => {
 
   test('Bubbles: eight words, each one among four different pictures', async () => {
     for (const words of [8, 3]) {
-      const { run, saved, playOut } = setup('bubbles', {}, { words })
+      const { run, saved, playOut, isPlaying } = setup('bubbles', {}, { words })
       const game = createBubbles(run)
       void game.play()
       await playOut(() => {
         const { choices: c, bubbles } = game.view.get()
-        if (!c || c.picked) return
+        if (!c || c.picked || isPlaying()) return
         // It takes a while to come up, so the newest bubble is never the answer.
         const newest = Math.max(...bubbles.map((b) => b.id))
         if (newest >= bubbles.length) expect(bubbles.find((b) => b.card.wordId === c.targetId)!.id).toBeLessThan(newest)
@@ -285,7 +309,31 @@ describe('whole runs', () => {
         expect(new Set(t.options!.map((o) => o.wordId)).size).toBe(Math.min(4, words))
       }
       expect(saved.sounds.filter((s) => s === 'pop')).toHaveLength(8)
+      // Once each: a bubble that popped does not say its word again.
+      expect(saved.said).toHaveLength(8)
     }
+  })
+
+  test('Bubbles and Race: a word that the tap cut off is heard once in full', async () => {
+    const bubbles = setup('bubbles')
+    const pop = createBubbles(bubbles.run)
+    void pop.play()
+    await vi.advanceTimersByTimeAsync(600)
+    expect(bubbles.isPlaying()).toBe(true)
+    const { targetId } = pop.view.get().choices!
+    pop.taps.send(targetId)
+    await vi.advanceTimersByTimeAsync(1200)
+    expect(bubbles.saved.said).toEqual([targetId, targetId])
+
+    const { run, saved, isPlaying } = setup('race')
+    const race = createRace(run)
+    void race.play()
+    await vi.advanceTimersByTimeAsync(600)
+    expect(isPlaying()).toBe(true)
+    const asked = race.view.get().targetId
+    race.taps.send({ who: 'child', wordId: asked })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(saved.said).toEqual([asked, asked])
   })
 
   test('Who is hiding: no guess before something is seen, and no word before it is found', async () => {
@@ -316,6 +364,37 @@ describe('whole runs', () => {
     expect(saved.trials.map((t) => t.peek!.uncovered)).toEqual([2, 1, 1, 1, 1, 1])
     expect(saved.trials.map((t) => t.firstTryCorrect)).toEqual([false, true, true, true, true, true])
     expect(saved.said).toEqual(saved.trials.map((t) => t.wordId))
+  })
+
+  test('Who is hiding: finding it with a few covers off is celebrated', async () => {
+    for (const covers of [1, 3, 4]) {
+      const { run, saved } = setup('peek')
+      const game = createPeek(run)
+      void game.play()
+      await vi.advanceTimersByTimeAsync(1000)
+      for (let i = 0; i < covers; i++) game.uncover(i)
+      expect(quickFind(game.view.get())).toBe(0)
+      game.guess(game.view.get().choices!.targetId)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(quickFind(game.view.get())).toBe(covers < 4 ? covers : 0)
+      // The picture is still behind the covers that jump, so its word waits.
+      expect(saved.said).toHaveLength(covers < 4 ? 0 : 1)
+    }
+  })
+
+  test('Who is hiding: after a wrong guess nothing jumps', async () => {
+    const { run } = setup('peek')
+    const game = createPeek(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(1000)
+    game.uncover(4)
+    const { targetId, cards } = game.view.get().choices!
+    game.guess(cards.find((c) => c.wordId !== targetId)!.wordId)
+    await vi.advanceTimersByTimeAsync(1500)
+    game.guess(targetId)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(game.view.get().choices!.picked).toBe(true)
+    expect(quickFind(game.view.get())).toBe(0)
   })
 
   test('What belongs where: a wrong basket is wrong until the card is in the right one', async () => {
@@ -433,6 +512,28 @@ describe('whole runs', () => {
       expect(tf!.cardWordId === tf!.audioWordId).toBe(tf!.expected)
       expect(['w0', 'w1', 'w2', 'w3', 'w4']).toContain(tf!.audioWordId)
     }
+  })
+
+  test('True/False: a word is never said without a way to answer', async () => {
+    const { run, saved, playOut } = setup('truefalse')
+    const game = createTrueFalse(run)
+    void game.play()
+    const pictures = new Map<number, string>()
+    let words = 0
+    await playOut(() => {
+      const { card, trial, asked, answered, expected } = game.view.get()
+      if (!card) return
+      // One picture from the question to its answer.
+      expect(card.wordId).toBe(pictures.get(trial) ?? card.wordId)
+      pictures.set(trial, card.wordId)
+      // Whatever is said without an answer to give is the name of the picture.
+      if (saved.said.length > words && (answered || !asked)) expect(saved.said[saved.said.length - 1]).toBe(card.wordId)
+      words = saved.said.length
+      if (asked && !answered) game.taps.send(expected)
+    })
+    expect(pictures.size).toBe(8)
+    expect(saved.trials.some((t) => !t.tf!.expected)).toBe(true)
+    expect(saved.said).toEqual(saved.trials.flatMap((t) => [t.tf!.audioWordId, t.tf!.cardWordId]))
   })
 
   test("What's missing: five rounds, and a fourth card after three right answers", async () => {

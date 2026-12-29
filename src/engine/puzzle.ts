@@ -25,3 +25,33 @@ export function trayOrder(pieces: number, rng: Rng): number[] {
 export function snaps(dx: number, dy: number, pieceWidth: number): boolean {
   return Math.hypot(dx, dy) <= pieceWidth * 0.35
 }
+
+/** Dots across one piece, enough to tell two pieces apart. */
+export const PIECE_DOTS = 24
+/** The same color, for the eye: out of 255. */
+const SAME_COLOR = 10
+
+/**
+ * Which pieces look the same, such as two that show only background. `dots` are the
+ * RGBA values of the picture, PIECE_DOTS across every piece. Pieces with the same
+ * number in the answer can take each other's place.
+ */
+export function pieceLooks(dots: ArrayLike<number>, size: number): number[] {
+  const row = size * PIECE_DOTS
+  const start = (piece: number, y: number) =>
+    ((Math.floor(piece / size) * PIECE_DOTS + y) * row + (piece % size) * PIECE_DOTS) * 4
+  const same = (a: number, b: number) => {
+    for (let y = 0; y < PIECE_DOTS; y++) {
+      for (let i = 0; i < PIECE_DOTS * 4; i++) {
+        if (Math.abs(dots[start(a, y) + i] - dots[start(b, y) + i]) > SAME_COLOR) return false
+      }
+    }
+    return true
+  }
+  const looks: number[] = []
+  for (let piece = 0; piece < size * size; piece++) {
+    const twin = looks.findIndex((look, other) => look === other && same(other, piece))
+    looks.push(twin < 0 ? piece : twin)
+  }
+  return looks
+}

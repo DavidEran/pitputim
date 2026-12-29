@@ -227,6 +227,11 @@ export class Run {
     if (this.voice === voice) await this.say(wordId)
   }
 
+  /** The recording is playing right now, so another sound would cut it off. */
+  saying(): boolean {
+    return this.spoken?.source === 'clip' && this.spoken.endedAt === undefined
+  }
+
   canReplay(wordId: string): boolean {
     return this.deps.clip(wordId) !== undefined
   }

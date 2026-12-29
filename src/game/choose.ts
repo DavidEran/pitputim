@@ -1,6 +1,6 @@
 import type { Trial } from '../db/types'
 import type { Card } from '../engine/cards'
-import type { Run, SoundName, TrialDetails } from './run'
+import type { Run, TrialDetails } from './run'
 import type { Inbox } from './store'
 
 /** A row of cards with one right answer. */
@@ -26,8 +26,10 @@ const MISTAKES_TO_HINT = 2
 export interface ChooseOptions {
   /** When the word is said for the first time: before the first tap, after a mistake, or only with the right card. */
   speak?: 'start' | 'mistake' | 'end'
-  /** The sound of a right answer. */
-  reward?: SoundName
+  /** The celebration of a right answer, instead of the chime. */
+  reward?: () => Promise<unknown>
+  /** Whether the word is said once more with the right card. In the quick games it isn't, unless the tap cut it off. */
+  again?: boolean
   /** What the game logs about the trial besides the answer. */
   details?: () => Partial<TrialDetails>
 }
@@ -35,7 +37,8 @@ export interface ChooseOptions {
 /**
  * Shows the cards, says the word, and waits until the child taps the right card
  * (spec §8.4). A wrong card gets an X and the word is said again. The right one gets
- * a V, a small dance and its word. Returns whether the first tap was right.
+ * a V and a small dance, and its word if there is time. Returns whether the first
+ * tap was right.
  */
 export async function choose(
   run: Run,
@@ -43,7 +46,7 @@ export async function choose(
   show: (choices: Choices) => void,
   cards: Card[],
   target: Card,
-  { speak = 'start', reward = 'chime', details }: ChooseOptions = {},
+  { speak = 'start', reward = () => run.sound('chime'), again = true, details }: ChooseOptions = {},
 ): Promise<boolean> {
   let state: Choices = { cards, targetId: target.wordId, dimmed: [], hintTarget: false, picked: false }
   const update = (change: Partial<Choices>) => {
@@ -90,8 +93,9 @@ export async function choose(
   run.unfinished = null
   save()
   update({ picked: true, hintTarget: false })
-  await run.sound(reward)
-  await run.say(target.wordId)
+  const cut = run.saying()
+  await reward()
+  if (again || cut) await run.say(target.wordId)
   await run.wait(NEXT_MS)
   return first.chosenWordId === target.wordId
 }
