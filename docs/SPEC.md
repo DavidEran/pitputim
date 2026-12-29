@@ -347,7 +347,7 @@ Common to all: up to 5 minutes (§5.2), the pause button, RTL, at most 4 cards t
 
 ### G3: מירוץ (Race): the child against the parent
 
-- Both play at the same time. Each has one side of the screen, with the same word and the same 3 cards in a different order, so nobody finds the card by looking at the other side. Two tall lanes stand between them, each next to its player. The racers from the child's world climb from the bottom to the finish line at the top, `raceSquares` steps (default 6). Every step is marked, and lights up when it is passed.
+- Both play at the same time. Each has one side of the screen, with the same word and the same 3 cards in a different order, so nobody finds the card by looking at the other side. Two tall lanes stand between them, each next to its player. The racers from the child's world climb from the bottom to the finish line at the top, `raceSquares` steps (default 6). Every step is marked, and lights up when it is passed. Racers head where they are going: the truck is seen from above on a road, whatever flies, swims or rolls goes up nose first, and animals hop from floor to floor. The button on the main screen shows the same lanes.
 - The first to tap the right card climbs a step, and the next word comes. A wrong tap gets the X and locks that side for 2 seconds.
 - The first to reach the finish wins, and the parent can win too. A small button swaps the sides, and the choice is kept.
 - Only the child's taps are logged. When the parent was faster, the round is logged as an activity, since the child gave no answer.
@@ -659,6 +659,7 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Remembering before hearing: a moment of quiet in Teach for words that were met before, a hint in What's missing, and the glowing button offers both games more often.
 - Fewer lucky answers. Next to a new word there is always another new one, and True/False is advised after three right answers in a row over two days. A simulated child who always rules out the known pictures used to pass for knowing 66% of the words, and now about 10%. A child who does know the words gets there on the second or third play day.
 - How a word was said: alone, after a hint, or after the parent. Only the first two count as progress.
+- Asked by the family: the trucks in the race drive up a road, nose first, and the button of the race looks like the game.
 - Asked by the family: no locks. The app explains what it advises, and the parent decides (§5.1). This is a rule for the whole app, also for what comes next.
 - Explained where it was missing: the empty album, how a word gets to "נאמרות בקול", and when the ear button is there.
 - Next, after seeing how children play with this version: a small book of the words, and words for people, body and places.

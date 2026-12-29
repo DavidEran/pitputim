@@ -1,6 +1,19 @@
 import { useId } from 'react'
 import { PAINT, type RacerProps } from './paint'
 
+/** Three arrows in a circle. */
+const Sign = ({ at, color, size = 1 }: { at: string; color: string; size?: number }) => (
+  <g transform={`translate(${at}) scale(${size})`}>
+    <circle r="33" fill="#fff" />
+    {[0, 120, 240].map((a) => (
+      <g key={a} transform={`rotate(${a})`} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round">
+        <path d="M-13.500 -13.500A19 19 0 0 1 11 -15.500" />
+        <path d="M4 -23L13 -14L2 -9" strokeLinejoin="round" />
+      </g>
+    ))}
+  </g>
+)
+
 /** The garbage truck, facing left, the way Hebrew reads. */
 export function Truck({ paint, className = '', ...place }: RacerProps) {
   const id = useId()
@@ -29,16 +42,7 @@ export function Truck({ paint, className = '', ...place }: RacerProps) {
         <path d="M128 150H346V188H128Z" fill={c.dark} opacity="0.35" />
         <path d="M168 36V186M214 36V186M260 36V186" stroke={c.dark} strokeWidth="5" opacity="0.35" />
         <path d="M140 42H300" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity="0.45" />
-        {/* the sign: three arrows in a circle */}
-        <g transform="translate(214 98)">
-          <circle r="33" fill="#fff" />
-          {[0, 120, 240].map((a) => (
-            <g key={a} transform={`rotate(${a})`} fill="none" stroke={c.dark} strokeWidth="7" strokeLinecap="round">
-              <path d="M-13.500 -13.500A19 19 0 0 1 11 -15.500" />
-              <path d="M4 -23L13 -14L2 -9" strokeLinejoin="round" />
-            </g>
-          ))}
-        </g>
+        <Sign at="214 98" color={c.dark} />
         {/* the back, where the cards go in */}
         <path d="M306 60L324 52L352 128V188H306Z" fill={url('rear')} />
         <path d="M322 78L350 134V170H322Z" fill="#2b3036" />
@@ -73,6 +77,43 @@ export function Truck({ paint, className = '', ...place }: RacerProps) {
           </g>
         </g>
       ))}
+    </svg>
+  )
+}
+
+/** The same truck from above, on its way up the road. */
+export function TruckFromAbove({ paint, className = '', ...place }: RacerProps) {
+  const id = useId()
+  const c = PAINT[paint]
+  return (
+    <svg className={`racer-art ${className}`} viewBox="0 0 250 400" aria-hidden="true" {...place}>
+      <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor={c.mid} />
+        <stop offset="0.35" stopColor={c.light} />
+        <stop offset="1" stopColor={c.mid} />
+      </linearGradient>
+      <rect x="46" y="22" width="172" height="372" rx="30" fill="#000" opacity="0.16" />
+      {[58, 238, 290].flatMap((y) => [34, 194].map((x) => <rect key={`${x} ${y}`} x={x} y={y} width="22" height="44" rx="8" fill="#2c3136" />))}
+      {/* the mirrors, the bumper and the lights */}
+      <path d="M50 62L26 52M200 62L224 52" stroke="#2c3136" strokeWidth="7" strokeLinecap="round" />
+      <path d="M22 44V66M228 44V66" stroke="#2c3136" strokeWidth="12" strokeLinecap="round" />
+      <rect x="58" y="10" width="134" height="24" rx="10" fill="#59636d" />
+      <path d="M72 14H94M156 14H178" stroke="#ffd75e" strokeWidth="12" strokeLinecap="round" />
+      {/* the cab */}
+      <path d="M50 124V50Q50 20 80 20H170Q200 20 200 50V124Z" fill="#f3f7f9" />
+      <path d="M50 106H200V124H50Z" fill={c.mid} />
+      <path d="M64 58Q125 30 186 58L176 88Q125 74 74 88Z" fill="#8fc3de" />
+      <path d="M84 60L78 76M100 55L94 72" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity="0.75" />
+      <rect x="98" y="91" width="54" height="13" rx="6.500" fill="#f4a32c" />
+      <path d="M70 124H180V136H70Z" fill="#59636d" />
+      {/* the container */}
+      <rect x="42" y="134" width="166" height="206" rx="14" fill={`url(#${id})`} />
+      <path d="M46 168H204M46 304H204" stroke={c.dark} strokeWidth="6" opacity="0.35" />
+      <Sign at="125 236" color={c.dark} size={1.55} />
+      {/* the back, where the cards go in */}
+      <path d="M48 334H202L196 376Q194 390 180 390H70Q56 390 54 376Z" fill={c.dark} />
+      <rect x="74" y="348" width="102" height="26" rx="8" fill="#2b3036" />
+      <path d="M62 382H76M174 382H188" stroke="#e2453c" strokeWidth="9" strokeLinecap="round" />
     </svg>
   )
 }

@@ -4,7 +4,7 @@ import type { Game } from '../game/GameScreen'
 import { PLAYER_PAINT, playerNames, seats } from '../game/players'
 import type { Player, Run } from '../game/run'
 import { useStore } from '../game/store'
-import { WORLDS, WorldRacer } from '../theme/worlds'
+import { WORLDS } from '../theme/worlds'
 import { SwapIcon } from '../ui/icons'
 import { createRace } from './raceScript'
 
@@ -12,6 +12,7 @@ export function raceGame(run: Run): Game {
   const { view, taps, play, swap, squares } = createRace(run)
   const { world } = run.deps
   const names = playerNames(run)
+  const { Racer, Climber = Racer, moves } = WORLDS[world]
 
   return {
     run,
@@ -47,7 +48,7 @@ export function raceGame(run: Run): Game {
             <i key={step} className={`step ${step <= state[who] ? 'done' : ''}`} style={{ '--at': step / squares } as CSSProperties} />
           ))}
           <div className={`racer ${moving === who ? 'moving' : ''}`} style={{ '--at': state[who] / squares } as CSSProperties}>
-            <WorldRacer world={world} paint={PLAYER_PAINT[who]} />
+            <Climber paint={PLAYER_PAINT[who]} />
           </div>
         </div>
       )
@@ -55,7 +56,7 @@ export function raceGame(run: Run): Game {
       return (
         <div className={`race world-${world}`}>
           {column(first)}
-          <div className={`race-middle moves-${WORLDS[world].moves}`}>
+          <div className={`race-middle moves-${moves}`}>
             {lane(first)}
             <div className="race-buttons">
               {sides && <EarButton run={run} wordId={state.targetId} />}

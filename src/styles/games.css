@@ -156,6 +156,15 @@
   --lift: calc(var(--w) * 0.19);
 }
 
+/* Seen from above, on a road. */
+.race-middle.moves-drive {
+  --w: min(16vh, 11vw);
+  --tall: calc(var(--w) * 1.6);
+}
+.moves-drive .lane {
+  background: linear-gradient(90deg, #fff 0 5px, transparent 5px calc(100% - 5px), #fff 0) 50% 0 / calc(100% - 28px) 100% no-repeat, #69737d;
+}
+
 .moves-fly .racer,
 .moves-swim .racer,
 .moves-roll .racer {
@@ -246,6 +255,15 @@
   right: 36%;
   height: 8px;
   margin-bottom: 0;
+  box-shadow: none;
+}
+/* The line in the middle of the road. */
+.moves-drive .step {
+  left: calc(50% - 6px);
+  right: auto;
+  width: 12px;
+  height: 40px;
+  margin-bottom: 14px;
   box-shadow: none;
 }
 

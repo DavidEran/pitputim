@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GameId, PlayedGame, WorldId } from '../db/types'
 import { libraryUrl } from '../library/library'
-import { WorldRacer } from '../theme/worlds'
+import { WORLDS } from '../theme/worlds'
 import { THUMB } from './icons'
 
 /** The names, for the parents. */
@@ -64,6 +64,57 @@ const Svg = ({ children }: { children: ReactNode }) => (
 
 const PIECE = 'M4 14Q4 8 10 8H24Q29 8 28 3A9 9 0 1 1 44 3Q43 8 48 8H62Q68 8 68 14V28Q68 33 73 32A9 9 0 1 1 73 48Q68 47 68 52V66Q68 72 62 72H10Q4 72 4 66Z'
 
+const LANE = { width: 50, height: 106 }
+const SIDE = { green: '#4fa351', orange: '#f29a2e' }
+/** The same skies as in the game (src/styles/games.css). */
+const SKY: Partial<Record<WorldId, [string, string]>> = {
+  vehicles: ['#69737d', '#69737d'],
+  space: ['#262a63', '#6a68b4'],
+  heroes: ['#262a63', '#6a68b4'],
+  sea: ['#8fd6f5', '#2f86cc'],
+}
+
+/** A lane of the race: a way up to the finish. The racer is `up` from the bottom, and what it passed is in its color. */
+function RaceLane({ x, world, paint, up }: { x: number; world: WorldId; paint: 'green' | 'orange'; up: number }) {
+  const { width, height } = LANE
+  const [top, bottom] = SKY[world] ?? ['#93cdf2', '#def1fc']
+  const { Racer, Climber, moves } = WORLDS[world]
+  const floor = height - 6 - up
+  const middle = width / 2
+  // Whoever hops stands on floors. The others follow marks in the middle, nose up.
+  const mark = Climber ? `M${middle} -4V-11` : moves === 'hop' ? `M7 0H${width - 7}` : `M${middle - 6} 0H${middle + 6}`
+  return (
+    <g transform={`translate(${x} 2)`}>
+      <linearGradient id="race-way" x2="0" y2="1">
+        <stop stopColor={top} />
+        <stop offset="1" stopColor={bottom} />
+      </linearGradient>
+      <clipPath id="race-lane">
+        <rect width={width} height={height} rx="9" />
+      </clipPath>
+      <g clipPath="url(#race-lane)">
+        <rect width={width} height={height} fill="url(#race-way)" />
+        {Array.from({ length: 20 }, (_, i) => (
+          <rect key={i} x={(i % 10) * 5} y={Math.floor(i / 10) * 5} width="5" height="5" fill={(i + Math.floor(i / 10)) % 2 ? '#2c3136' : '#fff'} />
+        ))}
+      </g>
+      {[0, 18, 36, 54, 72].map((at) => (
+        <path key={at} d={mark} transform={`translate(0 ${height - 6 - at})`} stroke={at <= up ? SIDE[paint] : '#fff'} strokeWidth="4" strokeLinecap="round" />
+      ))}
+      <rect width={width} height={height} rx="9" fill="none" stroke={SIDE[paint]} strokeWidth="3" />
+      {Climber ? (
+        <Climber paint={paint} x={middle - 16} y={floor - 51} width={32} height={51} />
+      ) : moves === 'hop' ? (
+        <Racer paint={paint} x={middle - 21} y={floor - 28} width={42} height={26} />
+      ) : (
+        <g transform={`rotate(90 ${middle} ${floor - 24})`}>
+          <Racer paint={paint} x={middle - 24} y={floor - 39} width={48} height={30} />
+        </g>
+      )}
+    </g>
+  )
+}
+
 /** What each game's button shows. The child knows the games by these pictures. */
 export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
   switch (game) {
@@ -91,19 +142,8 @@ export function GameArt({ game, world }: { game: GameId; world: WorldId }) {
     case 'race':
       return (
         <Svg>
-          {[8, 84].map((x) => (
-            <g key={x} transform={`translate(${x} 2)`}>
-              <rect width="68" height="106" rx="12" fill="#ffffff45" />
-              <path d="M8 104H60M8 70H60M8 36H60" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-              {[0, 1, 2, 3, 4, 5].flatMap((c) =>
-                [0, 1].map((r) => (
-                  <rect key={`${c}${r}`} x={4 + c * 10} y={r * 6} width="10" height="6" fill={(c + r) % 2 ? '#2c3136' : '#fff'} />
-                )),
-              )}
-            </g>
-          ))}
-          <WorldRacer world={world} paint="green" x={87} y={33} width={62} height={39} />
-          <WorldRacer world={world} paint="orange" x={11} y={67} width={62} height={39} />
+          <RaceLane x={24} world={world} paint="orange" up={0} />
+          <RaceLane x={86} world={world} paint="green" up={36} />
         </Svg>
       )
     case 'puzzle':

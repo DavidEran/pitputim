@@ -2,12 +2,14 @@ import type { ComponentType } from 'react'
 import type { WorldId } from '../db/types'
 import { PAINTS, type Paint, type RacerProps } from './paint'
 import { Ball, Dino, Dolphin, Hero, Lion, Rocket, Unicorn } from './Racers'
-import { Truck } from './Truck'
+import { Truck, TruckFromAbove } from './Truck'
 
 /** What a child is into (spec §12): the racer, the stickers and the celebration. */
 export interface World {
   name: string
   Racer: ComponentType<RacerProps>
+  /** On the way up in the race: a car heads where the road goes. */
+  Climber?: ComponentType<RacerProps>
   /** How the racer gets around: see the styles. */
   moves: 'drive' | 'fly' | 'hop' | 'swim' | 'roll'
   stickers: string[]
@@ -19,6 +21,7 @@ export const WORLDS: Record<WorldId, World> = {
   vehicles: {
     name: 'כלי רכב',
     Racer: Truck,
+    Climber: TruckFromAbove,
     moves: 'drive',
     stickers: ['🚛', '🚚', '🚜', '🚒', '🚌', '🚑', '🚓', '🏎️', '🚗', '🚂', '🚁', '✈️', '⛵', '🚲', '🏍️', '🚧'],
     party: ['🚗', '⭐', '🚦'],
