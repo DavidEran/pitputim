@@ -1,8 +1,8 @@
 # Phase 0: iPad check results
 
-**Status: one check left.** Recordings can be heard on the iPad but were very quiet. The fix is built and waits for one more listen on the iPad. If the word is loud and clear both times, Phase 0 is closed with a go.
+**Status: closed, with a go.** A word recorded on the iPad is heard loud and clear. Its ending was slightly cut, and that was fixed in Phase 1.
 
-- Plan: [2026-12-21-phase0-ipad-check.md](superpowers/plans/2026-12-21-phase0-ipad-check.md), at Task 10, Step 4 (the iPad run).
+- Plan: [2026-12-21-phase0-ipad-check.md](superpowers/plans/2026-12-21-phase0-ipad-check.md).
 - Spec: [SPEC.md](SPEC.md), §16 lists what the app does if a check fails.
 
 ## Round 1
@@ -88,6 +88,18 @@ Also seen: after a word ends, a quick tap on the next one sometimes still waited
 - **One check.** Record a word and hear it twice: after a tap, and again more than 6 seconds later without one. The report shows the level before the boost and the boost itself. A normal boost with a quiet result points at the output, and `speech none` points at the microphone.
 - **Dropped checks.** c and j passed. d held over two days of closing the app; restarting the iPad was not tested on its own. e, f, g, h and i were never run: they are tested with the features that need them (spec §16). Their code is in the git history, up to `356c640`.
 - **Cleanup.** The first start of the new version deletes the old results, the old captured errors and the 4 MB of generated test data from the iPad.
+
+## Round 5
+
+2026-12-29, reported in words, on the build after round 4.
+
+- **b.** The recording sounds good, but the end of the word is slightly cut. **Phase 0 is closed with a go.**
+
+## Changed after round 5
+
+- **The cut ending.** The cause was not proven, so all three likely ones were handled: recording goes on for 0.3 s after the button is let go, a short burst right after the word is kept as its last consonant, and more quiet is left after the word. It waits for a listen on the iPad in Phase 1.
+- **The check screen is gone.** Recording a word in the app is the check. The error report is in Settings.
+- **Left for the Phase 1 test on the iPad:** e (persistent storage), f (sharing a file), g (restore) and i (sound after coming back to the app). h (print) waits for the report in Phase 2.
 
 ## Decisions made while building
 

@@ -56,12 +56,16 @@ describe('cards', () => {
     expect(await db.images.where('wordId').equals(id).count()).toBe(2)
   })
 
-  test('a deleted set is no longer chosen for practice', async () => {
+  test('a new set joins the ones chosen for practice, and a deleted one leaves them', async () => {
     const child = await store.createChild({ name: '', gender: 'boy', teachByDefault: true })
-    const [a, b] = [await store.createSet('a'), await store.createSet('b')]
-    await store.updateSettings(child, { practiceScope: { mode: 'custom', setIds: [a.id, b.id], categories: [] } })
+    const chosen = async () => (await store.getChild())!.settings.practiceScope
+    const a = await store.createSet('a')
+    expect(await chosen()).toEqual({ mode: 'auto' })
+    await store.updateSettings(child, { practiceScope: { mode: 'custom', setIds: [a.id], categories: [] } })
+    const b = await store.createSet('b')
+    expect(await chosen()).toMatchObject({ setIds: [a.id, b.id] })
     await store.deleteSet(a.id)
-    expect((await store.getChild())!.settings.practiceScope).toMatchObject({ setIds: [b.id] })
+    expect(await chosen()).toMatchObject({ setIds: [b.id] })
   })
 
   test('a word has one opposite, linked both ways', async () => {

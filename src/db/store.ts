@@ -54,6 +54,7 @@ export async function loadGameData(): Promise<GameData> {
   return { sets, words, images, trials, sessions, recaps, uses }
 }
 
+/** A new set. When the parent practices only chosen sets, it joins them: new cards are there to be played. */
 export async function createSet(name: string): Promise<CardSet> {
   const set: CardSet = {
     id: newId(),
@@ -63,7 +64,12 @@ export async function createSet(name: string): Promise<CardSet> {
     pinned: false,
     archived: false,
   }
-  await db.sets.add(set)
+  await db.transaction('rw', db.sets, db.children, async () => {
+    await db.sets.add(set)
+    await db.children.toCollection().modify(({ settings: { practiceScope: scope } }) => {
+      if (scope?.mode === 'custom' && scope.setIds.length) scope.setIds.push(set.id)
+    })
+  })
   return set
 }
 
