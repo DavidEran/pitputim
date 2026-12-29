@@ -1,6 +1,6 @@
 # Phase 0: iPad check results
 
-**Status: in progress.** Rounds 1–3 are recorded below. Text-to-speech was dropped after round 3, so check a is closed. Still open: b with the new listening test, d's restart step, and e–i, which have not run yet. The go/no-go decision waits for them.
+**Status: one check left.** Recordings can be heard on the iPad but were very quiet. The fix is built and waits for one more listen on the iPad. If the word is loud and clear both times, Phase 0 is closed with a go.
 
 - Plan: [2026-12-21-phase0-ipad-check.md](superpowers/plans/2026-12-21-phase0-ipad-check.md), at Task 10, Step 4 (the iPad run).
 - Spec: [SPEC.md](SPEC.md), §16 lists what the app does if a check fails.
@@ -74,9 +74,24 @@ Also seen: after a word ends, a quick tap on the next one sometimes still waited
 
 - **Check i** plays a low tone through the context and a high one through the element.
 
+## Round 4
+
+2026-12-29, reported in words, without the text report. The build was probably `356c640`, which was live at the time.
+
+- **b.** The recording is heard, but very quietly. Which of the four sounds were heard was not reported.
+- The list of checks was too long. **Decision: keep only what is necessary.**
+
+## Changed after round 4
+
+- **Loudness.** Recordings peaked at 0.0 dB in rounds 2 and 3 and were still quiet, so raising them to their peak can't help. The likely cause is a short loud click, such as the tap on the screen, next to quiet speech. This is not proven. Every recording is now trimmed, its speech is brought to a fixed level, and a limiter holds the peaks. Echo cancellation and noise suppression are off.
+- **Playback.** Everything plays through the shared audio element, which was heard in round 2. The audio context is only a fallback.
+- **One check.** Record a word and hear it twice: after a tap, and again more than 6 seconds later without one. The report shows the level before the boost and the boost itself. A normal boost with a quiet result points at the output, and `speech none` points at the microphone.
+- **Dropped checks.** c and j passed. d held over two days of closing the app; restarting the iPad was not tested on its own. e, f, g, h and i were never run: they are tested with the features that need them (spec §16). Their code is in the git history, up to `356c640`.
+- **Cleanup.** The first start of the new version deletes the old results, the old captured errors and the 4 MB of generated test data from the iPad.
+
 ## Decisions made while building
 
-These went beyond the plan or settled something it left open. Each one says what it costs if it turns out wrong.
+Some of these belong to checks that are gone now. These went beyond the plan or settled something it left open. Each one says what it costs if it turns out wrong.
 
 - Work happens on `main`, which is also what deploys. Cost: commits move to a branch later.
 - The final code review was done by the author of the code, not by a fresh reviewer. Cost: a weaker review.
@@ -95,9 +110,6 @@ These went beyond the plan or settled something it left open. Each one says what
 
 ## Known small issues, not fixed
 
-- A saved result with damaged fields would crash the report.
-- `audio.unlock` waits for the audio context with no time limit, so playback in check b can hang while iOS keeps the context interrupted.
-- Check d's database calls have no time limit. If the database never opens, the card stays silent with its buttons disabled.
-- Check g reads the whole picked file into memory, so a very large video could be too much for the iPad.
 - With Safari's "Block All Cookies" on, the app shows its error screen, because `sessionStorage` is not guarded.
-- `StandaloneCheck` repeats `isStandalone()`, the report reads captured errors only when it renders, and `PortraitOverlay` keeps `role="alert"` while hidden.
+- `PortraitOverlay` keeps `role="alert"` while hidden.
+- `audio.unlock` waits for the audio context to resume with no time limit. Playback does not wait for it.

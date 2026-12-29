@@ -1,69 +1,57 @@
 import { expect, test } from 'vitest'
-import { CHECKS } from './checks'
-import { buildReport, formatClock, formatStamp, formatStampSeconds, type ReportEnv } from './report'
-import { emptyState, setDeviceNote, setFacts, setNote, setVerdict } from './store'
+import { buildReport, type CheckRound, type ReportEnv } from './report'
 
 const env: ReportEnv = {
   appVersion: '0.0.1',
   buildSha: 'abc1234',
   userAgent: 'UA-TEST',
-  screen: '1180×820 @2x',
+  screen: '1024×1366 @2x',
   standalone: true,
-  now: new Date(2026, 11, 21, 20, 5).getTime(),
+  now: new Date(2026, 11, 29, 20, 5).getTime(),
+}
+const recording = {
+  blob: new Blob([new Uint8Array(2048)], { type: 'audio/wav' }),
+  mime: 'audio/mp4',
+  durationMs: 1500,
+  tracksEnded: true,
 }
 
-test('formatStamp uses local time', () => {
-  expect(formatStamp(new Date(2026, 11, 21, 20, 5).getTime())).toBe('2026-12-21 20:05')
-})
-
-test('the header has the date, version, device and user agent', () => {
-  const text = buildReport(setDeviceNote(emptyState(), 'iPad Air, iPadOS 18.2'), env, [])
-  expect(text).toContain('תאריך: 2026-12-21 20:05')
+test('an empty round says there is no answer yet', () => {
+  const text = buildReport({ plays: [] }, env, [])
+  expect(text).toContain('תאריך: 2026-12-29 20:05')
   expect(text).toContain('גרסה: 0.0.1 (abc1234)')
-  expect(text).toContain('מכשיר: iPad Air, iPadOS 18.2')
-  expect(text).toContain('UA-TEST')
+  expect(text).toContain('תשובה: אין עדיין')
+  expect(text).toContain('שגיאות: אין')
 })
 
-test('lists the nine checks in order with their verdicts', () => {
-  let s = setVerdict(emptyState(), 'b', 'pass', 1)
-  s = setVerdict(s, 'c', 'fail', 1)
-  const headings = buildReport(s, env, [])
-    .split('\n')
-    .filter((line) => /^[a-j]\. /.test(line))
-  expect(headings.map((line) => line[0])).toEqual(['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'])
-  expect(headings[0]).toBe(`b. ${CHECKS[0].title}: ✓ עבד`)
-  expect(headings[1]).toBe(`c. ${CHECKS[1].title}: ✗ לא עבד`)
-  expect(headings[2]).toBe(`d. ${CHECKS[2].title}: – לא נבדק`)
+test('a full round shows the levels, both plays and the answer', () => {
+  const round: CheckRound = {
+    recording: { ...recording, levels: { peakDb: 0, speechDb: -38.24, gainDb: 23.24 } },
+    plays: [
+      { outcome: 'ended', ms: 1210, via: 'player' },
+      { outcome: 'ended', ms: 1200, via: 'context', error: 'NotAllowedError: refused' },
+    ],
+    answer: 'weak',
+  }
+  const lines = buildReport(round, env, []).split('\n')
+  expect(lines).toContain('תשובה: נשמע חלש')
+  expect(lines).toContain('recorded: 1500 ms, audio/mp4, mic released: yes')
+  expect(lines).toContain('clip: 2 KB, audio/wav')
+  expect(lines).toContain('levels: peak 0.0 dB, speech -38.2 dB, boost 23.2 dB')
+  expect(lines).toContain('play 1: ended 1210 ms, player')
+  expect(lines).toContain('play 2: ended 1200 ms, context, NotAllowedError: refused')
 })
 
-test('facts and the note sit under their check, in order', () => {
-  let s = setFacts(emptyState(), 'b', { mime: 'audio/mp4', heard: '1, 3' }, 1)
-  s = setNote(s, 'b', 'a bit quiet', 2)
-  const lines = buildReport(s, env, []).split('\n')
-  const at = lines.findIndex((line) => line.startsWith('b. '))
-  expect(lines.slice(at + 1, at + 4)).toEqual([
-    '   mime: audio/mp4',
-    '   heard: 1, 3',
-    '   הערה: a bit quiet',
-  ])
-  expect(lines[at + 4].startsWith('c. ')).toBe(true)
+test('no speech, failed leveling and a failed recording are spelled out', () => {
+  const quiet = { ...recording, levels: { peakDb: -60, speechDb: null, gainDb: 0 } }
+  expect(buildReport({ recording: quiet, plays: [] }, env, [])).toContain('speech none, boost 0.0 dB')
+  const failed = { ...recording, levelError: 'EncodingError: no' }
+  expect(buildReport({ recording: failed, plays: [] }, env, [])).toContain('leveling failed: EncodingError: no')
+  expect(buildReport({ plays: [], error: 'NotAllowedError: mic' }, env, [])).toContain('error: NotAllowedError: mic')
 })
 
-test('the errors section', () => {
-  expect(buildReport(emptyState(), env, [])).toContain('שגיאות: אין')
-  const text = buildReport(emptyState(), env, [
-    { ts: env.now, where: 'window', message: 'boom' },
-    { ts: env.now, where: 'promise', message: 'nope' },
-  ])
-  expect(text).toContain('שגיאות (2):')
+test('captured errors are listed', () => {
+  const text = buildReport({ plays: [] }, env, [{ ts: env.now, where: 'window', message: 'boom' }])
+  expect(text).toContain('שגיאות (1):')
   expect(text).toContain('[window] boom')
-  expect(text).toContain('[promise] nope')
-})
-
-test('formatClock gives local time with seconds', () => {
-  expect(formatClock(new Date(2026, 11, 21, 9, 5, 7).getTime())).toBe('09:05:07')
-})
-
-test('formatStampSeconds gives the local date and time with seconds', () => {
-  expect(formatStampSeconds(new Date(2026, 11, 21, 9, 5, 7).getTime())).toBe('2026-12-21 09:05:07')
 })

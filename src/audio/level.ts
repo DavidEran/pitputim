@@ -9,7 +9,3 @@ export function peakDb(channels: ArrayLike<number>[]): number {
   }
   return max > 0 ? 20 * Math.log10(max) : -Infinity
 }
-
-export function formatPeak(db: number): string {
-  return Number.isFinite(db) ? `${db.toFixed(1)} dB` : 'silent'
-}

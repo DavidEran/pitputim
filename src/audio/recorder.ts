@@ -1,4 +1,8 @@
+import { describeError } from '../platform/errors'
 import { audio } from './audio'
+import { peakDb } from './level'
+import { normalizeSpeech } from './loudness'
+import { encodeWav } from './wav'
 
 /**
  * Microphone recording for word clips (spec §4.1). iPad Safari records AAC in
@@ -13,13 +17,41 @@ export const WORD_MAX_MS = 4000
 /** How long to wait for the recorder's 'stop' event before using what it has. */
 const STOP_WATCHDOG_MS = 2000
 
+/** How long leveling may take before the clip is kept as recorded. */
+const LEVEL_TIMEOUT_MS = 4000
+
+/**
+ * Plain microphone sound. Echo cancellation and noise suppression are for calls,
+ * and are suspected of making recordings quiet on the iPad.
+ */
+const MIC: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: true,
+}
+
+/** Enough for speech, and small enough to store and back up: about 190 KB for 4 s. */
+const CLIP_RATE = 24000
+
 export function pickRecorderMime(isTypeSupported: (type: string) => boolean): string | undefined {
   return RECORDER_MIME_PREFERENCE.find((type) => isTypeSupported(type))
 }
 
+/** What leveling did to a recording, in dB. For the diagnostics report. */
+export interface ClipLevels {
+  peakDb: number
+  /** The speech before the boost, or null if no speech was found. */
+  speechDb: number | null
+  gainDb: number
+}
+
 export interface Recording {
+  /** The clip to keep: leveled and trimmed, or as recorded if that failed. */
   blob: Blob
+  /** What the browser recorded. */
   mime: string
+  levels?: ClipLevels
+  levelError?: string
   durationMs: number
   /** Every microphone track ended, so the iPad's microphone indicator turns off. */
   tracksEnded: boolean
@@ -28,6 +60,17 @@ export interface Recording {
 export interface RecordingSession {
   /** Stops recording, if it has not stopped itself, and releases the microphone. Safe to call twice. */
   stop(): Promise<Recording>
+}
+
+/** Decodes a recording, levels its speech, trims it, and encodes it as WAV. */
+async function levelClip(raw: Blob): Promise<{ blob: Blob; levels: ClipLevels }> {
+  const decoded = await new OfflineAudioContext(1, 1, CLIP_RATE).decodeAudioData(await raw.arrayBuffer())
+  const samples = decoded.getChannelData(0)
+  const { samples: out, speechDb, gainDb } = normalizeSpeech(samples, decoded.sampleRate)
+  return {
+    blob: encodeWav(out, decoded.sampleRate),
+    levels: { peakDb: peakDb([samples]), speechDb, gainDb },
+  }
 }
 
 type WithAudioSession = Navigator & { audioSession?: { type: string } }
@@ -54,7 +97,7 @@ export async function startRecording(maxMs: number): Promise<RecordingSession> {
 
   let stream: MediaStream
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream = await navigator.mediaDevices.getUserMedia({ audio: MIC })
   } catch (e) {
     restoreSession()
     throw e
@@ -99,15 +142,19 @@ export async function startRecording(maxMs: number): Promise<RecordingSession> {
           recorderError ??= e
         }
       }
-      result = Promise.race([stopped, delay(STOP_WATCHDOG_MS)]).then(() => {
+      result = Promise.race([stopped, delay(STOP_WATCHDOG_MS)]).then(async () => {
         const tracksEnded = releaseMic()
         if (recorderError) throw recorderError
         const type = recorder.mimeType || mime || ''
-        return {
-          blob: new Blob(chunks, type ? { type } : undefined),
-          mime: type,
-          durationMs: Math.round(stoppedAt - startedAt),
-          tracksEnded,
+        const raw = new Blob(chunks, type ? { type } : undefined)
+        const details = { mime: type, durationMs: Math.round(stoppedAt - startedAt), tracksEnded }
+        try {
+          const late = delay(LEVEL_TIMEOUT_MS).then(() => {
+            throw new Error('leveling timed out')
+          })
+          return { ...details, ...(await Promise.race([levelClip(raw), late])) }
+        } catch (e) {
+          return { ...details, blob: raw, levelError: describeError(e) }
         }
       })
     }

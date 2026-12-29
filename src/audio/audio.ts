@@ -1,5 +1,4 @@
 import { describeError } from '../platform/errors'
-import { peakDb } from './level'
 import { createPlayer, type PlayerResult } from './player'
 import { encodeWav, toneSamples } from './wav'
 
@@ -11,6 +10,11 @@ import { encodeWav, toneSamples } from './wav'
 
 const TONE_LEVEL = 0.35
 const WAV_RATE = 24000
+
+export interface PlayResult extends PlayerResult {
+  /** 'context' means the player failed and the audio context played instead. */
+  via: 'player' | 'context'
+}
 
 let ctx: AudioContext | null = null
 let locked = true
@@ -58,13 +62,6 @@ export const audio = {
   /** 'none' until the first unlock creates the context. iOS may report 'interrupted'. */
   contextState: (): string => (ctx ? ctx.state : 'none'),
 
-  /** State, sample rate and session type, for the diagnostics report. */
-  describeContext(): string {
-    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
-    const rate = ctx ? ` ${ctx.sampleRate} Hz` : ''
-    return `ctx ${audio.contextState()}${rate}, session ${session?.type ?? 'unsupported'}`
-  },
-
   /**
    * Drops the context, so the next tap's unlock() makes a fresh one. The recorder
    * calls this when it releases the microphone: on the iPad, a context that lived
@@ -103,45 +100,43 @@ export const audio = {
     }
   },
 
-  /** A short synthesized tone with a soft envelope. */
-  playTone(freq = 660, ms = 300): Promise<void> {
-    const c = context()
-    const osc = c.createOscillator()
-    const gain = c.createGain()
-    const t = c.currentTime
-    const end = t + ms / 1000
-    osc.type = 'sine'
-    osc.frequency.value = freq
-    gain.gain.setValueAtTime(0.0001, t)
-    gain.gain.exponentialRampToValueAtTime(TONE_LEVEL, t + 0.02)
-    gain.gain.exponentialRampToValueAtTime(0.0001, end)
-    osc.connect(gain).connect(c.destination)
-    return settleWithin(ms + 500, (done) => {
-      osc.onended = done
-      osc.start(t)
-      osc.stop(end + 0.02)
-    })
-  },
+  /** Plays a recorded clip to its end. */
+  playClip: (clip: Blob): Promise<PlayResult> => play(clip),
 
-  /** Decodes and plays a recording, and measures its loudest sample. Throws if the browser can't decode it. */
-  async playBlob(blob: Blob): Promise<{ durationMs: number; peakDb: number }> {
+  /** A short synthesized tone that fades out. */
+  playTone: (freq = 660, ms = 300): Promise<PlayResult> =>
+    play(encodeWav(toneSamples(freq, ms, WAV_RATE, TONE_LEVEL), WAV_RATE)),
+}
+
+/**
+ * Plays through the audio element: on the iPad it was heard after a recording,
+ * and the context was not. The context is only the fallback for a refusal.
+ */
+async function play(clip: Blob): Promise<PlayResult> {
+  const result = await player.play(clip)
+  if (result.outcome !== 'error') return { ...result, via: 'player' }
+  const start = performance.now()
+  const done = (outcome: PlayResult['outcome'], error?: string): PlayResult => ({
+    outcome,
+    ms: Math.round(performance.now() - start),
+    via: 'context',
+    error: [result.error, error].filter(Boolean).join('; '),
+  })
+  try {
     const c = context()
-    const buffer = await c.decodeAudioData(await blob.arrayBuffer())
-    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
     const source = c.createBufferSource()
-    source.buffer = buffer
+    source.buffer = await c.decodeAudioData(await clip.arrayBuffer())
     source.connect(c.destination)
-    await settleWithin(buffer.duration * 1000 + 1000, (done) => {
-      source.onended = done
+    let ended = false
+    await settleWithin(source.buffer.duration * 1000 + 1000, (settle) => {
+      source.onended = () => {
+        ended = true
+        settle()
+      }
       source.start()
     })
-    return { durationMs: Math.round(buffer.duration * 1000), peakDb: peakDb(channels) }
-  },
-
-  /** Plays a recording through the shared audio element instead of the context. */
-  playBlobWithElement: (blob: Blob): Promise<PlayerResult> => player.play(blob),
-
-  /** The tone of playTone, rendered to a WAV file and played through the audio element. */
-  playToneWithElement: (freq = 660, ms = 300): Promise<PlayerResult> =>
-    player.play(encodeWav(toneSamples(freq, ms, WAV_RATE, TONE_LEVEL), WAV_RATE)),
+    return done(ended ? 'ended' : 'timeout')
+  } catch (e) {
+    return done('error', describeError(e))
+  }
 }

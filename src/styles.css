@@ -317,33 +317,12 @@ button {
   display: flex;
   align-items: center;
   gap: 16px;
+  margin-bottom: 16px;
 }
 
 .diag-header h1 {
   margin: 0;
   font-size: 26px;
-}
-
-.diag-intro {
-  color: var(--muted);
-}
-
-.device-note {
-  display: grid;
-  gap: 6px;
-  margin: 16px 0 24px;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-.device-note input,
-.note-input {
-  min-height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 12px;
-  background: var(--card);
-  color: var(--ink);
 }
 
 .check-card {
@@ -353,47 +332,6 @@ button {
   border-radius: 14px;
   padding: 16px 20px;
   margin-bottom: 16px;
-}
-
-.check-card.verdict-pass {
-  border-inline-start-color: var(--green);
-}
-
-.check-card.verdict-fail {
-  border-inline-start-color: var(--red);
-}
-
-.check-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.check-head h2 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.check-id {
-  display: inline-block;
-  min-width: 28px;
-  color: var(--muted);
-  font-family: ui-monospace, Menlo, monospace;
-}
-
-.verdict-badge {
-  font-size: 14px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.verdict-pass .verdict-badge {
-  color: var(--green-dark);
-}
-
-.verdict-fail .verdict-badge {
-  color: var(--red);
 }
 
 .check-steps {
@@ -407,65 +345,6 @@ button {
   align-items: center;
   gap: 10px;
   margin: 12px 0;
-}
-
-.facts {
-  margin: 12px 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #f6f2ea;
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 13px;
-  text-align: left;
-}
-
-.facts div {
-  display: flex;
-  gap: 8px;
-}
-
-.facts dt {
-  color: var(--muted);
-  flex: none;
-}
-
-.facts dt::after {
-  content: ':';
-}
-
-.facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.verdict-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.verdict-row .note-input {
-  flex: 1;
-  min-width: 200px;
-}
-
-.verdict-pass.selected {
-  background: var(--green);
-  border-color: var(--green);
-  color: #fff;
-}
-
-.verdict-fail.selected {
-  background: var(--red);
-  border-color: var(--red);
-  color: #fff;
-}
-
-.if-fails {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .report textarea {
@@ -495,12 +374,6 @@ button {
   font-weight: 700;
 }
 
-.phrase-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .hold-button {
   min-height: 64px;
   min-width: 240px;
@@ -516,113 +389,24 @@ button {
   color: #fff;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.pick-button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 64px;
-  cursor: pointer;
-}
-
-.pick-button.busy {
-  opacity: 0.5;
-}
-
-.photo-compare {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-}
-
-.photo-compare figure {
-  flex: 1;
-  margin: 0;
-  text-align: center;
-}
-
-.photo-compare img {
-  width: 100%;
-  height: 220px;
-  object-fit: contain;
-  border-radius: 10px;
-  background: #f6f2ea;
-}
-
-.photo-compare figcaption {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.button-column {
+.check-answer {
   display: grid;
-  gap: 8px;
-  justify-items: start;
+  gap: 10px;
 }
 
-.standalone-status {
+.check-answer h2 {
   margin: 0;
-  font-weight: 600;
+  font-size: 18px;
 }
 
-.print-sample {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  background: #fff;
+.answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.print-sample h3 {
-  margin: 0 0 8px;
-}
-
-.print-sample table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.print-sample th,
-.print-sample td {
-  border: 1px solid var(--line);
-  padding: 6px 10px;
-  text-align: start;
-}
-
-/* Print only the sample: hide every element that neither is it, holds it, nor sits inside it. */
-@media print {
-  body {
-    background: #fff;
-  }
-
-  body *:not(.print-sample, .print-sample *, :has(.print-sample)) {
-    display: none !important;
-  }
-
-  body *:has(.print-sample) {
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    max-width: none !important;
-    background: none !important;
-    box-shadow: none !important;
-  }
-
-  .print-sample {
-    border: 0;
-    padding: 0;
-  }
-
-  .print-sample th,
-  .print-sample td {
-    border-color: #999;
-  }
+.answer.selected {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
 }

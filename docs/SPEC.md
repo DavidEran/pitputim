@@ -73,8 +73,9 @@ The app's only voice is the parents' own recordings. There is no text-to-speech:
 
 A word with no recording is **silent**, and stays in play: the parent says it. The target word appears in small text near the top corner, for the parent (the child isn't expected to read). The ear button is hidden for a silent word.
 
-- **Recording:** `getUserMedia` + `MediaRecorder`, with the mimeType picked by `MediaRecorder.isTypeSupported` (Safari: `audio/mp4`). Hold to record, then play back to confirm or re-record. Limits: 4 s for a word or a prompt, 8 s for a sentence. Release the microphone after each recording. No auto-trim in v1.
-- **Playback** must start without a tap of its own, since games play words in sequence. Two engines can do it: the Web Audio context, and one shared audio element that is primed inside a tap. Phase 0 check b decides which one plays recordings and synthesized sounds.
+- **Recording:** `getUserMedia` + `MediaRecorder`, with the mimeType picked by `MediaRecorder.isTypeSupported` (Safari: `audio/mp4`). Hold to record, then play back to confirm or re-record. Limits: 4 s for a word or a prompt, 8 s for a sentence. Release the microphone after each recording. Echo cancellation and noise suppression are off: they are meant for calls, and are suspected of making recordings quiet on the iPad.
+- **Leveling:** the iPad's raw recordings peak at full scale but sound very quiet, so every recording is leveled before it is stored. Silence and clicks at both ends are trimmed, the level of the speech itself is brought to −15 dB (a boost of at most 30 dB), and a limiter keeps peaks below −1 dB. The result is stored as mono WAV, about 190 KB for 4 s. If leveling fails, the recording is kept as it was.
+- **Playback** must start without a tap of its own, since games play words in sequence. Recordings and synthesized sounds play through one shared audio element that is primed inside a tap: on the iPad it was heard after a recording, while the Web Audio context was silent. The context is only the fallback, for when the element refuses to play.
 - **Prompt pack:** the parent records the fixed phrases below once, in first-run setup or later in Settings, about two minutes in all. Only the forms for the child's gender are asked for. A prompt with no recording is silent: its text appears in small print for the parent, and the game continues with its sound and animation.
 
 | Key | Boy | Girl | Used in |
@@ -102,7 +103,7 @@ A word with no recording is **silent**, and stays in play: the parent says it. T
 
 - Vehicles, track backgrounds, reveal covers, celebrations and naming animations are original SVG made for this project, with separately animatable parts (for example the garbage truck's lifter and bin). Motion uses CSS or the Web Animations API.
 - Stickers are the iPad's built-in emoji, listed per theme and shown large with a white sticker outline and a shadow. No image files are shipped for them.
-- Sounds (correct-tap chime, vehicle sounds, whoosh, celebration) are synthesized with the Web Audio API. No audio files.
+- Sounds (correct-tap chime, vehicle sounds, whoosh, celebration) are synthesized in code. No audio files.
 
 ## 5. App structure
 
@@ -426,7 +427,7 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 
 ## 13. Backup and restore (MVP)
 
-- **Backup** exports the whole database, including image and audio blobs, as one `.vocabbackup` file (a zip with `data.json` and `blobs/<id>`), through the share sheet (`navigator.share({ files })`) to Files or AirDrop. It takes two taps: "הכנת גיבוי" builds the file, then "שיתוף" shares it, so the share call happens inside a fresh tap, as iOS requires. If Phase 0 shows that file sharing fails, fall back to whatever download approach Phase 0 found working.
+- **Backup** exports the whole database, including image and audio blobs, as one `.vocabbackup` file (a zip with `data.json` and `blobs/<id>`), through the share sheet (`navigator.share({ files })`) to Files or AirDrop. It takes two taps: "הכנת גיבוי" builds the file, then "שיתוף" shares it, so the share call happens inside a fresh tap, as iOS requires. If file sharing fails on the iPad, fall back to a download link.
 - The parent area shows a banner when the last backup is more than 7 days old, or when there is data and no backup yet.
 - **Restore:** pick a file (`<input type="file">` with no type filter, since iOS doesn't know the extension), validate it, preview the counts (sets, words, images, recordings, trials, play days), confirm, and replace everything. Never merge silently. Before replacing, offer to back up the current data.
 - `data.json` carries a `schemaVersion`; restore migrates older versions forward.
@@ -448,22 +449,25 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 
 ## 16. Build phases
 
-**Phase 0: iPad capability check (go/no-go, one evening).** Build the real app skeleton (Vite + React + manifest + service worker + the GitHub Actions deploy) with a diagnostics screen, deploy it to GitHub Pages, add it to the iPad home screen, and run each check in standalone mode:
+**Phase 0: iPad capability check (go/no-go, one evening).** Build the real app skeleton (Vite + React + manifest + service worker + the GitHub Actions deploy), deploy it to GitHub Pages, add it to the iPad home screen, and check it in standalone mode. The first rounds had ten checks. After round 4 they were cut to the one that can still stop the project:
 
-| | Check | If it fails |
-|---|---|---|
-| a | Hebrew TTS | Dropped: it works, but doesn't sound good enough (§4.1) |
-| b | Mic recording, and playback through each engine, with and without a tap | recordings are the only voice, so this matters most: every word is silent and the parent says it |
-| c | Camera and photo-library input | if only the camera fails: photograph with the Camera app and pick from the library; if both fail: blocker |
-| d | IndexedDB blobs survive closing the app and restarting the iPad | store ArrayBuffers instead of Blobs; if data is lost entirely: blocker |
-| e | `storage.persist()` result and `estimate()` | lean harder on the backup reminder |
-| f | Share-sheet export of a ~20 MB file to Files and to AirDrop | try a download link; adjust §13 |
-| g | Restore: pick that file back from Files | adjust §13 |
-| h | `window.print()` | export the SLP report as a file |
-| i | Audio still works after the app returns from the background | unlock again on resume |
-| j | Standalone detection works, and Safari shows separate (empty) storage | — |
+| Check | If it fails |
+|---|---|
+| Record a word, then hear it twice, loud and clear: once after a tap, and once more than 6 s later without one | recordings are the only voice, so this matters most: every word is silent and the parent says it |
 
-The diagnostics screen produces a copyable text report, and stays in the app afterwards under Settings, so other families can check their own iPad. Record the results in `docs/phase0.md` (device model and iPadOS version only, nothing personal).
+The rest is settled, or is tested as part of the feature that needs it:
+
+| Subject | Where it stands |
+|---|---|
+| Hebrew TTS | Dropped: it works, but doesn't sound good enough (§4.1) |
+| Camera and photo library, standalone detection | Passed |
+| Stored data survives closing the app | Passed over two days. Restarting the iPad was not tested on its own. |
+| `storage.persist()` and `estimate()` | Called in first-run setup (§4). If it is refused, lean harder on the backup reminder. |
+| Share-sheet export, and restore from a file | Tested once with the real backup (§13). If sharing fails, try a download link. |
+| Audio after the app returns from the background | Seen in normal use of the first mini-game. If it fails, unlock again on resume. |
+| `window.print()` | Tested with the SLP report in Phase 2. If it fails, export the report as a file. |
+
+The check stays in the parent area, so other families can try their own iPad. It produces a copyable text report. Results are in `docs/phase0.md` (device model and iPadOS version only, nothing personal).
 
 **Phase 1: MVP.** First-run setup, the main screen with its recommendation, card entry, all seven mini-games, the naming prompt, the card-count and distractor rules, stickers and the album, the daily recap, the "heard it" log, full logging, backup and restore, the basic progress table and mini-games summary, the garbage-truck theme, and a Hebrew README for parents. Build order, so the family can start photographing cards early: data layer → card entry → engine (pure TS + tests) → Find → Race → Scratch-reveal → Teach → Puzzle → True/False → What's missing → recap, backup/restore and progress.
 
@@ -516,3 +520,5 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 
 - Decided with the family: no text-to-speech. The app speaks only with the parents' recordings.
 - Calls that follow from it (review these): a word with no recording stays in play and the parent says it; card entry asks for a recording but lets the parent skip it, and marks what is missing; the prompt pack is recorded in first-run setup; an adjective's sentence is recorded up to the word; `ttsText` and the TTS settings are gone.
+- Recordings are leveled and trimmed, because they came out very quiet on the iPad, and are stored as WAV (§4.1).
+- Phase 0 is cut to one check. Backup, restore, print and audio after backgrounding are tested with the features that use them (§16).
