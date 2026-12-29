@@ -1190,10 +1190,11 @@
   opacity: 0.6;
 }
 
+/* On the basket itself, beside the sign, and not over the cards that are already inside. */
 .basket .verdict.wrong {
-  top: 2vh;
+  top: 22vh;
   right: 2vh;
-  width: 14vh;
+  width: 10vh;
 }
 
 /* ---------- Puzzle ---------- */

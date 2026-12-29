@@ -257,10 +257,14 @@ export class Run {
     }
   }
 
-  /** After a mistake: a low sound, and quiet. The ear button says the word again, and so does the right answer. */
-  mistake(): Promise<void> {
+  /**
+   * After a mistake: a low sound, and quiet. The ear button says the word again, and so does
+   * the right answer. A tap in the middle of the word doesn't cut it off, or nobody would
+   * hear it: then there is only the X.
+   */
+  async mistake(): Promise<void> {
     this.view.set({ missed: true })
-    return this.sound('oops')
+    if (!this.saying()) await this.sound('oops')
   }
 
   /** The recording is playing right now, so another sound would cut it off. */

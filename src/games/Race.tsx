@@ -7,7 +7,7 @@ import type { Paints, Player, Run } from '../game/run'
 import { useStore } from '../game/store'
 import { PAINT, PAINTS } from '../theme/paint'
 import { WORLDS } from '../theme/worlds'
-import { CheckIcon, PaintIcon, SwapIcon } from '../ui/icons'
+import { CheckIcon, HomeIcon, PaintIcon, SwapIcon } from '../ui/icons'
 import { createRace } from './raceScript'
 
 const colorsOf = (paint: Paint) => ({ '--side': PAINT[paint].mid, '--side-dark': PAINT[paint].dark }) as CSSProperties
@@ -80,7 +80,13 @@ export function raceGame(run: Run): Game {
           </div>
           {column(second)}
           {paused === 'colors' && (
-            <Colors order={[first, second]} names={names} chosen={colored ? paints : {}} onDone={setColors}>
+            <Colors
+              order={[first, second]}
+              names={names}
+              chosen={colored ? paints : { child: run.settings.paint }}
+              onDone={setColors}
+              onLeave={colored ? undefined : () => run.quit()}
+            >
               {(paint) => <Climber paint={paint} />}
             </Colors>
           )}
@@ -96,12 +102,15 @@ function Colors({
   names,
   chosen,
   onDone,
+  onLeave,
   children,
 }: {
   order: Player[]
   names: Record<Player, string>
   chosen: Partial<Paints>
   onDone: (paints: Paints) => void
+  /** Before the race has started there is no pause menu to leave from. */
+  onLeave?: () => void
   children: (paint: Paint) => ReactNode
 }) {
   const [picks, setPicks] = useState(chosen)
@@ -140,8 +149,13 @@ function Colors({
       <div className="race-colors-middle">
         <h1>בוחרים צבע</h1>
         <button type="button" className="end-button primary" disabled={!child || !parent} onClick={() => child && parent && onDone({ child, parent })}>
-          מתחילים!
+          {onLeave ? 'מתחילים!' : 'ממשיכים!'}
         </button>
+        {onLeave && (
+          <button type="button" className="button" onClick={onLeave}>
+            <HomeIcon /> למסך הראשי
+          </button>
+        )}
       </div>
       {side(order[1])}
     </div>

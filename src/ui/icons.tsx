@@ -184,8 +184,3 @@ export const PaintIcon = () => (
     <path d="M8 12.500h.01M9.500 8.500h.01M14 8h.01" strokeWidth="3" />
   </Icon>
 )
-export const LockIcon = () => (
-  <Icon>
-    <path d="M6 11h12v8.500H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3" />
-  </Icon>
-)

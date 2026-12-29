@@ -959,6 +959,25 @@ describe('a run', () => {
     expect(saved.said).toEqual([targetId, targetId, targetId])
   })
 
+  test('a mistake in the middle of the word lets it be heard to its end', async () => {
+    const { run, saved, isPlaying } = setup('race')
+    const game = createRace(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(600)
+    const { targetId, sides } = game.view.get()
+    expect(isPlaying()).toBe(true)
+    // The parent is too quick, and the child still hears the word.
+    game.taps.send({ who: 'parent', wordId: sides!.parent.cards.find((c) => c.wordId !== targetId)!.wordId })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(game.view.get().sides!.parent.locked).toBe(true)
+    expect(isPlaying()).toBe(true)
+    expect(run.view.get().missed).toBe(true)
+    await vi.advanceTimersByTimeAsync(CLIP_MS)
+    expect(run.saying()).toBe(false)
+    expect(saved.sounds).toEqual([])
+    expect(saved.said).toEqual([targetId])
+  })
+
   test('a sticker from the parent joins the ones that were earned', async () => {
     const { run, saved, playOut } = setup('find')
     const game = createFind(run)
