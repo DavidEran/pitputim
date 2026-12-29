@@ -130,6 +130,32 @@ test('a tap just after the word is cut, but not the word', () => {
   expect(ms(r.samples)).toBeLessThan(100 + 700 + 200)
 })
 
+test('a short first syllable stays with its word', () => {
+  // "tsoḥek" said quickly: 60 ms of "tso", a moment of closed mouth, and then "ḥek".
+  const word = join(speech(60, -40), noise(40, -65), speech(350, -36))
+  const r = normalizeSpeech(join(noise(400, -65), word, noise(400, -65)), RATE)
+  // 100 ms before the word, the whole word, and 300 ms after it.
+  expect(ms(r.samples)).toBeGreaterThan(100 + 450 + 250)
+})
+
+test('the burst of a first t or k stays with its word', () => {
+  const raw = join(noise(400, -65), noise(30, -46), noise(60, -65), speech(500, -36), noise(400, -65))
+  expect(ms(normalizeSpeech(raw, RATE).samples)).toBeGreaterThan(100 + 590 + 250)
+})
+
+test('a tap just before the word is cut, but not the word', () => {
+  const r = normalizeSpeech(join(noise(300, -65), tap(), noise(100, -65), speech(700, -38), noise(400, -65)), RATE)
+  expect(ms(r.samples)).toBeGreaterThan(700 + 300)
+  expect(ms(r.samples)).toBeLessThan(100 + 700 + 340)
+  expect(peak(r.samples.slice(0, RATE * 0.05))).toBeLessThan(0.2)
+})
+
+test('a recording that starts in the middle of the word is noticed', () => {
+  expect(normalizeSpeech(join(speech(500, -36), noise(400, -65)), RATE).cutStart).toBe(true)
+  expect(normalizeSpeech(join(noise(200, -65), speech(500, -36), noise(400, -65)), RATE).cutStart).toBe(false)
+  expect(normalizeSpeech(join(tap(), noise(200, -65), speech(500, -36), noise(400, -65)), RATE).cutStart).toBe(false)
+})
+
 test('empty input is safe', () => {
   expect(normalizeSpeech(new Float32Array(0), RATE).samples).toHaveLength(0)
 })

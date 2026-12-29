@@ -1,11 +1,11 @@
 import { deleteWord, setKnown, setOpposite, updateWord } from '../db/store'
 import type { Category } from '../db/types'
-import { TrashIcon } from '../ui/icons'
+import { MicIcon, TrashIcon } from '../ui/icons'
 import { Picture } from '../ui/Picture'
 import { agoText, allWords, CATEGORY_NAMES, stageName } from './data'
 import type { PageProps } from './nav'
 import { Choice, ConfirmButton, PageFrame, TextField } from './parts'
-import { WordRecorder } from './RecordPage'
+import { PlayButton } from './RecordPage'
 
 /** Everything about one word. */
 export function WordPage({ data, nav, id }: PageProps & { id: string }) {
@@ -27,7 +27,16 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
         <div className="word-side">
           <section className="panel">
             <h2>ההקלטה</h2>
-            <WordRecorder info={info} nav={nav} />
+            <div className="toolbar">
+              <PlayButton info={info} />
+              <button
+                type="button"
+                className={`button ${word.audioClipId ? '' : 'primary'}`}
+                onClick={() => nav.open({ name: 'record', wordIds: [id], then: 'back' })}
+              >
+                <MicIcon /> {word.audioClipId ? 'הקלטה מחדש' : 'להקליט'}
+              </button>
+            </div>
           </section>
           <section className="panel">
             <div className="field">

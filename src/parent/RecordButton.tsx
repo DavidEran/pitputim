@@ -8,13 +8,13 @@ import { MicIcon } from '../ui/icons'
 type Phase = 'idle' | 'starting' | 'recording' | 'saving'
 
 const LABEL: Record<Phase, string> = {
-  idle: 'מחזיקים, אומרים את המילה, ומשחררים',
+  idle: 'מחזיקים את הכפתור, אומרים את המילה ומשחררים',
   starting: 'רגע…',
-  recording: 'מקליט…',
+  recording: 'עכשיו!',
   saving: 'שומר…',
 }
 
-/** Hold to record a word, and let go at its end. */
+/** Hold to record a word, and let go at its end. The text is above the button, where the hand doesn't cover it. */
 export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void }) {
   const [phase, setPhase] = useState<Phase>('idle')
   const [problem, setProblem] = useState('')
@@ -87,7 +87,12 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
         if (mounted.current) setProblem('לא נשמעה מילה. מחזיקים את הכפתור כל עוד מדברים, ומנסים שוב.')
       }
       // Also when the parent has already moved on: the word was said.
-      else onRecorded(recording.blob)
+      else {
+        onRecorded(recording.blob)
+        if (recording.levels?.cutStart && mounted.current) {
+          setProblem('אולי ההתחלה נחתכה. כדאי להקשיב, ואם צריך להקליט שוב: מחזיקים, ומדברים כשכתוב "עכשיו!".')
+        }
+      }
     } catch (err) {
       fail(err, 'ההקלטה לא הצליחה. נסו שוב.')
     } finally {
@@ -97,6 +102,9 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
 
   return (
     <div className="recorder">
+      <p className={problem ? 'problem' : `record-label ${phase}`} role="status">
+        {problem || LABEL[phase]}
+      </p>
       <button
         type="button"
         className={`record-button ${phase}`}
@@ -108,9 +116,6 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
       >
         <MicIcon />
       </button>
-      <p className={problem ? 'problem' : 'record-label'} role="status">
-        {problem || LABEL[phase]}
-      </p>
     </div>
   )
 }

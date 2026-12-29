@@ -21,9 +21,18 @@ const HOLD_DB = 8
 const MAX_GAP_MS = 160
 const PAD_BEFORE_MS = 100
 const PAD_AFTER_MS = 300
-/** A burst this soon after the word is its last consonant, unless it is this much louder: then it is a tap. */
+/**
+ * A burst this soon after the word is its last consonant, and one this soon before
+ * it is its first sound, unless it is this much louder: then it is a tap.
+ */
 const ENDING_GAP_MS = 240
+const OPENING_GAP_MS = 160
 const TAP_OVER_SPEECH_DB = 8
+/** A soft first sound, such as a het, may start this far ahead, only this much over the noise. */
+const SOFT_START_MS = 160
+const SOFT_START_DB = 4
+/** Speech already under way this early in a recording probably started before it. */
+const LATE_START_MS = 60
 const FADE_MS = 8
 
 export interface NormalizedSpeech {
@@ -31,6 +40,8 @@ export interface NormalizedSpeech {
   /** The level of the speech before the boost, or null if there was none. */
   speechDb: number | null
   gainDb: number
+  /** The recording seems to start in the middle of the word. */
+  cutStart: boolean
 }
 
 const toDb = (power: number) => 10 * Math.log10(power + 1e-12)
@@ -43,9 +54,11 @@ function holdsLevel(run: number[]): boolean {
   return loudestFirst.some((level, i) => level - loudestFirst[i + windows - 1] <= HOLD_DB)
 }
 
+const noiseFloor = (levels: number[]) => percentile([...levels].sort((a, b) => a - b), 0.1)
+
 /** Runs of windows with sound, as [first, last] window indexes. */
 function soundRuns(levels: number[]): [number, number][] {
-  const floor = percentile([...levels].sort((a, b) => a - b), 0.1)
+  const floor = noiseFloor(levels)
   const threshold = Math.max(-55, Math.min(floor + 10, -30))
   const runs: [number, number][] = []
   levels.forEach((level, i) => {
@@ -99,6 +112,31 @@ function wordEnd(
   return { end, tap: levels.length }
 }
 
+/**
+ * Where the word really starts, and where a tap before it ends (-1 if there is none).
+ * A short first syllable, or a first t or k, doesn't hold a level long enough to count
+ * as speech either: "tsohek" said quickly would come out as "hek".
+ */
+function wordStart(
+  levels: number[],
+  runs: [number, number][],
+  first: number,
+  speechDb: number,
+): { start: number; tap: number } {
+  let start = first
+  for (const [a, b] of [...runs].reverse()) {
+    if (b >= first) continue
+    const peak = Math.max(...levels.slice(a, b + 1))
+    if (peak > speechDb + TAP_OVER_SPEECH_DB) return { start, tap: b }
+    if ((start - b - 1) * WINDOW_MS > OPENING_GAP_MS) break
+    start = a
+  }
+  const audible = noiseFloor(levels) + SOFT_START_DB
+  const from = Math.max(0, start - SOFT_START_MS / WINDOW_MS)
+  const soft = levels.slice(from, start).findIndex((level) => level > audible)
+  return { start: soft < 0 ? start : from + soft, tap: -1 }
+}
+
 /** Turns the gain down ahead of each peak and back up after it. Never exceeds the ceiling. */
 function limit(samples: Float32Array, rate: number): void {
   const ceiling = toAmp(CEILING_DB)
@@ -127,19 +165,20 @@ export function normalizeSpeech(samples: Float32Array, rate: number): Normalized
   }
   const sounds = levels.length ? soundRuns(levels) : []
   const runs = speechRuns(levels, sounds)
-  if (runs.length === 0) return { samples, speechDb: null, gainDb: 0 }
+  if (runs.length === 0) return { samples, speechDb: null, gainDb: 0, cutStart: false }
 
   const speechDb = speechLevel(levels, runs)
   const gainDb = Math.max(MAX_CUT_DB, Math.min(MAX_GAIN_DB, TARGET_DB - speechDb))
   const windows = (ms: number) => Math.round((ms / 1000) * rate)
-  const from = Math.max(0, runs[0][0] * size - windows(PAD_BEFORE_MS))
-  const { end, tap } = wordEnd(levels, sounds, runs[runs.length - 1][1], speechDb)
-  const to = Math.min(samples.length, tap * size, (end + 1) * size + windows(PAD_AFTER_MS))
+  const opening = wordStart(levels, sounds, runs[0][0], speechDb)
+  const from = Math.max(0, (opening.tap + 1) * size, opening.start * size - windows(PAD_BEFORE_MS))
+  const ending = wordEnd(levels, sounds, runs[runs.length - 1][1], speechDb)
+  const to = Math.min(samples.length, ending.tap * size, (ending.end + 1) * size + windows(PAD_AFTER_MS))
 
   const out = samples.slice(from, to)
   const k = toAmp(gainDb)
   const fade = windows(FADE_MS)
   for (let i = 0; i < out.length; i++) out[i] *= k * Math.min(1, i / fade, (out.length - 1 - i) / fade)
   limit(out, rate)
-  return { samples: out, speechDb, gainDb }
+  return { samples: out, speechDb, gainDb, cutStart: opening.start * WINDOW_MS < LATE_START_MS }
 }

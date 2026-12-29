@@ -71,7 +71,7 @@ export function ParentArea({
       case 'known':
         return <KnownPage {...props} wordIds={page.wordIds} />
       case 'record':
-        return <RecordPage {...props} wordIds={page.wordIds} />
+        return <RecordPage {...props} wordIds={page.wordIds} then={page.then} />
       case 'ready':
         return <ReadyPage {...props} />
       case 'word':

@@ -49,6 +49,8 @@ export interface ClipLevels {
   /** The speech before the boost, or null if no speech was found. */
   speechDb: number | null
   gainDb: number
+  /** The word seems to have started before the microphone was ready. */
+  cutStart: boolean
 }
 
 export interface Recording {
@@ -72,12 +74,12 @@ export interface RecordingSession {
 async function levelClip(raw: Blob): Promise<{ blob: Blob; levels: ClipLevels }> {
   const decoded = await new OfflineAudioContext(1, 1, CLIP_RATE).decodeAudioData(await raw.arrayBuffer())
   const samples = decoded.getChannelData(0)
-  const { samples: out, speechDb, gainDb } = normalizeSpeech(samples, decoded.sampleRate)
+  const { samples: out, speechDb, gainDb, cutStart } = normalizeSpeech(samples, decoded.sampleRate)
   const padded = new Float32Array(out.length + Math.round((QUIET_END_MS / 1000) * decoded.sampleRate))
   padded.set(out)
   return {
     blob: encodeWav(padded, decoded.sampleRate),
-    levels: { peakDb: peakDb([samples]), speechDb, gainDb },
+    levels: { peakDb: peakDb([samples]), speechDb, gainDb, cutStart },
   }
 }
 

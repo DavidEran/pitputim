@@ -10,7 +10,8 @@ export type Page =
   | { name: 'library'; setId?: string }
   | { name: 'photo'; setId?: string }
   | { name: 'known'; wordIds: string[] }
-  | { name: 'record'; wordIds: string[] }
+  /** 'back' returns to the page before, and otherwise the parent is asked to play. */
+  | { name: 'record'; wordIds: string[]; then?: 'back' }
   | { name: 'ready' }
   | { name: 'word'; id: string }
   | { name: 'recap' }
