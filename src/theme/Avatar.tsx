@@ -142,9 +142,10 @@ function hatOf(hat: AvatarLook['hat'], { mid, dark }: Shades) {
     case 'beanie':
       return (
         <>
-          <circle cx="100" cy="16" r="13" fill="#fff" stroke={dark} strokeWidth="4" />
+          <circle cx="100" cy="17" r="16" fill={dark} />
           <path d="M44 74C42 36 68 20 100 20S158 36 156 74Z" fill={mid} />
           <rect x="38" y="62" width="124" height="24" rx="12" fill={dark} />
+          <path d="M58 68V80M74 68V80M90 68V80M106 68V80M122 68V80M138 68V80" stroke={mid} strokeWidth="5" strokeLinecap="round" />
         </>
       )
     case 'helmet':
