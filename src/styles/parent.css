@@ -607,7 +607,9 @@ textarea.text-field {
 /* Stays in view: the groups are the way around. */
 .library-bar {
   position: sticky;
-  top: -22px;
+  /* As high as the page goes. The shadow hides what scrolls by above it. */
+  top: -24px;
+  box-shadow: 0 -14px 0 #f6f1e7;
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
@@ -615,7 +617,7 @@ textarea.text-field {
   margin-inline: -10px;
   padding: 10px;
   border-radius: 18px;
-  background: rgb(246 241 231 / 0.96);
+  background: #f6f1e7;
 }
 
 .library-group {
