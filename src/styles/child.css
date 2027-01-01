@@ -1298,8 +1298,8 @@
 .end-top {
   position: relative;
   z-index: 2;
+  max-width: 100%;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 4vw;
@@ -1313,7 +1313,9 @@
 
 /* A tap on it opens the album, where it waits to be stuck. */
 .end-sticker {
+  min-width: 0;
   display: grid;
+  align-self: start;
   justify-items: center;
   gap: 8px;
   padding: 0;
@@ -1355,10 +1357,12 @@
   border-radius: 24px;
   background: rgb(255 255 255 / 0.9);
   font-size: 21px;
+  line-height: 1.25;
 }
 
 .end-sticker .end-stick {
-  padding: 3px 16px;
+  flex: none;
+  padding: 5px 16px;
   border-radius: 18px;
   background: #d9578b;
   color: #fff;
@@ -1787,6 +1791,17 @@
 .stuck-why.below {
   top: calc(100% + 6px);
   bottom: auto;
+}
+
+.stuck-why.left {
+  left: 0;
+  translate: none;
+}
+
+.stuck-why.right {
+  right: 0;
+  left: auto;
+  translate: none;
 }
 
 .album-note {

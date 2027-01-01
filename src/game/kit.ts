@@ -80,7 +80,9 @@ export function giveSticker(kit: Kit, reason: StickerReason, about: Pick<Sticker
   const { child, stickers } = kit
   const collection = { stickers, album: child.album ?? [], worlds: child.worlds, racers: racersInOrder(child) }
   const sticker = nextSticker(collection, Math.random, reason === 'set')
-  const award: StickerAward = { id: newId(), childId: child.id, sticker, reason, ts: Date.now(), ...about }
+  // Two that are earned in the same moment keep their order.
+  const ts = Math.max(Date.now(), (stickers.at(-1)?.ts ?? 0) + 1)
+  const award: StickerAward = { id: newId(), childId: child.id, sticker, reason, ts, ...about }
   kit.stickers = [...stickers, award]
   keep(db.stickers.add(award))
   return award

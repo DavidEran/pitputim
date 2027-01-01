@@ -78,8 +78,9 @@ export function AlbumScreen({ kit, onBack }: { kit: Kit; onBack: () => void }) {
   const hand = useRef<HTMLDivElement>(null)
 
   const timers = useRef<number[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const later = (ms: number, what: () => void) => void timers.current.push(window.setTimeout(what, ms))
+  const stopWaiting = () => timers.current.forEach(clearTimeout)
+  useEffect(() => stopWaiting, [])
 
   const carry = () => {
     if (hand.current && held.current) hand.current.style.translate = held.current.at.map((n) => `${n}px`).join(' ')
@@ -174,6 +175,8 @@ export function AlbumScreen({ kit, onBack }: { kit: Kit; onBack: () => void }) {
   }
 
   function go(place: PlaceId) {
+    // Whoever is faster than the celebration must not be asked again on the new page.
+    stopWaiting()
     openPage(kit, place)
     const book = read()
     setBook(book)
@@ -215,8 +218,8 @@ export function AlbumScreen({ kit, onBack }: { kit: Kit; onBack: () => void }) {
       <div key={page} ref={sheet} className={`album-page ${picked ? 'asks' : ''}`}>
         <Sheet place={place.id} />
         {here.map((s) => (
-          <Stuck key={s.id} award={s} className={`${s.id === lifted ? 'away' : ''} ${s.id === landed ? 'landed' : ''} ${s.id === told ? 'told' : ''}`}>
-            {s.id === told && <span className={`stuck-why ${s.at!.y < 0.3 ? 'below' : ''}`}>{REASONS[s.reason]}</span>}
+          <Stuck key={s.id} award={s} movable className={`${s.id === lifted ? 'away' : ''} ${s.id === landed ? 'landed' : ''} ${s.id === told ? 'told' : ''}`}>
+            {s.id === told && <span className={`stuck-why ${whySide(s)}`}>{REASONS[s.reason]}</span>}
           </Stuck>
         ))}
         {!stickers.length && (
@@ -266,13 +269,16 @@ export function AlbumScreen({ kit, onBack }: { kit: Kit; onBack: () => void }) {
 
 const Sheet = ({ place }: { place: PlaceId }) => <img className="album-ground" src={pageUrl(place)} alt="" draggable={false} />
 
-/** A sticker in its place on a page. */
-function Stuck({ award, className, children }: { award: StickerAward; className?: string; children?: ReactNode }) {
+/** Where there is room for the words about a sticker, near the edges of the page too. */
+const whySide = ({ at }: StickerAward): string => `${at!.y < 0.3 ? 'below' : ''} ${at!.x < 0.2 ? 'left' : at!.x > 0.8 ? 'right' : ''}`
+
+/** A sticker in its place on a page. In the row of pages it can't be moved. */
+function Stuck({ award, movable = false, className = '', children }: { award: StickerAward; movable?: boolean; className?: string; children?: ReactNode }) {
   const { sticker, at, id } = award
   return (
     <div
-      {...(className !== undefined && { 'data-sticker': id })}
-      className={`stuck ${className ?? ''}`}
+      data-sticker={movable ? id : undefined}
+      className={`stuck ${className}`}
       style={{ left: `${at!.x * 100}%`, top: `${at!.y * 100}%`, '--width': widthOf(sticker) } as CSSProperties}
     >
       <Sticker sticker={sticker} gold={isSpecial(award)} />
