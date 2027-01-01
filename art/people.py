@@ -36,10 +36,11 @@ def fig(x, y, look='brown', C=BLUE, P=NAVY, hair='short', s=1, face=1, L=None, R
         o = ''
         def one(i):
             t, m = (L, R)[i], (-1, 1)[i]; far = yaw > .3 and i == 1; at = b.at(104, m * (w - 6) * (1 if yaw < .3 else .55))
-            if t is None: return arm(at, 90 - m * 9, 90 - m * 3, C, flip=m, back=far)[0]
+            # Seen from the side, the far arm swings forward a little. Straight down it would only be a thin line next to the shirt.
+            if t is None: return arm(at, 64, 50, C, back=True)[0] if far else arm(at, 90 - m * 9, 90 - m * 3, C, flip=m)[0]
             return reach(at, t, C, bend[i], kinds[i], *long, hang=hangs[i], back=far, flip=m if kinds[i] == 'open' else 1)
         if legs == 'stand':
-            for m in (-1, 1): o += (p(limb([(m * 19, -223, 20), (m * 20, -135, 15), (m * 20, -40, 11)]), SK) + p(tube([(m * 19, -223, 25), (m * 20, -150, 23)]), P[0 if m < 0 else 1]) if shorts or skirt else p(tube([(m * 19, -223, 24), (m * 20, -135, 18), (m * 20, -35, 14)]), P[0 if m < 0 else 1])) + front_shoe(m * 21, -15, shoe)
+            for m in (-1, 1): o += (p(limb([(m * 19, -223, 20), (m * 20, -135, 15), (m * 20, -40, 11)]), SK) + p(tube([(m * 19, -223, 25), (m * 20, -150, 23)]), P[0 if m < 0 else 1]) if shorts or skirt else p(tube([(m * 15, -223, 21), (m * 19, -135, 18), (m * 20, -35, 14)]), P[0 if m < 0 else 1])) + front_shoe(m * 21, -15, shoe)
         if legs == 'walk': o += leg(b.at(-6, 10), 64, 82, P, shoe, -10, back=True) + b.neck() + leg(b.at(-6, -8), 108, 128, P, shoe, 42)
         if legs == 'step': o += leg(b.at(-6, 10), 78, 90, P, shoe, 0, back=True) + b.neck() + leg(b.at(-6, -8), 102, 96, P, shoe, 0)
         if yaw > .3: o = one(1) + o
@@ -72,7 +73,7 @@ def look_():
     ex, ey = 131, 55; g = el(ex, ey, 25, 25, '#DFF1F8') + el(ex, ey + 2, 11.5, 14, '#2A1810') + el(ex + 4, ey - 4, 4, 4.6, '#fff') + f'<circle cx="{ex}" cy="{ey}" r="25" fill="none" stroke="#C4483E" stroke-width="7"/>' + ln(f'M{ex + 18} {ey + 19}L{ex + 38} {ey + 42}', '#8E2E28', 10)
     return face(YELLOW, '#EAF1F8', 'short', 'deep', 'o', 'open', R=(178, 116), hangs=(None, -130), held=g, brow='up')
 def blow():
-    cake = icon('birthday-cake', 208, 168, 104); puff = ''.join(ln(q, '#8FA9B8', 4.5) for q in ('M140 92Q158 96 170 106', 'M140 104Q154 108 164 118', 'M150 82Q168 84 182 94'))
+    cake = icon('birthday-cake', 208, 168, 104); puff = ''.join(ln(q, '#8FA9B8', 4.5) for q in ('M152 94Q166 98 176 107', 'M150 107Q161 111 169 119', 'M158 82Q174 85 186 94'))
     b = Body((84, 250), 6, 41); H = b.at(b.n + 58, 6)
     return svg(look('fair', closeup(b.neck() + b.shirt(PURPLE) + arm(b.at(104, -34), 100, 92, PURPLE)[0] + head(*H, 1, 8, .55, 'pony', 'blow', 'down') + puff + cake, '#FDF1DC')))
 def wave_hello():
@@ -111,7 +112,7 @@ def give():
     return svg(FLOOR_() + shadow(180, 542, 90, 9) + shadow(430, 542, 90, 9) + fig(430, 546, 'fair' if not other['hair'] else 'deep', YELLOW, TEAL, 'short', .96, -1, legs='step', yaw=.5, L=(92, -262), R=(84, -280), mouth='open', hangs=(-10, None)) + icon('wrapped-gift', 300, 266, 104) + fig(172, 546, 'dark-hair', RED, NAVY, 'pony', .96, legs='step', yaw=.55, L=(106, -252), R=(96, -272), hangs=(-8, None), long=(64, 60)))
 def hide():
     trunk = p(spl([(300, 0, 'c'), (286, 180), (292, 360), (262, 560), (230, 600, 'c'), (620, 600, 'c'), (580, 540), (566, 360), (572, 160), (560, 0, 'c')]), grad([(0, '#9A6E45'), (1, '#68452A')], 0, 0, 1, 0)) + ''.join(ln(q, '#4E3220', 5, .45) for q in ('M360 40Q350 200 362 380', 'M430 20Q440 240 424 560', 'M500 60Q494 260 510 420'))
-    return svg(GRASS(500) + shadow(240, 556, 110, 9) + fig(262, 556, 'tan', RED, NAVY, 'short', 1.04, lean=-9, rot=-10, mouth='smile', R=(60, -300)) + trunk + person('tan', lambda: hand(302, 262, 20, 'open', 1)) + person('tan', lambda: hand(296, 330, 14, 'open', 1)))
+    return svg(GRASS(500) + shadow(240, 556, 110, 9) + fig(262, 556, 'tan', RED, NAVY, 'short', 1.04, lean=-9, rot=-10, mouth='smile', R=(60, -300)) + trunk + person(NEXT_LOOK['tan'] if other['hair'] else 'tan', lambda: hand(302, 262, 20, 'open', 1) + hand(296, 330, 14, 'open', 1)))
 def seated(b, C, P, yaw=.55, hair='pigtails', up=8, down=70, mouth='smile', rot=0, hands=None, l1=60, l2=56):
     """Sits with the legs to the right, on something that is drawn elsewhere."""
     o = leg(b.at(0, 12), up, down, P, SHOE, down - 88, back=True) + (reach(b.at(104, 20), hands[1], C, 1, 'fist', l1, l2, back=True) if hands else '') + b.neck() + leg(b.at(0, 0), up + 6, down + 4, P, SHOE, down - 88) + b.shirt(C) + head(*b.at(b.n + 58, 4), .95, rot, yaw, hair, mouth)
@@ -122,7 +123,7 @@ def swing_():
 def slide_():
     b = Body((262, 292), -24, 36)
     s1 = p(poly((96, 200), (196, 200), (520, 500), (600, 506), (600, 548), (490, 544), (150, 232), (96, 232)), grad([(0, '#F7B84A'), (1, '#E0862A')])) + ln('M196 192L522 492L600 498', '#C4661B', 14)
-    return svg(GRASS(520) + shadow(330, 560, 230, 10) + ''.join(ln(q, '#3E6A9C', 14) for q in ('M108 220V560', 'M176 240V560')) + ''.join(ln(f'M108 {y}H176', '#5C93C8', 11) for y in range(280, 560, 52)) + ln('M108 220V110M176 220V120', '#3E6A9C', 11) + s1 + lines('M150 110L196 152', 'M196 90L236 128') + person('tan', lambda: leg(b.at(0, 12), 40, 46, TEAL, SHOE, -40, back=True) + b.neck() + leg(b.at(0, 0), 44, 42, TEAL, SHOE, -40) + b.shirt(BLUE) + head(*b.at(b.n + 58, 4), .95, -4, .5, 'short', 'laugh') + arm(b.at(103, -18), 236, 262, BLUE, flip=-1)[0] + arm(b.at(103, 22), -40, -64, BLUE)[0]))
+    return svg(GRASS(520) + shadow(330, 560, 230, 10) + ''.join(ln(q, '#3E6A9C', 14) for q in ('M108 220V560', 'M176 240V560')) + ''.join(ln(f'M108 {y}H176', '#5C93C8', 11) for y in range(280, 560, 52)) + ln('M108 220V110M176 220V120', '#3E6A9C', 11) + s1 + lines('M150 110L196 152', 'M196 90L236 128') + person('tan', lambda: leg(b.at(0, 12), 40, 46, TEAL, SHOE, -40, back=True) + b.neck() + leg(b.at(0, 0), 44, 42, TEAL, SHOE, -40) + b.shirt(BLUE) + head(*b.at(b.n + 58, 4), .95, -4, .5, 'short', 'laugh') + arm(b.at(103, -18), 204, 226, BLUE, flip=-1)[0] + arm(b.at(103, 22), -40, -64, BLUE)[0]))
 def pet():
     return svg(GRASS(500) + shadow(190, 546, 90, 9) + shadow(420, 552, 110, 9) + icon('dog', 418, 430, 250) + fig(206, 550, 'deep', RED, NAVY, 'short', .98, legs='step', yaw=.6, lean=16, rot=10, L=(150, -230), R=(118, -218), hangs=(28, 30), long=(74, 70)) + grp(icon('red-heart', 0, 0, 54), 'translate(356 246) rotate(-12)') + icon('red-heart', 470, 236, 40, 10))
 def wake():
@@ -148,13 +149,13 @@ def sad():
     return face(BLUE, '#DCE5EE', 'long', 'dark-hair', 'sad', 'open', brow='sad', rot=6, extra=p('M88 76Q82 86 88 91Q95 86 88 76Z', '#6FB7DE') + p('M90 98Q83 110 90 116Q98 110 90 98Z', '#6FB7DE'))
 def angry():
     puff = ''.join(ln(q, '#C4483E', 5) for q in ('M30 22L16 10', 'M22 42L4 38', 'M196 22L210 10', 'M204 42L222 38'))
-    return face(RED, '#FBDCD3', 'short', 'fair', 'grit', 'open', brow='angry', back=puff, L=(64, 158), R=(160, 158), hangs=(-100, -80))
+    return face(RED, '#FBDCD3', 'short', 'fair', 'grit', 'open', brow='angry', back=puff, L=(68, 194), R=(156, 194), hangs=(20, 160))
 def scared():
-    return face(GREEN, '#D8DEEC', 'short', 'deep', 'grit', 'wide', brow='sad', L=(84, 122), R=(140, 122), kinds=('open', 'open'), hangs=(-96, -84), back=''.join(ln(q, '#7F93AE', 4.5) for q in ('M28 30Q36 42 28 54Q20 66 28 78', 'M198 30Q190 42 198 54Q206 66 198 78')))
+    return face(GREEN, '#D8DEEC', 'short', 'deep', 'grit', 'wide', brow='sad', L=(95, 146), R=(129, 146), kinds=('fist', 'fist'), hangs=(-64, -116), lens=(56, 66), back=''.join(ln(q, '#7F93AE', 4.5) for q in ('M28 30Q36 42 28 54Q20 66 28 78', 'M198 30Q190 42 198 54Q206 66 198 78')))
 def surprised():
-    return face(PURPLE, '#FCEFD9', 'pigtails', 'tan', 'o', 'wide', brow='up', L=(74, 112), R=(150, 112), kinds=('open', 'open'), hangs=(-80, -100), back=''.join(ln(q, '#F4BE2E', 5) for q in ('M112 -34V-50', 'M58 -18L46 -32', 'M166 -18L178 -32')))
+    return face(PURPLE, '#FCEFD9', 'pigtails', 'tan', 'o', 'wide', brow='up', L=(70, 98), R=(154, 98), kinds=('open', 'open'), hangs=(-80, -100), lens=(54, 80), back=''.join(ln(q, '#F4BE2E', 5) for q in ('M112 -34V-50', 'M58 -18L46 -32', 'M166 -18L178 -32')))
 def tired():
-    return face(TEAL, '#D9DFF0', 'short', 'dark-hair', 'yawn', 'tired', rot=8, R=(138, 110), kinds=('fist', 'open'), hangs=(None, -110), back=icon('zzz', 200, 20, 60))
+    return face(TEAL, '#D9DFF0', 'short', 'dark-hair', 'yawn', 'tired', rot=8, R=(154, 100), kinds=('fist', 'open'), hangs=(None, -112), lens=(54, 78), back=icon('zzz', 200, 20, 60))
 def sick():
     b = Body((225, 470), 0, 44); C = ('#9CCBE8', '#6FA3C4', '#4A7A99')
     o = rc(0, 0, 600, 600, 0, '#E4EDF2') + rc(70, 250, 310, 350, 20, '#EDF1F7') + p(spl([(72, 236), (226, 206), (378, 236), (390, 330), (226, 372), (62, 330)]), '#fff', 'stroke="#D3DCEB" stroke-width="3"')

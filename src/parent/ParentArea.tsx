@@ -7,6 +7,7 @@ import { AvatarPage, ChildPage, ChildrenPage } from './ChildrenPages'
 import { useParentData } from './data'
 import { MenuPage } from './MenuPage'
 import type { Nav, Page } from './nav'
+import { leaveField } from './parts'
 import { CutPage } from './CutPage'
 import { CropPage, PhotoPage } from './PhotoPage'
 import { ProgressPage } from './ProgressPage'
@@ -46,15 +47,23 @@ export function ParentArea({
   const [problem, setProblem] = useState('')
   const data = useParentData()
 
-  const nav = useMemo<Nav>(
-    () => ({
-      open: (page) => setPages((p) => [...p, page]),
-      swap: (page) => setPages((p) => [...p.slice(0, -1), page]),
-      back: () => setPages((p) => (p.length > 1 ? p.slice(0, -1) : p)),
-      lead: (...to) => setPages([MENU, ...to]),
-      exit: onExit,
+  const nav = useMemo<Nav>(() => {
+    /** What is being written on this page is saved first. */
+    const go = (to: (pages: Page[]) => Page[]) => {
+      leaveField()
+      setPages(to)
+    }
+    return {
+      open: (page) => go((p) => [...p, page]),
+      swap: (page) => go((p) => [...p.slice(0, -1), page]),
+      back: () => go((p) => (p.length > 1 ? p.slice(0, -1) : p)),
+      lead: (...to) => go(() => [MENU, ...to]),
+      exit: () => {
+        leaveField()
+        onExit()
+      },
       added: (setId, wordIds, then = 'known') =>
-        setPages([
+        go(() => [
           MENU,
           { name: 'sets' },
           { name: 'set', id: setId },
@@ -67,9 +76,8 @@ export function ParentArea({
           setProblem(describeError(e))
         })
       },
-    }),
-    [onExit],
-  )
+    }
+  }, [onExit])
 
   if (!data) return null
   const page = pages[pages.length - 1]

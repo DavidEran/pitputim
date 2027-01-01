@@ -19,7 +19,7 @@ import {
   type ParentData,
 } from './data'
 import { useWork, type Nav, type PageProps, type Target } from './nav'
-import { Choice, PageFrame, TextField, WordTile } from './parts'
+import { Choice, leaveField, PageFrame, TextField, WordTile } from './parts'
 
 /** The set to add to: the given one, or a new one. */
 export const targetSet = async (data: ParentData, { setId, setName }: Target): Promise<string> =>
@@ -224,7 +224,7 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
       <div className="library-bar">
         <label className="search">
           <SearchIcon />
-          <input type="search" placeholder="חיפוש" aria-label="חיפוש ציור" value={query} autoComplete="off" autoCorrect="off" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" placeholder="חיפוש" aria-label="חיפוש ציור" value={query} autoComplete="off" autoCorrect="off" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && leaveField()} />
         </label>
         {GROUPS.map(({ name, topics }) => {
           const count = chosenIn(topics)

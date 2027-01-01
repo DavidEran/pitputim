@@ -200,7 +200,10 @@ export function RecordPage({
               label="סוג המילה"
               value={word.category}
               options={(Object.keys(CATEGORY_NAMES) as Category[]).map((value) => ({ value, text: CATEGORY_NAMES[value] }))}
-              onChange={(category) => nav.attempt(() => updateWord(word.id, { category }))}
+              onChange={(category) => {
+                keepName()
+                nav.attempt(() => updateWord(word.id, { category }))
+              }}
             />
           )}
         </div>

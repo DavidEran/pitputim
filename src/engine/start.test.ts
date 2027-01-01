@@ -164,6 +164,13 @@ describe('the plan', () => {
     expect(keys(next.fresh)).not.toContain('s_boy_eats_apple')
   })
 
+  test('a photo with a sentence is part of a plan too', () => {
+    const photo = (id: string) => ({ id: `p-${id}`, wordId: id, source: 'photo' as const, blobId: 'b', role: 'practice' as const, createdAt: 0 })
+    const own = ['אבא אוכל תפוח', 'סבא ישן', 'הולכים לים'].map((label, i) => word(`w${i}`, { label, category: 'sentence' }))
+    const b = book(own, { images: own.map((w) => photo(w.id)) })
+    for (const longest of [1, 3] as const) expect(keys(propose(start({ longest, scenes: ['own'] }), b, 'm').fresh), `${longest}`).toEqual(['w0', 'w1', 'w2'])
+  })
+
   test('a photo keeps its place in a plan when the library gets a drawing with its name', () => {
     const photo = { id: 'p', wordId: 'w1', source: 'photo' as const, blobId: 'b', role: 'practice' as const, createdAt: 0 }
     const b = book([word('w1', { label: 'סבתא' })], { images: [photo] })

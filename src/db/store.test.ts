@@ -348,6 +348,8 @@ describe('backup', () => {
     // The ready-made stories alone are nothing to lose.
     await store.addReadyStories()
     expect(await needsBackup(Date.now() + 9 * 86400000)).toBe(false)
+    await store.setRecording('t_tower_1', clip('once'))
+    expect(await needsBackup(Date.now())).toBe(true)
     await fill()
     expect(await needsBackup(Date.now())).toBe(false)
     expect(await needsBackup(Date.now() + 2 * 86400000)).toBe(true)

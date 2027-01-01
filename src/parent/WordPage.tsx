@@ -7,7 +7,7 @@ import { KINDS } from '../ui/kinds'
 import { Picture } from '../ui/Picture'
 import { agoText, allWords, CATEGORY_NAMES, FORM_NAMES, labelOf, ofChild, outOfPlay, stageName } from './data'
 import type { PageProps } from './nav'
-import { Choice, ConfirmButton, PageFrame, SENTENCE_LENGTH, Switch, TextField } from './parts'
+import { Choice, ConfirmButton, PageFrame, leaveField, SENTENCE_LENGTH, Switch, TextField } from './parts'
 import { PlayButton } from './RecordPage'
 
 /** Everything about one word. */
@@ -65,7 +65,11 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
                 label="סוג הכרטיסייה"
                 value={word.category}
                 options={(Object.keys(CATEGORY_NAMES) as Category[]).map((value) => ({ value, text: CATEGORY_NAMES[value] }))}
-                onChange={(category) => nav.attempt(() => updateWord(id, { category }))}
+                onChange={(category) => {
+                  // The field for a sentence is another one.
+                  leaveField()
+                  nav.attempt(() => updateWord(id, { category }))
+                }}
               />
             </div>
             {word.category === 'noun' && !drawn && (

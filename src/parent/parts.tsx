@@ -121,6 +121,11 @@ export function Switch({ label, on, texts, onChange }: { label: string; on: bool
 const NAME_LENGTH = 40
 export const SENTENCE_LENGTH = 60
 
+/** Leaves the field that is being written in, so it saves. A tap on a button doesn't always do that on the iPad. */
+export const leaveField = (): void => {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+
 /** A text field that saves when it is left. An empty value goes back to what it was, unless it may be empty. */
 export function TextField({
   label,

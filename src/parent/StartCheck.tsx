@@ -21,7 +21,7 @@ import {
 import { loadClips } from '../game/media'
 import { paintsOf } from '../game/players'
 import { PAINT } from '../theme/paint'
-import { askAbout } from '../ui/ask'
+import { askAbout, thing } from '../ui/ask'
 import { ChildRacer } from '../ui/ChildRacer'
 import { Confetti } from '../game/Confetti'
 import { EarIcon } from '../ui/icons'
@@ -257,14 +257,16 @@ export function AgainPage({ data, nav }: PageProps) {
       <PageFrame
         nav={said.length ? { back: () => setSaid(said.slice(0, -1)) } : nav}
         title={`עכשיו אומרים · ${said.length + 1} מתוך ${toSay.length}`}
-        about={`מראים את התמונה, שואלים "${askAbout(word.info.word, word.info.images.at(-1))}" ומחכים. לא אומרים את המילה קודם.`}
+        about={`מראים את התמונה, שואלים "${askAbout(word.info.word, word.info.images.at(-1))}" ומחכים. לא אומרים את ${thing(word.info.word)} קודם.`}
       >
         <div className="start-say" key={word.key}>
           <span className="start-say-picture">
             <WordPicture info={word.info} />
           </span>
           <div className="start-say-side">
-            <p className="note">המילה: {word.info.word.label}. גם אם זה יצא קצת אחרת, זה נחשב.</p>
+            <p className="note">
+              {thing(word.info.word)}: {word.info.word.label}. גם אם זה יצא קצת אחרת, זה נחשב.
+            </p>
             {SAID.map(({ value, text }) => (
               <button key={value} type="button" className="button wide" onClick={() => setSaid([...said, { key: word.key, how: value }])}>
                 {text}

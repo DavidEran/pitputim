@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { isSentence } from '../engine/shown'
 import { Avatar } from '../theme/Avatar'
 import { Sticker } from '../theme/Sticker'
 import { isSpecial } from '../theme/stickers'
@@ -81,7 +82,7 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
             const pictures = run.word(r.wordId).images.filter((i) => i.role === 'practice')
             const picture = pictures.find((i) => i.id === r.imageId) ?? pictures[0]
             return (
-              <div key={r.wordId} className="end-word">
+              <div key={r.wordId} className={`end-word ${isSentence(run.word(r.wordId).word) ? 'long' : ''}`}>
                 <span className="end-picture">
                   <Picture image={picture} />
                   {r.right !== undefined && (

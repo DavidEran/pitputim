@@ -88,9 +88,12 @@ def girl_up(x, y, s, mouth, eyes='open', rot=0, yaw=0, L=None, R=None, kinds=('o
         return b.neck() + b.shirt(RED) + head(*H, .98, rot, yaw, 'pony', mouth, eyes) + hat_((H[0] + rot * .6, H[1]), .8) + a(0, L) + a(1, R)
     return grp(person(GIRL['look'], draw), f'translate({x} {y}) scale({s})')
 def party1(): return svg(party() + girl_up(300, 440, 1.25, 'laugh', 'happy', L=(-82, -170), R=(82, -170), hangs=(-110, -70), bend_=(-1, 1)) + table_(icon('birthday-cake', 300, 424, 210)))
+def blown_out(cake):
+    """The cake without its flames and without their light."""
+    return re.sub(r'<path fill="url\(#n\d+(?:SVGcOQIPcJO|SVGjODQzcZW|SVGC4gjDc6i|SVGBTjK5KId)\)"[^>]*/>', '', cake)
 def party2():
-    smoke = ''.join(ln(f'M{x} 292q-12 -18 0 -34t0 -30', '#9FB3C0', 6, .8) for x in (378, 404, 430))
-    return svg(party() + girl_up(220, 440, 1.25, 'blow', 'down', 8, .6) + ''.join(ln(q, '#8FA9B8', 6) for q in ('M296 262Q322 262 346 272', 'M298 280Q324 284 344 296')) + table_(icon('birthday-cake', 404, 410, 210)) + smoke)
+    smoke = ''.join(ln(f'M{x} 346q-12 -18 0 -34t0 -30', '#9FB3C0', 5, .85) for x in (386, 406, 426))
+    return svg(party() + girl_up(220, 440, 1.25, 'blow', 'down', 8, .6) + ''.join(ln(q, '#8FA9B8', 6) for q in ('M296 262Q322 262 346 272', 'M298 280Q324 284 344 296')) + table_(blown_out(icon('birthday-cake', 404, 410, 210))) + smoke)
 def party3(): return svg(party() + girl_up(300, 440, 1.25, 'laugh', 'open', L=(-72, -40), R=(72, -40), hangs=(-30, -150), bend_=(1, -1)) + table_(rc(210, 350, 180, 110, 8, grad([(0, '#F7B84A'), (1, '#E0862A')])) + rc(286, 350, 28, 110, 0, '#D9473A') + p(poly((200, 350), (400, 350), (388, 322), (212, 322)), '#7A4A1E') + icon('teddy-bear', 300, 300, 130) + rc(200, 346, 200, 18, 6, '#F9CB78') + grp(rc(-70, -14, 150, 28, 8, '#F7B84A') + rc(-8, -14, 26, 28, 0, '#D9473A'), 'translate(470 458) rotate(-14)')))
 
 # 7. muddy hands
@@ -100,9 +103,9 @@ def muddy2():
     M = '#7A5230'
     def draw():
         b = Body((300, 420), 0, 41); C = BLUE; H = b.at(b.n + 58)
-        return b.neck() + b.shirt(C) + head(*H, .98, 0, 0, 'short', 'o', 'wide', 0, 'up') + el(330, 270, 11, 7, M) + el(268, 254, 8, 6, M) + ''.join(el(x, y, r, r * .7, M) for x, y, r in ((286, 360, 12), (318, 384, 15), (300, 340, 7))) + reach(b.at(104, -35), (206, 262), C, 1, l1=66, l2=64, hang=-96, flip=-1) + reach(b.at(104, 35), (394, 262), C, -1, l1=66, l2=64, hang=-84)
+        return b.neck() + b.shirt(C) + head(*H, .98, 0, 0, 'short', 'o', 'wide', 0, 'up') + el(330, 270, 11, 7, M) + el(268, 254, 8, 6, M) + ''.join(el(x, y, r, r * .7, M) for x, y, r in ((286, 360, 12), (318, 384, 15), (300, 340, 7))) + reach(b.at(104, -35), (212, 284), C, -1, l1=62, l2=60, hang=-106, flip=-1) + reach(b.at(104, 35), (388, 284), C, 1, l1=62, l2=60, hang=-74)
     hands = lambda x, m: grp(person('brown', lambda: '') + grp(tint_hand(), f'scale({m} 1)'), f'translate({x} 258)')
-    return svg(park(470) + grp(person('brown', draw) + muddy_hand(206, 262, -96, -1) + muddy_hand(394, 262, -84, 1), 'translate(-180 -66) scale(1.6)'))
+    return svg(park(470) + grp(person('brown', draw) + muddy_hand(212, 284, -106, -1) + muddy_hand(388, 284, -74, 1), 'translate(-180 -66) scale(1.6)'))
 def muddy_hand(x, y, a, f): return tinted(lambda: hand(x + 3 * math.cos(math.radians(a)), y + 3 * math.sin(math.radians(a)), a, 'open', f), {'#F0C3A0': '#7A5230'})
 def muddy3():
     from actions import wash_hands
@@ -145,7 +148,7 @@ def ladder_(x, y, x2, y2, n=8):
 def cat1(): return svg(big_tree() + sh(150, 80) + icon('cat', 318, 212, 130) + fig(150, 550, **GIRL, s=.94, legs='step', yaw=.5, rot=-12, mouth='o', brow='up', L=(96, -352), kinds=('point', 'open'), hangs=(-40, None)))
 def cat2(): return svg(big_tree() + sh(150, 80) + icon('cat', 318, 212, 130) + fig(166, 550, **GIRL, s=.94, legs='walk', yaw=.6, mouth='smile', L=(40, -250), R=(70, -262), kinds=('fist', 'fist'), held=grp(ladder_(-150, 0, 190, 0).replace('', ''), 'translate(0 0) scale(.001)')) + grp(ladder_flat(), 'translate(64 296) rotate(-6)') + person(GIRL['look'], lambda: hand(206, 318, 100, 'fist')))
 def ladder_flat(): return ln('M0 0H330M0 44H330', '#A06C3B', 11) + ''.join(ln(f'M{x} 0V44', '#C98F55', 9) for x in range(24, 330, 40))
-def cat3(): return svg(big_tree() + ladder_(296, 560, 332, 270) + sh(170, 90) + fig(172, 550, **GIRL, s=1, mouth='laugh', eyes='happy', L=(-34, -250), R=(36, -236), hangs=(20, 170), bend=(1, -1), held=icon('cat', 2, -282, 128)))
+def cat3(): return svg(big_tree() + ladder_(296, 560, 332, 270) + sh(170, 90) + fig(172, 550, **GIRL, s=1, mouth='laugh', eyes='happy', L=(-36, -236), R=(38, -236), hangs=(20, 160), bend=(1, -1), over=icon('cat', 2, -272, 140) + hand(-28, -236, 12, 'fist') + hand(30, -236, 168, 'fist', -1)))
 
 # 10. the fall
 def path_(): return GRASS(470) + p('M0 520Q300 504 600 520V580Q300 566 0 580Z', '#E4D3B0')
@@ -179,7 +182,7 @@ def lost2():
         b = Body((118, 470), 62, 34); C = RED; P = TEAL
         return leg(b.at(0, 8), 84, 176, P, SHOE, 170, l1=62, l2=80, back=True) + b.neck() + leg(b.at(0, -4), 92, 178, P, SHOE, 170, l1=66, l2=84) + b.hips(P) + b.shirt(C) + head(*b.at(b.n + 50, 6), .92, 18, .7, 'pony', 'open', 'open', 0, 'up') + reach(b.at(100, 4), (262, 536), C, 1, l1=70, l2=66, hang=10)
     return svg(nursery() + low_bed() + shadow(150, 552, 130, 9) + shadow(430, 530, 90, 8) + bear(430, 528, .27) + person(GIRL['look'], draw) + ln('M330 470H376', '#F08A3C', 8) + p(poly((376, 458), (398, 470), (376, 482)), '#F08A3C'))
-def lost3(): return svg(nursery() + low_bed() + sh(180, 90) + fig(190, 552, **GIRL, s=1.04, mouth='smile', eyes='happy', L=(20, -262), R=(-14, -230), hangs=(-10, 190), bend=(1, -1), rot=6, held=bear(6, -190, .36)) + ''.join(icon('red-heart', x, y, z, a) for x, y, z, a in ((300, 150, 50, 10), (346, 92, 38, -8))))
+def lost3(): return svg(nursery() + low_bed() + sh(180, 90) + fig(190, 552, **GIRL, s=1.04, mouth='smile', eyes='happy', L=(-34, -226), R=(38, -226), hangs=(20, 160), bend=(1, -1), rot=6, over=bear(2, -172, .46) + hand(-26, -226, 12, 'fist') + hand(30, -226, 168, 'fist', -1)) + ''.join(icon('red-heart', x, y, z, a) for x, y, z, a in ((300, 150, 50, 10), (346, 92, 38, -8))))
 
 TALES = ('icecream', 'fell', 'seed', 'tower', 'rain', 'party', 'muddy', 'night', 'cat', 'bike', 'lost')
 GRID = {f't_{t}_{i}': globals()[f'{t}{i}'] for t in TALES for i in (1, 2, 3)}

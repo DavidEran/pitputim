@@ -1376,6 +1376,8 @@
 .end-word {
   width: min(118px, 14vh);
   display: grid;
+  /* A long label must not push the picture out of its frame. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 7px;
   border: 3px solid var(--line);
@@ -1428,9 +1430,23 @@
   text-align: center;
 }
 
+/* A sentence needs more room than a word. */
+.end-word.long {
+  width: min(150px, 18vh);
+}
+
+.end-word.long .end-label {
+  -webkit-line-clamp: 3;
+  font-size: 15px;
+}
+
 /* The pictures of a story, with their sentences. */
 .end-words.sentences .end-word {
   width: min(210px, 24vh);
+}
+
+.end-words.sentences .end-label {
+  font-size: 17px;
 }
 
 .end-ours {

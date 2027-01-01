@@ -244,7 +244,9 @@ export function propose(start: Pick<Start, 'answers' | 'checks' | 'plan'>, book:
     const [unknown, understood] = [list.filter((w) => state(w) === 'new'), list.filter((w) => state(w) === 'understood')]
     return few ? [...unknown, ...understood] : turns(understood, unknown)
   }
-  const sentences = sceneSentences(answers.scenes, book).filter((w) => state(w) !== 'said' && !done.has(w.key) && !skip.includes(w.key))
+  // Photos of the family can be sentences too.
+  const own = of('sentence')
+  const sentences = [...own, ...sceneSentences(answers.scenes, book).filter((w) => state(w) !== 'said' && !done.has(w.key) && !skip.includes(w.key))]
   const opposite = (w: StartWord) => open.find((o) => (w.card?.opposite ? o.key === w.card.opposite : o.info.word.id === w.info.word.oppositeWordId))
   // Telling what happened is also telling how it felt.
   const adjectives = sortByKeys(of('adjective'), (w) => [goal === 'tell' && w.card?.verb ? 0 : 1], () => 0)
@@ -259,6 +261,7 @@ export function propose(start: Pick<Start, 'answers' | 'checks' | 'plan'>, book:
   for (const w of sentences) if (fresh.filter((f) => isSentence(f.info.word)).length < mix.sentence) add(w)
   for (const c of ['verb', 'noun', 'other'] as const) inTurn(of(c)).forEach(add)
   pairs.forEach(addPair)
+  own.forEach(add)
 
   const elsewhere = [...book.values()].filter((w) => fitsForm(w.info.word, formOf(forms)) && !isSentence(w.info.word)).sort((a, b) => b.info.lastSeen - a.info.lastSeen)
   const sure = [...(last ? get(book, last.learned) : []), ...words.filter((w) => state(w) === 'said'), ...words.filter((w) => state(w) === 'understood'), ...elsewhere]

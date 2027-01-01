@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createStory, deleteStory, renameSet, setInPlay, updateWord } from '../db/store'
 import { PICTURES, type StoryInfo } from '../engine/stories'
 import { keptPhoto } from '../media/image'
@@ -181,7 +181,8 @@ export function NewStoryPage({ data, nav }: PageProps) {
   const [photos, setPhotos] = useState<Chosen[]>([])
   const [note, setNote] = useState('')
   const [busy, work] = useWork(nav)
-  useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.url)), [])
+  const urls = useRef<string[]>([])
+  useEffect(() => () => urls.current.forEach((url) => URL.revokeObjectURL(url)), [])
 
   const pick = (files: File[]) =>
     work(async () => {
@@ -191,7 +192,9 @@ export function NewStoryPage({ data, nav }: PageProps) {
       for (const file of files.slice(0, free)) {
         try {
           const { blob } = await keptPhoto(file)
-          added.push({ blob, url: URL.createObjectURL(blob) })
+          const url = URL.createObjectURL(blob)
+          urls.current.push(url)
+          added.push({ blob, url })
         } catch (e) {
           recordError(browserStore(), 'photo', describeError(e))
           setNote('אחת התמונות לא נפתחה. אפשר לבחור תמונה אחרת.')

@@ -145,10 +145,11 @@ const DAY = 24 * 60 * 60 * 1000
 
 /** Whether to remind the parents: a week after the last backup, or a day after the first cards. */
 export async function needsBackup(now: number): Promise<boolean> {
-  // A ready-made story is nothing to lose until somebody records it.
-  const words = (await db.words.toArray()).filter((w) => w.createdAt > 0 || w.audioClipId)
-  if (!words.length) return false
+  const words = await db.words.toArray()
+  // A ready-made story has no date, and is nothing to lose until somebody records it.
+  const own = words.filter((w) => w.createdAt > 0)
+  if (!own.length && !words.some((w) => w.audioClipId)) return false
   const row = await db.meta.get('lastBackupAt')
   const last = row?.key === 'lastBackupAt' ? row.value : undefined
-  return last === undefined ? now - Math.min(...words.map((w) => w.createdAt)) > DAY : now - last > 7 * DAY
+  return last === undefined ? !own.length || now - Math.min(...own.map((w) => w.createdAt)) > DAY : now - last > 7 * DAY
 }

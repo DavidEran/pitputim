@@ -41,7 +41,7 @@ export function SettingsPage({ data, nav }: PageProps) {
             options={VERB_FORMS}
             onChange={(verbForms) => save({ verbForms })}
           />,
-          'זכר: ישן, אוכל. נקבה: ישנה, אוכלת. צורה אחת קלה יותר להתחלה.',
+          'בפעולות וברגשות. זכר: ישן, שמח. נקבה: ישנה, שמחה. צורה אחת קלה יותר להתחלה.',
         )}
       </section>
 

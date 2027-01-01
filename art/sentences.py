@@ -25,7 +25,7 @@ def eats(who, food):
 # ---------- who holds what ----------
 def holds(who, thing_):
     w = WHO[who]; x, y = 300, 552; o = FLOOR_('#EAF2EC') + shadow(x, 546, 110, 10)
-    if thing_ == 'balloon': return svg(o + ln('M372 262Q384 220 392 190', '#8FA9B8', 4) + icon('balloon', 394, 112, 190) + fig(x, y, **w, s=1.04, R=(70, -284), kinds=('open', 'fist'), hangs=(None, -80)))
+    if thing_ == 'balloon': return svg(o + ln('M374 262Q394 216 410 164', '#5FA8DC', 4) + icon('balloon', 394, 112, 190) + fig(x, y, **w, s=1.04, R=(70, -284), kinds=('open', 'fist'), hangs=(None, -80)))
     if thing_ == 'flower': return svg(o + fig(x, y, **w, s=1.04, R=(60, -262), kinds=('open', 'fist'), hangs=(None, -60), held=icon('tulip', 72, -318, 128, 8)))
     if thing_ == 'ball': return svg(o + fig(x, y, **w, s=1.04, L=(-62, -232), R=(62, -232), hangs=(30, 150), bend=(1, -1), held=grp(nouns.ball_art(), 'translate(-76 -324) scale(.253)')))
     return svg(o + fig(x, y, **w, s=1.04, L=(-58, -216), R=(58, -216), kinds=('fist', 'fist'), hangs=(20, 160), bend=(1, -1), held=icon('wrapped-gift', 0, -250, 130)))
