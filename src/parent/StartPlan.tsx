@@ -256,7 +256,7 @@ export function OverviewPage({ data, nav }: PageProps) {
       )}
       {silent.length > 0 && (
         <p className="notice start-row">
-          <span>{silent.length === 1 ? 'למילה אחת אין הקלטה.' : `ל-${silent.length} מילים אין הקלטה.`} בלי הקלטה, אתם אומרים אותה במשחק.</span>
+          <span>{silent.length === 1 ? 'לכרטיסייה אחת אין הקלטה.' : `ל-${silent.length} כרטיסיות אין הקלטה.`} בלי הקלטה, אתם אומרים אותה במשחק.</span>
           <button type="button" className="button" onClick={() => nav.open({ name: 'record', wordIds: silent.map((w) => w.word.id), then: 'back' })}>
             להקליט
           </button>

@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v17, 2027-01-01. Describes version 1.7: "where do we start?", which helps a parent to choose words and where each of them starts (§10.6, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v18, 2027-01-01. Describes version 1.8: a library of more than 400 cards with sentences among them, and stories in three pictures (§4.3, §8.4, §9 G12, §10.7, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -16,7 +16,8 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 
 ### 1.1 Terms
 
-- **Mini-game:** one of the eleven games of §9.
+- **Card:** a picture and what is said about it: a word, or a short sentence. Where this document says "word", a sentence is meant too, unless it says otherwise.
+- **Mini-game:** one of the twelve games of §9.
 - **Run:** one play of a mini-game, from its start to its end screen. Stored as a `Session`.
 - **Play day:** a local calendar date with at least one run. Rules count play days, not runs.
 - **Sitting:** one occasion of play, made of several runs.
@@ -35,7 +36,7 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 7. **Log everything, show little.** Every trial is stored from the first day. The progress area shows only numbers that have enough data behind them (§11).
 8. **Local-first.** All data, photos and recordings stay in IndexedDB on the iPad. No network calls after load except service-worker updates. No analytics, no third-party services.
 9. **Backup ships in the MVP.** Deleting the home-screen icon can wipe the app's storage.
-10. **Ships with drawings, not with cards.** The app comes with a small library of original drawings made for this project (§10.1). It never bundles SLP cards or stock photos, for copyright reasons, and never any recordings: every word is in a parent's voice. Nothing from the library is in play until a parent picks it.
+10. **Ships with drawings, not with cards.** The app comes with a library of drawings, made for this project or based on openly licensed ones (§4.3, §10.1). It never bundles SLP cards or stock photos, for copyright reasons, and never any recordings: every word is in a parent's voice. Nothing from the library is in play until a parent picks it.
 11. **Generic and public.** Anyone can set the app up for their own child. Nothing family-specific lives in the code, the docs or the repo history. Hebrew texts are worded without the child's gender.
 12. **Worlds.** Racers, stickers and celebrations come from the worlds a parent picks for the child (§12).
 13. **The app advises, the parent decides.** Nothing is locked or forced. (A parent who wants to can lock the parent area, §5.4.) Where something works better in a certain way, the app says what and why, and leaves the choice to the parent (§5.1).
@@ -49,7 +50,8 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 | Native iPad app, or a PWA wrapped with Capacitor | Avoids the web-app limits, but needs a Mac, a paid Apple developer account, and App Store distribution for other families. Can't be built from a Windows machine. | Rejected |
 | Phase 0 as a throwaway test page | Fastest, but doesn't test the real service worker, manifest and deploy pipeline. | Rejected |
 | Phase 0 as the real app skeleton with a diagnostics screen | Tests exactly what ships; nothing is thrown away. | **Chosen** |
-| Art from CC0 asset packs | More polish, but mixed styles, and vehicles with the moving parts the animations need may not exist. | Rejected |
+| Art from CC0 asset packs | More polish, but mixed styles, and vehicles with the moving parts the animations need may not exist. | Rejected for the racers |
+| Noto Emoji (Apache License 2.0) for pictures of things, with our own backgrounds and shadows | One clear and calm style for hundreds of things, close to our own drawings. Needs a notice, and can't be used for actions. | **Chosen** for things, since 1.8 |
 | Original SVG for vehicles and animations, the iPad's built-in emoji for stickers, sounds synthesized in code | Moving parts where the animations need them, hundreds of stickers at no cost, no files to license. | **Chosen** |
 
 ## 4. Platform and stack
@@ -57,7 +59,7 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 - **Stack:** static PWA with Vite + React + TypeScript. Dexie for IndexedDB. vite-plugin-pwa (Workbox) for offline caching. Vitest for logic. fflate for backup zips. scanic (MIT, a small WebAssembly module) for finding a card in a photo; it runs on the iPad and ships inside the app (§10.1).
 - **Pure logic:** the engine, word scheduling, stage computation, recommendation and stats are pure TypeScript modules with unit tests. That logic is where a bug would silently corrupt the data.
 - **Repo and hosting:** public repo `github.com/DavidEran/pitputim`. A GitHub Actions workflow typechecks, tests, builds and deploys to GitHub Pages on every push to `main`. App URL: `https://davideran.github.io/pitputim/` (Vite `base: '/pitputim/'`).
-- **License:** MIT.
+- **License:** MIT. The drawings of Noto Emoji keep their own, the Apache License 2.0: `public/NOTICE.txt` ships with the app, and the settings page leads to it.
 - **Repo hygiene:** never commit real photos, recordings, names, family details or exported data. Tests and screenshots use the app's own drawings. `.gitignore` includes `*.vocabbackup`, `fixtures/private/` and `.env*`. Commits use the GitHub noreply address.
 - **Home screen:** a web manifest (`display: standalone`, `name` and `short_name` "פטפוטים", `lang: "he"`, `dir: "rtl"`, `start_url` and `scope` `/pitputim/`, icons at 192 and 512 px plus maskable, theme and background colors), `apple-touch-icon` (180 px), `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` and a status bar style.
 - **Standalone check:** Safari tabs and the home-screen app have separate storage. On an iPad that isn't running standalone, the app opens on an "add to home screen" guide with a small "continue anyway" link. Desktop browsers run normally, for development.
@@ -75,10 +77,10 @@ The app's only voice is the parents' own recordings. There is no text-to-speech:
 
 A word with no recording is **silent**, and stays in play: the parent says it. A line next to the corner buttons tells the parent what to say: "אִמרו: תפוח" (the child isn't expected to read). The ear button is hidden for a silent word.
 
-- **Recording:** `getUserMedia` + `MediaRecorder`, with the mimeType picked by `MediaRecorder.isTypeSupported` (Safari: `audio/mp4`). Hold to record, then play back to confirm or re-record. At most 4 s. Recording goes on for 0.3 s after the button is let go, so the end of a word isn't lost. Anything still playing stops first. Release the microphone after each recording. Echo cancellation and noise suppression are off: they are meant for calls, and are suspected of making recordings quiet on the iPad.
+- **Recording:** `getUserMedia` + `MediaRecorder`, with the mimeType picked by `MediaRecorder.isTypeSupported` (Safari: `audio/mp4`). Hold to record, then play back to confirm or re-record. At most 4 s for a word, and 9 s for a sentence. Recording goes on for 0.3 s after the button is let go, so the end of a word isn't lost. Anything still playing stops first. Release the microphone after each recording. Echo cancellation and noise suppression are off: they are meant for calls, and are suspected of making recordings quiet on the iPad.
 - **Leveling:** the iPad's raw recordings peak at full scale but sound very quiet, so every recording is leveled before it is stored. Silence and clicks at both ends are trimmed, but a short burst right after the word is kept, since it can be its last consonant (ת, ק, ט), and 0.3 s are left after the word. The same goes for a short sound right before the word: a quick "צו" in צוחק is too short to count as speech by itself. When speech is already under way as the recording starts, the parent is told that the beginning may be missing. The level of the speech itself is brought to −15 dB (a boost of at most 30 dB), and a limiter keeps peaks below −1 dB. The result is stored as mono WAV, about 190 KB for 4 s. If leveling fails, the recording is kept as it was.
 - **Playback** must start without a tap of its own, since games play words in sequence. Recordings and synthesized sounds play through one shared audio element that is primed inside a tap: on the iPad it was heard after a recording, while the Web Audio context was silent. The context is only the fallback, for when the element refuses to play.
-- **Only words are recorded.** There are no recorded questions, praise or sentences. The parent says those, and the "?" in every game suggests what to say (§5.2).
+- **Only what is on the cards is recorded:** words, short sentences and the sentences of a story. There are no recorded questions or praise. The parent says those, and the "?" in every game suggests what to say (§5.2).
 - **Audio unlock:** iOS needs a user gesture before audio can play. The first tap on the main screen unlocks both engines (play a silent buffer, prime the audio element). Unlock again after the app returns from the background, and after a recording, which also needs a fresh audio context.
 - **One audio module** plays clips and synthesized sounds, and returns a promise that resolves when playback ends, so sequencing and response times are exact.
 
@@ -88,7 +90,8 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 
 ### 4.3 Art and sound
 
-- **Card library:** 124 original SVG drawings of 92 words: 32 verbs (each as a boy and as a girl), 40 nouns and 20 adjectives. They are listed in `art/cards.json` and drawn by the scripts in `art/`. A picture has to be understood at a glance: one object or one action, natural proportions, a plain background, no cartoon faces. An adjective is drawn as a pair of opposites with the same object in both, or as one picture of the pair with the other one faded. A part of the body is drawn large and close. The drawings ship inside the app and work offline.
+- **Card library:** 509 SVG drawings: 377 words (53 verbs, 271 nouns, and 53 adjectives, among them 7 feelings, 10 colors and 18 pairs of opposites), 53 sentences, and 11 stories of three pictures. Verbs and feelings are drawn twice, as a boy and as a girl. They are listed in `art/cards.json` and drawn by the scripts in `art/`. A picture has to be understood at a glance: one object or one action, natural proportions, a plain background. An adjective is drawn as a pair of opposites with the same object in both, or as one picture of the pair with the other one faded. The drawings ship inside the app and work offline: 6.4 MB in all, about a quarter of it to download.
+- **Where the drawings come from:** people, actions, feelings, opposites, sentences and stories are our own. Most of the things are from Noto Emoji by Google, changed and combined with our backgrounds (`art/README.md`). The same boy, girl and mother are in all the sentences and stories.
 - Racers, backgrounds and the child's figure are original SVG made for this project, with separately animatable parts (for example the garbage truck's wheels). Motion uses CSS. A racer is drawn from the side, and one that drives (or has wings) also from above, for the way up in Race.
 - Stickers are the iPad's built-in emoji, listed per world, and the world's racers in six colors, and in gold for the special sticker (§12). They are shown large with a white sticker outline and a shadow. No image files are shipped for them.
 - Sounds (right, wrong, whoosh, celebration) are synthesized in code. No audio files.
@@ -97,9 +100,9 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 
 ### 5.1 Main screen (child)
 
-- Big picture buttons with a name, one per mini-game, plus the sticker album. The child doesn't need to read the names.
-- At the top: the child who plays now, with the child's figure, or the racer until there is a figure (§10.4). With one child a tap opens the figure, and with more of them it asks who plays, with the figure as another choice. Next to it "איך משחקים יחד?", which opens a bubble with short tips, and the parent area.
-- Twelve buttons in three rows, each at least 170 pt high: the eleven mini-games and the album.
+- Big picture buttons with a name, one per mini-game. The child doesn't need to read the names.
+- At the top: the child who plays now, with the child's figure, or the racer until there is a figure (§10.4). With one child a tap opens the figure, and with more of them it asks who plays, with the figure as another choice. Next to it the sticker album, "איך משחקים יחד?", which opens a bubble with short tips, and the parent area.
+- Twelve buttons in three rows, each at least 170 pt high. Every game keeps its place: a child who doesn't read finds it there.
 - **Nothing is locked.** The app says what it advises and why, and the parent decides. A game that had better wait has its usual colors and a small light bulb. The first tap opens a bubble with the advice, "לשחק עכשיו", and a button to the page that helps (marking known words, or adding cards). Whoever chooses to play is not asked again: the choice is kept for that child and that game (`playAnyway`). The advice can still be read in the "?" of the game.
 - A game is grey, with a plus, only when there are too few cards for a single question. Tapping it says how many are missing and leads to adding cards.
 
@@ -116,6 +119,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 | מה שייך לאן? (What belongs where) | 3 words in play of each of two kinds that can stand side by side (G10) | 1 word of each of two kinds |
 | נכון / לא נכון (True/False) | 3 words in play that are known well | 2 words |
 | מה חסר? (What's missing) | 3 known words in play, and 5 words in play | 3 words |
+| סיפור (Story) | always: it brings its own pictures | 1 story in the game |
 
 - With fewer than 3 known words, True/False and What's missing fill up to 5 words with others in play, the most familiar first.
 - **Known, for What's missing:** a word at stage ≥ 1, or one that was right at the first try in its last 2 selection trials.
@@ -125,8 +129,9 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
   1. Only games that are advised now are recommended. If some words in play were never shown and aren't marked as known, recommend Teach.
   2. Else, if no listening game (Find, Race, Flashlight, Bubbles, True/False, What's missing) was played today, recommend Find.
   3. Else, word games (Teach and the listening games) and rewards (Puzzle, Memory, Who's hiding, What belongs where) take turns, also from one day to the next. The first game of each day is left out of the count: with two games a day, every second one would be a reward.
-  4. The reward is the one that was played longest ago. The word game is the one with the fewest runs today, and among equals the one that was played longest ago.
-- **Empty state:** with no words in play, the screen shows the child's racer, one line, and a button to the page that helps: adding cards, or choosing sets.
+  4. For a child whose plan is about telling (§10.6), a story comes once a day, after the first game. Otherwise a story is never recommended, and is always there to choose.
+  5. The reward is the one that was played longest ago. The word game is the one with the fewest runs today, and among equals the one that was played longest ago.
+- **Empty state:** with no words in play, the screen shows the child's racer, a story to play meanwhile, one line, and a button to the page that helps: adding cards, or choosing sets.
 - The first tap unlocks audio (§4.1).
 - The screen loads its data again when the app comes back into view, since a home-screen app can stay open for days.
 
@@ -158,7 +163,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 ### 5.4 Parent area
 
 - **Entry:** a normal tap on the parent button on the main screen. Nothing in the app is locked, unless a parent turns on the lock in the settings (off by default, for the whole iPad). Then every button that leads to the parent area has to be held for two seconds, while a ring fills up.
-- **Menu:** כרטיסיות · מאיפה מתחילים? · התקדמות · ילדים · הגדרות · גיבוי ושחזור.
+- **Menu:** כרטיסיות · סיפורים · מאיפה מתחילים? · התקדמות · ילדים · הגדרות · גיבוי ושחזור.
 - Every page starts with one sentence that says what it shows and what to do there.
 - Four reminders appear only here: a new version, words with no recording, a backup that is due (more than 7 days after the last one, or a day after the first cards when there is none), and a plan that is due for a check (§10.6).
 
@@ -175,11 +180,12 @@ The button at the bottom creates the profile, asks for persistent storage and go
 ## 6. Data model (Dexie tables)
 
 ```ts
-type Category = 'verb' | 'noun' | 'adjective' | 'other'
+type Category = 'verb' | 'noun' | 'adjective' | 'sentence' | 'other'
 type GameId = 'teach' | 'find' | 'race' | 'light' | 'bubbles' | 'truefalse' | 'missing'
-            | 'peek' | 'memory' | 'sort' | 'puzzle'
+            | 'peek' | 'memory' | 'sort' | 'puzzle' | 'story'
 type PlayedGame = GameId | 'reveal'   // scratch and reveal, until version 1.1
 type WordKind = 'animals' | 'food' | 'dishes' | 'clothes' | 'home' | 'toys' | 'vehicles' | 'nature' | 'body'
+              | 'people' | 'places' | 'shapes'
 type VerbForm = 'm' | 'f'       // "he does" and "she does"
 type Paint = 'green' | 'orange' | 'blue' | 'pink' | 'purple' | 'red'
 type WorldId = 'vehicles' | 'space' | 'heroes' | 'animals' | 'dinosaurs' | 'fairy' | 'sea' | 'sport'
@@ -214,14 +220,15 @@ THRESHOLDS = { window: 10, accuracy: 0.8, minDays: 2, regressAccuracy: 0.6,
                recapDays: 3, useDays: 2, confusionMin: 3, minTrialsForPercent: 5 }
 
 // Shared by all the children on the iPad:
-CardSet { id, name, createdAt, wordIds: string[] }
+CardSet { id, name, createdAt, wordIds: string[],
+          story? }               // a story of three pictures in order (§10.7): the id of a ready-made one, or 'own'
 Word {
   id,
   label,                        // as printed on the card, e.g. לטאטא; empty for a photo that waits (§10.1)
   category: Category,
   audioClipId?,                 // StoredBlob id; silent without it
   oppositeWordId?,              // adjectives: גדול <-> קטן, always set both ways
-  form?: VerbForm, verb?,       // verbs: ישן and ישנה are two words with the same `verb`
+  form?: VerbForm, verb?,       // verbs and feelings: ישן and ישנה are two words with the same `verb`
   kind?: WordKind,              // nouns: a drawing brings its own (cards.json), and for a photo the parent chooses
   hidden: boolean,              // deleted, kept for history
   createdAt
@@ -242,12 +249,13 @@ Session {                       // one mini-game run
   id, childId, dayKey, game: PlayedGame,
   startedAt, endedAt?, activeMs?,
   endedReason?: 'completed' | 'time' | 'parent' | 'abandoned',
+  story?: { setId, told?: 'alone' | 'together' },   // without `told` nobody got to the end
   appVersion
 }
 Trial {                         // child actions only; the parent's taps in Race are not logged
   id, childId, sessionId, dayKey, game: PlayedGame,
   kind: 'selection' | 'judgment' | 'activity',
-                                // find/race/light/bubbles/missing | truefalse/peek/sort | teach/puzzle/memory
+                                // find/race/light/bubbles/missing | truefalse/peek/sort, the order of a story | teach/puzzle/memory, hearing a story
   round?: 1 | 2,                // Find
   wordId,                       // the target
   imageId,                      // the image actually shown
@@ -279,6 +287,7 @@ Meta { key: 'lastBackupAt' | 'activeChild' | 'parentLock', value }
 - IDs are `crypto.randomUUID()` strings; timestamps are epoch milliseconds.
 - What belongs to a child is indexed by `childId`.
 - This is version 2 of the stored data. `src/db/migrate.ts` turns version 1 into it, both when the app is updated and when an old backup is restored. After an update both verb forms are in play until the parent chooses, so no recorded word disappears.
+- The ready-made stories are stored as sets with fixed ids (`story-tower`, `t_tower_1`), so they can be recorded and backed up like everything else. They are added when the app opens and after a restore, if they aren't there. A picture that is only in a story is no word of the games, and isn't counted or listed anywhere else.
 - Settings from before 1.4 had a number of words for Find and a number of steps for Race. 12 words become the medium length, and fewer the short one.
 - **Log every trial from the first day,** before the progress screens exist. Early data is the baseline.
 - Words that have trials are never hard-deleted from the UI. "Delete" hides them (`hidden: true`).
@@ -312,7 +321,7 @@ Stages use selection trials only (§1.1), never probes.
 ### 8.1 Words in play
 
 - The words in play are the words of the sets that are in play for this child. Each set has one switch, "במשחק / לא במשחק", and a new set starts in play.
-- **Left out:** words that are hidden for this child, verbs in a form the child doesn't practice (`verbForms`), and photos that wait for a word or a recording (§10.1).
+- **Left out:** words that are hidden for this child, verbs and feelings in a form the child doesn't practice (`verbForms`), photos that wait for a word or a recording (§10.1), and the pictures of stories.
 - **Current** words are those still at stage 0, and **review** words are those at stage ≥ 1.
 - **Weakest first:** stage 0 comes before stage 1, then the lowest first-try accuracy over the last 10 selection trials, then the least recently seen. A word with fewer than 5 selection trials counts as weakest, since it needs data.
 
@@ -331,8 +340,9 @@ Each run takes its words from the words in play: about 70% current and 30% revie
 - **Number of cards in Find:** a run starts with `findOptions` cards (default 3, set in Settings). After 3 consecutive first-try correct answers it adds one (max 4). It never drops a card because of errors, and the next run starts again from the setting.
 - **No concessions after errors** (principle 4): no easy wins, no early endings, no switching to easier words. If the child is struggling, the parents change the settings.
 - **Distractors** come from the run's words and the rest of the words in play. For a stage-0 target, avoid words it was ever confused with and its opposite, and prefer words the child already knows (stage ≥ 1) or words of another category. But one of the wrong cards is always another new word, if there is one (never the opposite, and a word it was confused with only when no other new word is left). Otherwise the answer would be the only card the child can't name, and could be found by ruling out the rest. For a stage ≥ 1 target, include its top confusion partner when one exists (≥ 3 recorded confusions): that's the distinction to train. Two words with the same label, or the two forms of one verb, never appear in one question. In Flashlight and Bubbles the pictures stay for several words, so the wrong ones are only kept apart by this last rule and the next one.
-- **A word that is in another picture:** a child who kicks a ball next to a ball makes two right answers to "ball". `shows` in `art/cards.json` names what else is clearly in a drawing, and it holds for a photo with the same name too. About any other photo the app knows only the name, so names are compared without their endings and vowel letters: "מעיל" is in "לובש מעיל", and "לובש", "לובשת" and "מתלבש" are one. Such a pair stands side by side only when there is nothing else.
-- **What True/False calls wrong** (`wrongAbout` in `src/engine/shown.ts`): a child who is right must never hear that it was a mistake. A word that fits the picture, by the list above or by its name, is never asked as a "no", and neither is a photo that has only a recording. Words that may fit come only when there is nothing surer: clothes and parts of the body about a person or an animal, "עומד", "יושב" and "צוחק", an adjective that isn't the opposite, and anything about a photo that nobody said what it is. Without a word that is wrong, the answer is yes. The wrong words take turns.
+- **Next to a sentence** stand sentences that differ from it in one part only, and each in another part (`besideSentence`): next to "הילד אוכל תפוח" the girl with an apple and the boy with a banana. Hearing one word of it is not enough. This is how word combinations are taught with a grid of parts that change one at a time. In a small study with four preschoolers with a developmental delay, who didn't join two words yet, it helped them to understand combinations that nobody had taught, and saying them took only a little more practice ([Mineo & Goldstein 1990](https://pubs.asha.org/doi/10.1044/jshd.5504.665)). Until the sentence was right once, the others are as different as they get, and after that they stay close, whatever happens. The parts of a library sentence are in `parts`, and about another sentence the app compares the words.
+- **A word that is in another picture:** a child who kicks a ball next to a ball makes two right answers to "ball". `shows` in `art/cards.json` names what else is clearly in a drawing, and it holds for a photo with the same name too. About any other photo the app knows only the name, so names are compared without their endings and vowel letters: "מעיל" is in "לובש מעיל", and "לובש", "לובשת" and "מתלבש" are one. Between two cards of the library only `shows` counts, since "רכבת" and "רוכבת" would be one that way. A sentence fits every picture in which all its parts are. Such a pair stands side by side only when there is nothing else.
+- **What True/False calls wrong** (`wrongAbout` in `src/engine/shown.ts`): a child who is right must never hear that it was a mistake. A word that fits the picture, by the list above or by its name, is never asked as a "no", and neither is a photo that has only a recording. Words that may fit come only when there is nothing surer: clothes and parts of the body about a person or an animal, "עומד", "יושב" and "צוחק", an adjective that isn't the opposite, a person or a place about somebody who does something, and anything about a photo that nobody said what it is. One color is surely wrong about another, and one feeling about another, but a color is never asked about anything else: an apple is red too. A wrong sentence is one that differs in one part. Without a word that is wrong, the answer is yes. The wrong words take turns.
 - **Positions** are random. The correct answer is never in the same position 3 times in a row.
 - **Green and red** mean right and wrong everywhere: on the cards, on the buttons of True/False and on the end screen. It is one soft red, and what keeps it gentle is that the X is small and calm.
 - **Right tap:** a green frame, a small dance and a pleasant sound. A big V pops up under the finger and floats to the upper edge of the card, above the hand and beside the picture. Then the word is said once more, and the next question comes as soon as it ends. Race and Bubbles are quick, so there the word is not repeated after a right answer, unless the tap came before the word was over, or after a mistake.
@@ -450,6 +460,15 @@ Common to all: the length of §5.2, the pause button, RTL, at most 4 cards to ch
 - Each player has a side of the screen, the same as in Race, with a racer, a name (the child's with the figure) and the pairs that were collected. Whoever has more pairs wins, and it can be a tie. The winner gets no sticker, since luck decides a part of it.
 - Every pair is logged as an activity with the player who found it.
 
+### G12: סיפור (Story): three pictures, like a comic strip
+
+- **Why:** in groups of trials with preschoolers and schoolchildren, children who were taught with stories told better ones afterwards, about half a standard deviation above the others ([Pico 2021](https://pubs.asha.org/doi/10.1044/2021_LSHSS-20-00160), 40 studies). What these programs share is the structure of a story, pictures, help that gets smaller, and **telling it again**. We found no study in which putting pictures in order teaches language by itself, so here it only helps to remember, and the game leads to the telling.
+- **Choosing:** the covers of the stories that are in the game, the family's own first. With only one it starts at once. A star marks a story that was told alone.
+- **Hearing:** the strip fills up from right to left. Each picture comes with its sentence, in the recording or in the parent's voice, and with the text below it. The arrow moves on. A tap on a picture says it again.
+- **The order:** the pictures get mixed up, never in the right order. "מה קרה קודם?" and then "ומה קרה אחר כך?": a tap on the right picture puts it in its place and says its sentence, and the last one goes by itself. V, X and the ear as in every game (§8.4). The answers are kept as judgments and never make a word known.
+- **Telling:** all three pictures with a question below each, for the parent to ask ("מה קרה למגדל? איך הוא מרגיש?"). A tap on a picture says its sentence, as help. It ends with "סיפרנו ביחד" or "סופר לבד!", two buttons that look alike, and this is what the journal keeps.
+- **The end** has a question that leads from the story to the child ("קרה לך פעם שמשהו נפל?"). No sticker of its own: two questions can be right by luck, and nobody but the parent can tell how it was told. So the sticker from the parent fits here.
+
 ### Retired: גרד וגלה (Scratch-reveal), G5
 
 Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding took its place. What was played stays in the journal.
@@ -457,7 +476,7 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 ### Parked
 
 - **Rejected, because they make speaking a condition (principle 2):** אתה המורה (role reversal), זיכרון with "say it to keep the pair", תראה לי איך (act it out).
-- **With triggers:** הפכים (opposites), when adjective sets are in use (uses `oppositeWordId`) · מי עושה מה (two-word sentences), when the therapy goal moves to sentence length.
+- **With triggers:** הפכים (opposites), when adjective sets are in use (uses `oppositeWordId`).
 - **Other:** a fridge tally sheet for spontaneous use · finding several cards in one photo of a whole set · a two-puzzle mixed mode · languages other than Hebrew.
 
 ## 10. Parent area
@@ -465,7 +484,7 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 ### 10.1 Adding cards
 
 - **A new set** gets a name ("סט 1" is suggested), and then its cards: from the drawings, from the family's pictures, or from cards of other sets.
-- **From the library:** first come ready-made sets by topic, such as the body, clothes or things we do with our hands. Each has 5 to 10 words (verbs twice, if both forms are practiced), and every word is in one of them. A tap on a topic marks all its drawings, and the parent can still take some out or add others. A new set that nobody named gets the name of its topic. Below, one or more drawings can be tapped, grouped by category; drawings already in the set are marked. The setting for verb forms is here too, and decides which verbs are shown. Each drawing arrives with its picture, its category and a label that can be edited. Picking both drawings of an opposite pair links them.
+- **From the library** (`src/library/library.ts`): nine groups, such as actions, food, animals and sentences, and one of them is open at a time. A group has ready-made sets by topic, each with 5 to 10 cards (verbs and feelings twice, if both forms are practiced), and every card is in at least one of them. One button marks a whole topic, and a tap on a drawing marks it alone. A search finds a word in any group, and each group says how many of its cards are chosen. A new set that nobody named gets the name of its topic. Drawings already in the set are marked. The setting for verb forms is here too, and decides which verbs are shown. Each drawing arrives with its picture, its category and a label that can be edited. Picking both drawings of an opposite pair links them.
 - **The family's own pictures:** a wide banner on top of the drawings leads to three big buttons: take a photo, upload one picture, or upload many at once. Nothing asks what is in the picture. The photos are stored right away, and then the parent chooses: write the words, their kind, and record them now, or later. A set can mix photos and drawings.
 - **Photos are cropped by themselves.** The app looks for the card in every new photo, straightens it and cuts the table away, all on the iPad (`src/media/card.ts`). It crops only when all four sides of the card are clear, since a wrong crop is worse than none; otherwise a single photo opens for cropping by hand, and one of many stays whole and is marked. A board then shows all the results: a tap on one opens cropping by hand, and a button turns a card that lies on its side, which can't be known without understanding the picture. Glare, a table in the color of the card and a card that runs out of the photo are the usual reasons for a photo that stays whole.
 - **Photos that are already in a set:** when some were never cropped, the set offers to go through them. It shows each one before and after, and replaces only what the parent approves. A card that was small in its photo would come out blurry, so it isn't chosen in advance.
@@ -473,7 +492,8 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 - **A name is a must** (since 1.6.1). About a photo the app knows only its name, and the games need it to know which words fit the picture (§8.4). So the page after the photos asks for the name first, says why in a sentence, and asks for all of it ("לובש מעיל", not only "לובש"). The recorder opens once there is a name. Whoever doesn't like to type can dictate with the microphone of the iPad's own keyboard: the app has no speech recognition of its own, since the one that Safari offers isn't reliable in an app on the home screen and may send the voice to Apple.
 - **A photo that waits:** without a name the card stays out of the games. The set says how many cards wait, and "השלמת שמות והקלטות" goes through them. Cards from before 1.6.1 that have a recording and no name stay in the games, and the set asks to complete them.
 - **After choosing drawings,** once for all the new cards: mark the words the child already knows (§7), and record the words one after another (a big picture and a big button: hold to record, red means that the microphone is on, it plays back once at once, and a button plays it again).
-- **Verbs in two forms:** ישן and ישנה are two words, each with its own recording and progress. A setting per child decides which are in play: only "he", only "she", or both. A new child starts with "he".
+- **Sentences** are cards like words: a picture, a sentence and a recording. The ready-made ones come in grids (who eats what, who holds what, where the bear is, which color, big or small), so that the games can change one part at a time (§8.4). The place words (על, מתחת, ליד, מאחורי, בתוך) are learned in them. A photo can be a sentence too: the parent picks "משפט" as its kind.
+- **Verbs and feelings in two forms:** ישן and ישנה are two words, each with its own recording and progress. A setting per child decides which are in play: only "he", only "she", or both. A new child starts with "he".
 - **Labels of library verbs** are in the present tense and match the child in the picture.
 - **Skipping the recording** is allowed. The set list and the card list mark words with no recording, and "השלמת שמות והקלטות" goes through them one after another.
 - **What to record:** say the word the way you'd like the child to say it. For verbs that's usually the present tense that answers "מה עושים פה?" (מטאטאים), even when the card says לטאטא. The label stays as printed.
@@ -487,7 +507,7 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 
 ### 10.2 Settings
 
-For the child who plays now: verbs as "he", "she" or both · when Teach says a word that was met before, after a tap or also by itself · the length of the games (§5.2) · cards on screen in Find · the puzzle's ghost image. For the iPad: a lock for the parent area (§5.4) · storage status · "העתקת דוח תקלות", which copies a text report with the device type, the version and captured errors, and nothing personal.
+For the child who plays now: verbs and feelings as "he", "she" or both · when Teach says a word that was met before, after a tap or also by itself · the length of the games (§5.2) · cards on screen in Find · the puzzle's ghost image. For the iPad: a lock for the parent area (§5.4) · storage status · "העתקת דוח תקלות", which copies a text report with the device type, the version and captured errors, and nothing personal.
 
 ### 10.3 Progress and journal
 
@@ -510,6 +530,7 @@ Several children can share an iPad. The cards and the recordings are shared. Pro
 - If the child says it, praise the word itself ("כן! מטאטאים!"), not just "כל הכבוד".
 - Help in steps: quiet first, then only the beginning of the word, and the whole word last.
 - Do the verb: jump, drink from a cup or brush teeth together, and say the word.
+- Tell a story, and come back to the same one for a few days.
 - Surprise with a sticker, and say aloud what it is for. Don't promise it in advance.
 - Let the child choose the mini-game. The glowing button is only a suggestion.
 - One short game is enough. The small button in the corner stops at any moment.
@@ -523,16 +544,24 @@ Helps a parent to choose words, and to know where each of them starts. **It is n
 
 - **The goal** comes from two answers: whether a simple request is understood when nobody points, and how many words the longest sentence of the week had. Hardly understood: understand words. None or one: say words. Two or three: join words. Four or more: tell. The longest sentence that parents report goes well with a language test, though it can't tell who has a disorder ([Guiberson 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7802880/)). In a trial with 108 children vocabulary reached the average range and grammar didn't, so a plan doesn't stay with single words ([Hadley 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC13371947/)).
 - **Signs** by age, in our own words after the CATALISE consensus ([Bishop 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4938414/)). They are what experts agreed on, and were not tested against a diagnosis. One is enough, and so is a worry. A short sentence counts by itself (age 2: no words, 3: up to two words, 4 and older: up to three) and isn't asked twice. Then the parent reads who to see: a doctor, a full hearing test, a speech-language pathologist. Playing goes on.
-- **Scenes** (`src/library/scenes.ts`): one or two of meal, dressing, garden, home, street and animals, or the family's own photos. Unlike a topic, a scene has actions, things and what they are like, so its words make a sentence.
+- **Scenes** (`src/library/scenes.ts`): one or two of meal, dressing, bedtime, garden, home, play, street and animals, or the family's own photos. Unlike a topic, a scene has actions, things and what they are like, so its words make a sentence.
 - **What is clear already:** not sure, understood, or also said, starting from what the games know. Parents tend to mark too much, so a check follows: up to 10 words, each twice, among four pictures of the same kind of word. Right twice by luck happens once in 16. A word that was wrong once isn't asked again. No V, no X and no help, and "לא יודעים" is an answer.
-- **The plan:** 8 words to practice and 4 that are clear, or 5 and 3 when there are hardly any words yet, requests are hardly understood, or the last check found that almost nothing was learned. At least three verbs wherever there is talking, and opposites only in pairs. A tap on a word takes it out, and another one comes. With 8 new words each is heard 36 times after about 9 days of play, and with 20 after about 22 (simulated with this engine). 36 is the amount that worked best in one study.
+- **The plan:** 8 words to practice and 4 that are clear, or 5 and 3 when there are hardly any words yet, requests are hardly understood, or the last check found that almost nothing was learned. At least three verbs wherever there is talking, and opposites only in pairs. Whoever joins words gets four sentences of the scene among the eight, and whoever learns to tell gets feelings. A tap on a word takes it out, and another one comes. With 8 new words each is heard 36 times after about 9 days of play, and with 20 after about 22 (simulated with this engine). 36 is the amount that worked best in one study.
 - **Where a word starts depends on the word, and not on the child.** Not understood: "פוגשים", with Teach and then Find, from two pictures. Understood and not said: "נזכרים", with What's missing and Who's hiding. So the plan marks it as known (§7), and it gets to those games.
 - **Making it** creates a set, or changes the set of the last plan if the scenes are the same (cards that the parent added stay), and goes on to the recordings. By default the other sets leave the games for now, since more words in play means fewer repetitions of each. A switch on the page says so, and keeps them.
+- **A story** goes with the last two goals: one that happens in the chosen scene. For telling it is the main thing, every day of play, until it was told alone twice. Then the next one comes. For joining words, once or twice a week is enough.
 - **At home:** one sentence made of the words of the plan (offer a choice and wait, or add one word), and three words for today.
 - **After 8 days on which the plan's words were played** a reminder asks for the next check. First the words that were new are found among pictures, with up to four that were learned in earlier plans. Then every word of the plan is said: the parent shows the picture, asks and waits, and marks whether it was said now, is said at home, or not yet. A new word is learned when it is found twice, and one that was understood from the start when it is said. Finding it again would prove nothing.
 - **What comes next:** three quarters learned: a new scene. More than a quarter: the same scene, with new words in place of those that were learned. Less: no new words, and only five. Twice in a row less: show the page to a therapist. What was not learned always comes along, and what was learned comes back as the known words of the next plan and in the next checks.
 - **The page for the therapist** lists the answers, what the parents thought against what the child showed, the plan and the checks, with room for advice. It has no name on it. The parent shows it, or sends it as text with the share sheet.
 - The numbers here (8 words, 8 days, 8 of 10, the quarters) are our decisions. They are for a speech-language pathologist to review (§17).
+
+### 10.7 Stories ("סיפורים")
+
+- **The ready-made ones** (`src/library/stories.ts`), in two groups. Six in which one thing follows another: the ice cream truck, bedtime, a birthday, a flower that grows, muddy hands, rain. Five in which **something happens**: a problem, a feeling and a way out: the ice cream that fell, the tower, the lost bear, a fall from the bicycle, the cat in the tree. The second kind is harder, and there is more to tell.
+- **Our own story:** three photos of something that happened to the family, in order, with a sentence for each. They are not cropped by themselves, since they are no cards. Deleting such a story deletes its photos and recordings for good.
+- **Each story has a page:** its pictures, the sentences (which can be changed), the recordings, a switch that takes it out of the game for the child who plays now, and how to tell it together.
+- **The same story for a few days,** and not a new one every time. Three-year-olds who heard the same books again and again remembered the new words in them, and those who heard the words as often in different books didn't ([Horst 2011](https://www.frontiersin.org/articles/10.3389/fpsyg.2011.00017/full)). This was about words in books that were read aloud. We found no study that compares the same story with new ones for telling.
 
 ## 11. Progress (התקדמות, in the parent area)
 
@@ -581,6 +610,7 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 
 - **Backup** exports the whole database, including image and audio blobs, as one `.vocabbackup` file (a zip with `data.json` and `blobs/<id>`), through the share sheet (`navigator.share({ files })`) to Files or AirDrop. It takes two taps, one to build the file and one to share it, so the share call happens inside a fresh tap, as iOS requires. Where files can't be shared, the button downloads the file.
 - The parent area shows a banner more than 7 days after the last backup, or a day after the first cards when there is none.
+- The ready-made stories are in the backup with their recordings, and don't count as sets or words. They alone don't bring the reminder.
 - **Restore:** pick a file (`<input type="file">` with no type filter, since iOS doesn't know the extension), validate it, preview the counts (sets, words, photos, recordings, play days), confirm, and replace everything. Never merge silently. Before replacing, offer to back up the current data.
 - `data.json` carries a `schemaVersion`; restore migrates older versions forward (§6).
 
@@ -589,7 +619,7 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 - No outbound requests except loading the app and service-worker updates. No analytics, no error-reporting services, no CDN fonts.
 - The repo (code, docs, issues and commit messages) contains no real child data, photos, recordings, names or family details. Tests use made-up data and the app's own drawings.
 - Commits use the GitHub noreply address.
-- Never bundle SLP card images. The card library holds only original drawings made for this project.
+- Never bundle SLP card images. The card library holds only drawings made for this project, and drawings with an open license and a notice (§4).
 
 ## 15. Child-facing UI rules
 
@@ -639,6 +669,10 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 
 **Version 1.6: progress at a glance** (§18, v15).
 
+**Version 1.7: where do we start?** (§18, v17).
+
+**Version 1.8: many more cards, sentences and stories** (§18, v18).
+
 **Next, agreed:** one more racer for each of the other worlds, once its drawing is approved.
 
 **Phase 2: full insight.** The full analytics (§11.2), the SLP report (§11.3), and probe images with the extra-photo UI.
@@ -655,6 +689,7 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 6. Adjectives: are they taught as opposite pairs, and with which pairs?
 7. Does the one-page report give the SLP what they need?
 8. "Where do we start?" (§10.6): are the signs and their wording right, is the longest sentence a fair way to set a goal, and do 8 words with three verbs, and a check after 8 days of play, fit the way the SLP works?
+9. Sentences and stories (§8.4, §9 G12): are these the right parts to change one at a time, are six stories in order and five with a problem the right steps, and does "told alone twice" say that it is time for another one?
 
 ## 18. Changes from v3
 
@@ -802,3 +837,15 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - After the answer, the name of the picture was said next to a glowing X, which looked like a "no" to the right name. The buttons now leave before it, and the name is written under the picture (§9, G2).
 - A name is now a must for every card, and the app says why (§10.1). Asked by the family.
 - Still open: a photo that is called only "לובש" says nothing about the coat in it. A full name ("לובש מעיל") solves it, and choosing what kind of word each of them is helps.
+
+**Changed in v18 (2027-01-01), version 1.8:**
+
+- Asked by the family:
+  - A look at every drawing, and fixing those that weren't clear. The cow, the apple, the eye, the ear, the nose and the mouth have new pictures, and cutting, getting dressed, combing and the turtle were drawn again.
+  - Many more cards: 377 words instead of 92. People and their jobs, places, feelings, colors, shapes, weather and more animals, food and things.
+  - Sentences as cards, with pictures that differ in one part (§8.4).
+  - Stories in three pictures, like the ones a speech-language pathologist works with, and a game for them (§9, G12). Suggested by the family: children go to the ice cream truck, choose, and get ice cream. Challenged: that is a sequence of actions, and the studies that helped children to tell used stories in which something happens. So there are both kinds, and the order of the pictures is only a step on the way to telling.
+- More cards don't mean faster learning: a plan still has about 8 at a time. The choice is there so that the words can be those of the child's own day.
+- Calls made while building (review these): things are based on Noto Emoji, which needs a notice (§4); the album moved from the grid to the top of the screen, so that no game had to move; location words are learned in sentences and not as single cards; no sticker for a story; the plan for telling has no sentences, since the story has them.
+- Two words that only sound alike no longer count as one when both are in the library. About a photo they still do.
+- Still open: a game of its own for opposites, and longer stories.

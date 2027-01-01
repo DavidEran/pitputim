@@ -265,15 +265,20 @@ function Day({ log, data, nav }: PageProps & { log: DayLog }) {
       </div>
       {log.sessions.map(({ session, results, ms }) => {
         const judged = results.filter((r) => r.right !== undefined)
+        const story = session.story && data.snapshot.stories.find((s) => s.id === session.story?.setId)?.name
         const minutes = Math.max(1, Math.round(ms / 60_000))
         return (
           <div key={session.id} className="day-game">
             <div className="day-game-head">
               <p>
-                <b>{GAME_NAMES[session.game]}</b>{' '}
+                <b>
+                  {GAME_NAMES[session.game]}
+                  {story && `: ${story}`}
+                </b>{' '}
                 <small>
                   {countMinutes(minutes)}
-                  {judged.length > 0 && ` · ${judged.filter((r) => r.right).length} מתוך ${judged.length} נכון בפעם הראשונה`}
+                  {session.story?.told && ` · ${session.story.told === 'alone' ? 'סופר לבד' : 'סופר ביחד'}`}
+                  {judged.length > 0 && !session.story && ` · ${judged.filter((r) => r.right).length} מתוך ${judged.length} נכון בפעם הראשונה`}
                 </small>
               </p>
               <ConfirmButton

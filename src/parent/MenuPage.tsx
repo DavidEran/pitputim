@@ -105,7 +105,7 @@ export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needR
           {item(<SignpostIcon />, 'מאיפה מתחילים?', planNote, { name: 'start', step: plan ? 'overview' : 'intro' })}
           {item(<ChartIcon />, 'התקדמות', 'מה כבר מזוהה היטב, מה לתרגל עכשיו, ויומן של כל המשחקים', { name: 'progress' })}
           {item(<ParentIcon />, 'ילדים', 'שם, ומה אוהבים: מכוניות, חלל, חיות… אפשר גם כמה ילדים', { name: 'children' })}
-          {item(<SettingsIcon />, 'הגדרות', 'פעלים בזכר או בנקבה, ואורך המשחקים', { name: 'settings' })}
+          {item(<SettingsIcon />, 'הגדרות', 'זכר או נקבה, ואורך המשחקים', { name: 'settings' })}
           {item(<BackupIcon />, 'גיבוי ושחזור', 'שמירת הכול בקובץ', { name: 'backup' })}
         </nav>
       </div>

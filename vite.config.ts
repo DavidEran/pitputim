@@ -19,12 +19,16 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon-180x180.png', 'icon.svg'],
       manifest,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,txt,webmanifest}'],
         // scanic's optional neural network, which the app never loads.
         globIgnores: ['**/scanic-ml*', '**/scanic-wasm_nn*'],
       },
     }),
   ],
+  build: {
+    // A drawing is loaded when it is shown. Inside the script, hundreds of them would slow down every start.
+    assetsInlineLimit: (file) => (file.endsWith('.svg') ? false : undefined),
+  },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_SHA__: JSON.stringify((process.env.GITHUB_SHA ?? 'dev').slice(0, 7)),

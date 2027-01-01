@@ -32,7 +32,7 @@ export function SettingsPage({ data, nav }: PageProps) {
   return (
     <PageFrame nav={nav} title={ofChild(data, 'הגדרות')} about="כל שינוי נשמר מיד. אפשר גם לא לגעת בכלום: ברירות המחדל מתאימות להתחלה.">
       <section className="panel">
-        <h2>פעלים</h2>
+        <h2>זכר או נקבה</h2>
         {row(
           'איזו צורה מתרגלים?',
           <Choice<Settings['verbForms']>
@@ -212,6 +212,12 @@ function StorageAndHelp() {
       </div>
       {message && <p className="note" role="status">{message}</p>}
       {report && <textarea className="report" readOnly value={report} rows={8} dir="auto" onFocus={(e) => e.currentTarget.select()} />}
+      <p className="note">
+        הציורים נעשו בשביל פטפוטים. ציורים של חפצים, חיות ומאכלים מבוססים על Noto Emoji של Google, ברישיון Apache 2.0.{' '}
+        <a href={`${import.meta.env.BASE_URL}NOTICE.txt`} target="_blank" rel="noreferrer">
+          פרטי הרישיון
+        </a>
+      </p>
       <p className="note" dir="ltr">
         {__APP_VERSION__} ({__BUILD_SHA__})
       </p>

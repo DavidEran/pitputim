@@ -2,7 +2,7 @@ import type { CardSet, Session } from '../db/types'
 import { OWN_ASK, STORIES, type Story } from '../library/stories'
 import type { WordInfo } from './snapshot'
 
-/** Stories of three pictures (spec §9, G11). Each is a set of its own, and its pictures are cards with a sentence. */
+/** Stories of three pictures (spec §9, G12). Each is a set of its own, and its pictures are cards with a sentence. */
 
 export const PICTURES = 3
 

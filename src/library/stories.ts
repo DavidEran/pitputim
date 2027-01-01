@@ -1,6 +1,6 @@
 import { STORY_CARDS } from './library'
 
-/** The ready-made stories (spec §9, G11): three pictures, and a sentence for each. */
+/** The ready-made stories (spec §9, G12): three pictures, and a sentence for each. */
 export interface Story {
   id: string
   name: string

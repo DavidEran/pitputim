@@ -391,7 +391,7 @@ export async function deleteSet(id: string): Promise<void> {
   })
 }
 
-// ---------- Stories (spec §9, G11) ----------
+// ---------- Stories (spec §9, G12) ----------
 
 /**
  * Puts the ready-made stories among the sets, each with its three pictures, so they can be

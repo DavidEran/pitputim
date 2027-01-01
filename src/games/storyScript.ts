@@ -31,7 +31,7 @@ function mixed(cards: Card[], rng: Rng): Card[] {
 }
 
 /**
- * A story in three pictures (spec §9, G11). It is heard first, picture by picture. Then
+ * A story in three pictures (spec §9, G12). It is heard first, picture by picture. Then
  * the pictures get mixed up, and the child puts them in order: what came first, and what
  * then. And at the end the child tells it, with a question for every picture. Telling is
  * what the game is for. The order only helps to remember.

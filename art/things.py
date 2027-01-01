@@ -172,7 +172,7 @@ def paint(c, d, back='#FCFAF5'):
     """A splash of one color, with the brush that made it."""
     splash = spl([(110, 330), (130, 232), (214, 226), (236, 150), (330, 158), (380, 214), (470, 220), (508, 310), (452, 372), (470, 450), (380, 476), (318, 438), (240, 486), (170, 440)])
     drops = ''.join(el(x, y, r, r, c, f'stroke="{d}" stroke-width="3"') for x, y, r in ((92, 180, 20), (128, 500, 15), (520, 492, 22), (420, 110, 14)))
-    return svg(p(splash, c, f'stroke="{d}" stroke-width="5"') + drops + blur(spl([(190, 270), (290, 200), (330, 220), (230, 300)]), '#fff', .5) + grp(icon('paintbrush', 0, 0, 300, colors={'#f09300': c, '#c67100': d, '#1565c0': '#B98352', '#2196f3': '#E3BC88'}), 'translate(420 190)'), back)
+    return svg(p(splash, c, f'stroke="{d}" stroke-width="5"') + drops + blur(spl([(190, 270), (290, 200), (330, 220), (230, 300)]), '#fff', .5) + grp(icon('paintbrush', 0, 0, 300, colors={'#f09300': c, '#c67100': c, '#1565c0': '#B98352', '#2196f3': '#E3BC88'}), 'translate(420 190)'), back)
 COLORS = {'red': ('#E53935', '#B3211E'), 'blue': ('#2F7FD6', '#1D5BA3'), 'yellow': ('#FFD32E', '#D9A300'), 'green': ('#43A653', '#2B7638'), 'orange_color': ('#F7892B', '#C96410'), 'purple': ('#8E55C8', '#653698'), 'pink': ('#F48FB6', '#D0608D'), 'black': ('#2B2B2D', '#000000'), 'white': ('#FFFFFF', '#B9C2C9'), 'brown': ('#8A5A35', '#5E3B1C')}
 for _n, (_c, _d) in COLORS.items(): globals()[_n] = (lambda c, d, b: lambda: paint(c, d, b))(_c, _d, '#9FB6C6' if _n == 'white' else '#FCFAF5')
 

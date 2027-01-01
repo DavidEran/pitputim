@@ -1,4 +1,4 @@
-"""Pictures of things from Noto Emoji by Google (Apache License 2.0, see NOTICE.md). noto.json holds only the ones in use."""
+"""Pictures of things from Noto Emoji by Google (Apache License 2.0, see public/NOTICE.txt). noto.json holds only the ones in use."""
 import json, os, re
 from lib import *
 

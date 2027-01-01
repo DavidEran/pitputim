@@ -31,7 +31,7 @@ const GROUPS: { title: string; note: string; of: (s: StoryInfo) => boolean }[] =
   { title: 'משהו קרה!', note: 'יש בעיה, מרגישים משהו, ומוצאים פתרון. קשה קצת יותר, ויש על מה לדבר.', of: (s) => s.problem },
 ]
 
-/** All the stories (spec §9, G11). */
+/** All the stories (spec §9, G12). */
 export function StoriesPage({ data, nav }: PageProps) {
   const { stories } = data.snapshot
   return (

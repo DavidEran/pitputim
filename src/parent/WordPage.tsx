@@ -148,7 +148,7 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
               texts={['במשחק', 'מוסתרת, לא במשחק']}
               onChange={(on) => nav.attempt(() => setHidden(child.id, [id], !on))}
             />
-            {reason && !hidden && <p className="note">לא במשחק עכשיו: בהגדרות נבחרה רק הצורה השנייה של הפעלים.</p>}
+            {reason && !hidden && <p className="note">לא במשחק עכשיו: בהגדרות נבחרה רק הצורה השנייה, זכר או נקבה.</p>}
           </section>
           <section className="panel">
             <ConfirmButton

@@ -1,6 +1,6 @@
 # פטפוטים
 
-אפליקציה לאייפד לתרגול מילים בעברית, לילדים בגיל 3 עד 6 שעובדים עם קלינאי/ת תקשורת. בוחרים ציורים או מצלמים כרטיסיות, מקליטים את המילים בקול שלכם, ומשחקים יחד ב-11 משחקים קצרים: למצוא, מירוץ, זיכרון, פנס בחושך, בועות, פאזל ועוד.
+אפליקציה לאייפד לתרגול מילים בעברית, לילדים בגיל 3 עד 6 שעובדים עם קלינאי/ת תקשורת. בוחרים ציורים או מצלמים כרטיסיות, מקליטים את המילים בקול שלכם, ומשחקים יחד ב-12 משחקים קצרים: למצוא, מירוץ, זיכרון, פנס בחושך, בועות, פאזל, סיפור ועוד. יש בפנים 377 מילים מצוירות, 53 משפטים קצרים ו-11 סיפורים בשלוש תמונות.
 
 הכול נשמר רק באייפד: אין חשבון, אין פרסומות, ושום דבר לא נשלח לאף אחד. אחרי הפתיחה הראשונה האפליקציה עובדת גם בלי אינטרנט.
 
@@ -13,7 +13,7 @@
 ## מתחילים
 
 1. כותבים שם (לא חובה) ובוחרים מה הילד או הילדה אוהבים: רכבים, חלל, חיות, דינוזאורים ועוד. מכאן באות המדבקות והדמויות.
-2. בוחרים סט מוכן לפי נושא, למשל חלקי הגוף, בגדים או פעולות בתנועה. אפשר גם לבחור 5 עד 10 ציורים בעצמכם, או לצלם כרטיסיות שיש לכם, אחת או כמה יחד. האפליקציה מוצאת את הכרטיסייה בצילום, מיישרת אותה וחותכת את השולחן. הכי טוב: כרטיסייה אחת בכל צילום, מלמעלה ומקרוב, על שולחן מואר בצבע אחר.
+2. בוחרים סט מוכן לפי נושא, למשל חלקי הגוף, רגשות, פירות או פעולות בתנועה. אפשר גם לבחור 5 עד 10 ציורים בעצמכם, לחפש מילה מסוימת, או לצלם כרטיסיות שיש לכם, אחת או כמה יחד. האפליקציה מוצאת את הכרטיסייה בצילום, מיישרת אותה וחותכת את השולחן. הכי טוב: כרטיסייה אחת בכל צילום, מלמעלה ומקרוב, על שולחן מואר בצבע אחר.
 3. מסמנים מילים שכבר מוכרות. "נכון / לא נכון" ו"מה חסר?" מתאימים להן במיוחד. סימן של נורה על משחק אומר שיש המלצה לקרוא לפניו, למשל לחכות לעוד כמה מילים. ההחלטה שלכם: אפשר לשחק גם מיד.
 4. מקליטים כל מילה: מחזיקים את הכפתור, אומרים, ומשחררים. בפעם הראשונה האייפד מבקש רשות למיקרופון. אפשר לדלג, ואז אתם אומרים את המילה במשחק.
 
@@ -25,6 +25,8 @@
 - ב"הכרות", מילה שכבר הופיעה מתחילה בשקט ונשמעת כשמקישים. כך אתם מחליטים כמה לחכות. בהגדרות אפשר לבחור שתישמע לבד אחרי 5 שניות.
 - קשה להיזכר? עוזרים בשלבים: קודם שקט, אחר כך רק תחילת המילה, ורק בסוף המילה כולה.
 - בפעלים עושים את התנועה ביחד: קופצים, שותים מכוס, מצחצחים שיניים.
+- כבר יש משפטים של שתיים-שלוש מילים? תחת "משפטים" יש כרטיסיות כמו "הילד אוכל תפוח" ו"הדובי מתחת לכיסא". ליד כל משפט מופיעות תמונות ששונות ממנו בדבר אחד, ולכן צריך להקשיב לכולו.
+- במשחק "סיפור" שומעים סיפור בשלוש תמונות, מסדרים אותן ומספרים. החלק החשוב הוא לספר: מצביעים על תמונה, שואלים ומחכים. עדיף לחזור על אותו סיפור כמה ימים. תחת "הורים" ו"סיפורים" מקליטים אותו, או יוצרים סיפור משלכם משלוש תמונות.
 - הדרך שבראש המסך מראה כמה נשאר עד הדגל. בהגדרות בוחרים אם המשחקים קצרים (8 שאלות), בינוניים, ארוכים או במספר אחר.
 - אחרי טעות יש X אדום קטן, והמילה לא חוזרת לבד. האוזן זוהרת, והקשה עליה משמיעה את המילה שוב.
 - הקשה על השם במסך הראשי פותחת את הדמות האישית: שיער, משקפיים, כובע וחולצה. בוחרים יחד ומדברים על זה: "איזה כובע?", "איזה צבע?". אין כאן נכון או לא נכון.
@@ -52,7 +54,7 @@
 
 ## In English
 
-A Hebrew picture-card vocabulary app for iPad, for children of about 3 to 6 who work with a speech-language pathologist. Parents pick a ready-made topic, choose from 124 drawings, or photograph their own cards (which the app finds in the photo and crops), record the words in their own voice, and play eleven short mini-games together with the child. Several children can share one iPad. It is a home-screen web app with no account and no analytics: all data stays on the iPad, and it works offline.
+A Hebrew picture-card vocabulary app for iPad, for children of about 3 to 6 who work with a speech-language pathologist. Parents pick a ready-made topic, choose from 377 illustrated words and 53 short sentences, or photograph their own cards (which the app finds in the photo and crops), record them in their own voice, and play twelve short mini-games together with the child. One of the games tells a story in three pictures, ready-made or from the family's own photos. Several children can share one iPad. It is a home-screen web app with no account and no analytics: all data stays on the iPad, and it works offline.
 
 The design is in [docs/SPEC.md](docs/SPEC.md).
 
@@ -66,4 +68,4 @@ npm run build
 
 Every push to `main` is tested and deployed to GitHub Pages. This repository is public: never commit names, photos, recordings or backup files.
 
-License: [MIT](LICENSE).
+License: [MIT](LICENSE). Many pictures of things are based on [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, under the Apache License 2.0: see [the notice](public/NOTICE.txt).
