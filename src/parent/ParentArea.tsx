@@ -34,16 +34,22 @@ export type ParentStart = keyof typeof STARTS
 /** The parent area (spec §10): a pile of pages, with the menu at the bottom. */
 export function ParentArea({
   start,
+  record,
   onExit,
+  onReady,
   needRefresh,
   update,
 }: {
   start?: ParentStart
+  /** Opens with the recording of these words. */
+  record?: string[]
   onExit: () => void
+  /** The cards are ready, and somebody tapped "play". */
+  onReady: () => void
   needRefresh: boolean
   update: () => void
 }) {
-  const [pages, setPages] = useState<Page[]>(start ? [MENU, STARTS[start]] : [MENU])
+  const [pages, setPages] = useState<Page[]>(() => [MENU, ...(record ? [{ name: 'record' as const, wordIds: record }] : start ? [STARTS[start]] : [])])
   const [problem, setProblem] = useState('')
   const data = useParentData()
 
@@ -108,7 +114,7 @@ export function ParentArea({
       case 'record':
         return <RecordPage {...props} wordIds={page.wordIds} then={page.then} at={page.at} />
       case 'ready':
-        return <ReadyPage {...props} />
+        return <ReadyPage {...props} onPlay={onReady} />
       case 'stories':
         return <StoriesPage {...props} />
       case 'story':

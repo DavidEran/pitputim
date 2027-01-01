@@ -122,7 +122,7 @@ export function PhotoPage({ data, nav, target, wordIds = [] }: PageProps & { tar
           עם המצלמה, אחת אחרי השנייה
         </FileButton>
         <FileButton onFiles={pick} disabled={busy} icon={<PhotoIcon />} title="להעלות תמונה אחת">
-          בוחרים תמונה מהאייפד
+          בוחרים תמונה מהמכשיר
         </FileButton>
         <FileButton multiple onFiles={pick} disabled={busy} icon={<PhotosIcon />} title="להעלות כמה יחד">
           מסמנים כמה תמונות, וכולן נשמרות

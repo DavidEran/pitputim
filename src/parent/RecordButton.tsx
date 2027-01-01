@@ -60,7 +60,7 @@ export function RecordButton({ sentence, onRecorded }: { sentence: boolean; onRe
       started = await startRecording(sentence ? SENTENCE_MAX_MS : WORD_MAX_MS)
     } catch (err) {
       go('idle')
-      fail(err, 'המיקרופון לא זמין. בדקו בהגדרות האייפד שהאפליקציה מורשית להשתמש בו.')
+      fail(err, 'המיקרופון לא זמין. בדקו בהגדרות המכשיר שהאפליקציה מורשית להשתמש בו.')
       return
     }
     if (!holding.current || !mounted.current) {

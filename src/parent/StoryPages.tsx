@@ -266,7 +266,7 @@ export function NewStoryPage({ data, nav }: PageProps) {
           )
         })}
       </ol>
-      <p className="note">התמונות נשמרות רק באייפד הזה.</p>
+      <p className="note">התמונות נשמרות רק במכשיר הזה.</p>
     </PageFrame>
   )
 }

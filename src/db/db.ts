@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
+import { DB_NAME } from '../platform/address'
 import { migrateV1, type TablesV1 } from './migrate'
 import type {
   CardSet,
@@ -30,7 +31,7 @@ export class PitputimDb extends Dexie {
   stickers!: EntityTable<StickerAward, 'id'>
   meta!: Table<Meta, Meta['key']>
 
-  constructor(name = 'pitputim') {
+  constructor(name = DB_NAME) {
     super(name)
     this.version(1).stores({
       children: 'id',

@@ -1,0 +1,280 @@
+/* The first page for whoever got a link (spec §5.5). It opens mostly on phones, so the narrow layout comes first. */
+.welcome {
+  height: 100%;
+  overflow-y: auto;
+  background: #fff;
+  font-size: 18px;
+  line-height: 1.5;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.welcome h1,
+.welcome h2,
+.welcome h3,
+.welcome p,
+.welcome ul,
+.welcome ol,
+.welcome figure {
+  margin: 0;
+  padding: 0;
+}
+
+.welcome ul,
+.welcome ol {
+  list-style: none;
+}
+
+.welcome img,
+.welcome svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.welcome h2 {
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.welcome h3 {
+  margin-top: 12px;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.welcome small {
+  display: block;
+  color: #53606d;
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+
+.welcome section,
+.welcome-top {
+  padding: 30px max(20px, calc(50vw - 560px));
+}
+
+.welcome-top {
+  display: grid;
+  gap: 20px;
+  background: linear-gradient(#bfe3f5, #e4f4fc);
+}
+
+.welcome-about p + p {
+  margin-top: 8px;
+}
+
+.welcome h1 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 46px;
+  line-height: 1;
+}
+
+.welcome h1 img {
+  border-radius: 20px;
+  box-shadow: 0 4px 14px rgb(120 40 30 / 0.25);
+}
+
+.welcome .welcome-lead {
+  margin-top: 16px;
+  text-wrap: balance;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.welcome-free {
+  font-weight: 700;
+}
+
+/* A tablet around a screenshot. */
+.welcome .welcome-pad {
+  padding: 2.2%;
+  border-radius: 24px;
+  background: #27313b;
+  box-shadow: 0 14px 34px rgb(20 50 80 / 0.28);
+}
+
+.welcome-pad img {
+  border-radius: 14px;
+}
+
+.welcome-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 22px;
+}
+
+.welcome-do .button {
+  min-height: 54px;
+  font-size: 19px;
+}
+
+.welcome-do > small {
+  flex-basis: 100%;
+}
+
+/* On a phone: where it does fit. */
+.welcome-do.panel {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  text-align: start;
+}
+
+.welcome-do.panel .link-button {
+  align-self: center;
+}
+
+.welcome-said {
+  font-weight: 700;
+}
+
+.welcome .welcome-install {
+  background: #fff;
+}
+
+.welcome-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px !important;
+  padding: 12px 18px !important;
+  border-radius: 16px;
+  background: #fff1cf;
+}
+
+.welcome-install ol {
+  display: grid;
+  gap: 26px;
+  margin-top: 20px;
+}
+
+.welcome-install svg {
+  width: 100%;
+  border-radius: 18px;
+}
+
+.install-tap {
+  animation: pulse-small 1.5s ease-in-out infinite;
+}
+
+.welcome-try {
+  margin-top: 22px !important;
+  text-align: center;
+}
+
+.welcome-try .link-button {
+  font-size: 18px;
+}
+
+.welcome .welcome-inside {
+  background: #eef7fc;
+}
+
+.welcome-inside ul {
+  display: grid;
+  gap: 28px;
+  margin-top: 20px;
+}
+
+.welcome-inside img {
+  border: 5px solid #fff;
+  border-radius: 18px;
+  box-shadow: 0 3px 14px rgb(20 50 80 / 0.16);
+}
+
+.welcome .welcome-know {
+  background: #fff;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+}
+
+.welcome-know ul {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.welcome-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 24px !important;
+}
+
+.welcome-more a {
+  padding: 9px 0;
+  color: #245f99;
+}
+
+@media (min-width: 700px) {
+  .welcome-install ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .welcome-inside ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .welcome h2 {
+    font-size: 32px;
+  }
+
+  .welcome section,
+  .welcome-top {
+    padding-inline: max(40px, calc(50vw - 560px));
+  }
+}
+
+@media (min-width: 900px) {
+  .welcome-top {
+    grid-template: 'name pad' auto 'about pad' 1fr / minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 16px 48px;
+    padding-block: 44px;
+  }
+
+  .welcome-name {
+    grid-area: name;
+    align-self: end;
+  }
+
+  .welcome-about {
+    grid-area: about;
+  }
+
+  .welcome .welcome-pad {
+    grid-area: pad;
+    align-self: center;
+  }
+
+  .welcome h1 {
+    font-size: 58px;
+  }
+
+  .welcome .welcome-lead {
+    font-size: 27px;
+  }
+
+  .welcome-inside ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .welcome-know ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-tap {
+    animation: none;
+  }
+}

@@ -68,7 +68,7 @@ export function ChildPage({ data, nav, id }: PageProps & { id?: string }) {
         <div className="field">
           <span>שם</span>
           <TextField label="שם" optional value={child.name} onSave={(name) => nav.attempt(() => updateChild(child.id, { name }))} />
-          <small>לא חובה. נשמר רק באייפד הזה.</small>
+          <small>לא חובה. נשמר רק במכשיר הזה.</small>
         </div>
       </section>
       <section className="panel">
@@ -197,7 +197,7 @@ function NewChild({ nav }: Pick<PageProps, 'nav'>) {
     <PageFrame
       nav={nav}
       title="פרופיל חדש"
-      about="עוד מישהו שמשחק באייפד הזה, עם אותן כרטיסיות והתקדמות נפרדת."
+      about="עוד מישהו שמשחק במכשיר הזה, עם אותן כרטיסיות והתקדמות נפרדת."
       footer={
         <button
           type="button"

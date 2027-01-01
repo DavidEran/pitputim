@@ -74,39 +74,7 @@ select:focus-visible {
     env(safe-area-inset-left);
 }
 
-/* ---------- Install guide ---------- */
-.install-guide {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 48px 24px;
-  text-align: center;
-}
-
-.install-icon {
-  width: 96px;
-  height: 96px;
-  border-radius: 22px;
-}
-
-.install-guide h1 {
-  font-size: 28px;
-  margin: 24px 0 16px;
-}
-
-.install-guide ol {
-  text-align: start;
-  font-size: 20px;
-  line-height: 1.8;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 20px 48px 20px 24px;
-}
-
-.install-note {
-  color: var(--muted);
-}
-
+/* A quiet way on, next to the main button. */
 .link-button {
   min-height: 44px;
   border: 0;

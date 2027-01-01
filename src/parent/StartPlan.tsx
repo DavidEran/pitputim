@@ -125,7 +125,7 @@ export function PlanPage({ data, nav }: PageProps) {
       <div className="start-columns">
         <HowToPlay unknown={unknown} recall={p.fresh.length - unknown} easier={unknown * 2 >= p.fresh.length} />
         <section className="panel">
-          <h2>בבית, בלי אייפד</h2>
+          <h2>בבית, בלי מסך</h2>
           <p>{atHome(p.goal, answers, p.fresh, verbForms)}</p>
         </section>
         <section className="panel">
@@ -151,7 +151,7 @@ export function PlanPage({ data, nav }: PageProps) {
 
 const HowToPlay = ({ unknown, recall, easier }: { unknown: number; recall: number; easier: boolean }) => (
   <section className="panel">
-    <h2>באייפד</h2>
+    <h2>באפליקציה</h2>
     <p>2 או 3 משחקים קצרים, 3 או 4 ימים בשבוע.</p>
     {unknown > 0 && (
       <p>
@@ -275,7 +275,7 @@ export function OverviewPage({ data, nav }: PageProps) {
       </section>
       <div className="start-columns two">
         <section className="panel">
-          <h2>בבית, בלי אייפד</h2>
+          <h2>בבית, בלי מסך</h2>
           <p>{atHome(plan.goal, plan, fresh, child.settings.verbForms)}</p>
           {fresh.length > 0 && (
             <p>

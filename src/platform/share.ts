@@ -19,11 +19,11 @@ export async function shareFile(file: File): Promise<ShareOutcome> {
   }
 }
 
-/** Opens the share sheet with a text, or copies it where there is none. Must be called straight from a tap. */
-export async function shareText(text: string): Promise<ShareOutcome | 'copied'> {
+/** Opens the share sheet, or copies `text` where there is none. Must be called straight from a tap. */
+async function shareOrCopy(data: ShareData, text: string): Promise<ShareOutcome | 'copied'> {
   try {
     if (typeof navigator.share === 'function') {
-      await navigator.share({ text })
+      await navigator.share(data)
       return 'shared'
     }
     await navigator.clipboard.writeText(text)
@@ -32,3 +32,17 @@ export async function shareText(text: string): Promise<ShareOutcome | 'copied'> 
     return classifyShareError(e)
   }
 }
+
+/** Must be called straight from a tap. */
+export async function copyText(text: string): Promise<'copied' | 'failed'> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return 'copied'
+  } catch {
+    return 'failed'
+  }
+}
+
+export const shareText = (text: string): Promise<ShareOutcome | 'copied'> => shareOrCopy({ text }, text)
+
+export const shareLink = (title: string, url: string): Promise<ShareOutcome | 'copied'> => shareOrCopy({ title, url }, url)

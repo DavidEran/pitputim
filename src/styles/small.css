@@ -1,0 +1,189 @@
+/*
+ * Tablets of 8 inches (spec §4): about 960 × 530, or 960 × 470 with the bar of a browser.
+ * What stands at the edges gets smaller, so that the pictures don't have to.
+ */
+@media (max-height: 580px) {
+  /* Main screen */
+  .top-bar {
+    top: 8px;
+  }
+
+  .hills {
+    bottom: 38px;
+  }
+
+  .road {
+    height: 42px;
+  }
+
+  .road::after {
+    top: 16px;
+    height: 4px;
+  }
+
+  .scenery-racer {
+    bottom: 8px;
+    width: 12.5vh;
+  }
+
+  .game-grid {
+    height: calc(100vh - 122px);
+    margin-block: 26px 10px;
+  }
+
+  .game-button {
+    gap: 2px;
+    padding: 8px 10px 9px;
+    border-radius: 26px;
+  }
+
+  .game-name {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+
+  .game-note {
+    top: 8px;
+    inset-inline-start: 10px;
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Every game */
+  .corner,
+  .corner-button {
+    top: 9px;
+    left: 14px;
+  }
+
+  .corner-button {
+    width: 62px;
+    height: 62px;
+    font-size: 22px;
+  }
+
+  .way {
+    --racer: 72px;
+    top: 5px;
+    height: 58px;
+  }
+
+  .way-flag {
+    height: 36px;
+  }
+
+  .say-now {
+    top: 20px;
+    font-size: 18px;
+  }
+
+  .stage {
+    gap: 3vh;
+    padding: 74px 32px 14px;
+  }
+
+  .parent-line {
+    font-size: 18px;
+  }
+
+  .ear-button,
+  .ear-space {
+    width: 92px;
+    height: 92px;
+    font-size: 36px;
+  }
+
+  .choices .card {
+    width: min((100% - (var(--n) - 1) * var(--gap)) / var(--n), 54vh);
+  }
+
+  /* One game at a time */
+  .truefalse-card {
+    width: 50vh;
+  }
+
+  .truefalse-name {
+    height: 92px;
+  }
+
+  .race-buttons {
+    gap: 10px;
+    padding-bottom: 64px;
+  }
+
+  .race-buttons .ear-button,
+  .race-buttons .ear-space {
+    width: 76px;
+    height: 76px;
+    font-size: 30px;
+  }
+
+  .swap-button {
+    gap: 2px;
+    padding: 7px 8px;
+    font-size: 14px;
+  }
+
+  .missing-ask {
+    top: 12px;
+    font-size: 28px;
+  }
+
+  .sort-home {
+    top: 76px;
+  }
+
+  .sort .ear-button,
+  .sort .ear-space {
+    bottom: 22px;
+    left: calc(50% - 46px);
+  }
+
+  .story {
+    gap: 2vh;
+    padding: 74px 28px 12px;
+  }
+
+  .story.tell .strip {
+    --frame: 38vh;
+  }
+
+  /* The end */
+  .end-screen {
+    gap: 10px;
+    padding: 12px 24px;
+  }
+
+  .end-top h1 {
+    font-size: 38px;
+  }
+
+  .end-avatar {
+    width: 19vh;
+    height: 19vh;
+    border-width: 5px;
+  }
+
+  .end-summary {
+    gap: 6px;
+    padding: 10px 20px 12px;
+  }
+
+  .end-word {
+    width: 80px;
+    padding: 5px;
+  }
+
+  .end-label,
+  .end-word.long .end-label,
+  .end-words.sentences .end-label {
+    font-size: 14px;
+  }
+
+  .end-button {
+    min-width: 170px;
+    min-height: 54px;
+    padding: 6px 20px;
+    font-size: 18px;
+  }
+}

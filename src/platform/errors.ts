@@ -1,3 +1,4 @@
+import { storageKey } from './address'
 import type { KeyValueStore } from './kv'
 
 /** A runtime error kept for the diagnostics report, since an iPad has no developer console. */
@@ -7,7 +8,7 @@ export interface CapturedError {
   message: string
 }
 
-export const ERRORS_KEY = 'pitputim.errors'
+export const ERRORS_KEY = storageKey('errors')
 const MAX_ERRORS = 20
 
 /** Saved errors, oldest first. Unreadable data reads as none. */

@@ -1,16 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { addReadyStories, chooseChild, closeAbandonedRuns, updateChild } from './db/store'
 import type { AvatarLook, Child, GameId } from './db/types'
 import { shortageOf } from './engine/menu'
 import { startScript, GameScreen, type Game } from './game/GameScreen'
 import { loadKit, playAnyway, startRun, type Kit } from './game/kit'
 import { GAME_LIST } from './games/games'
-import { CONTINUE_KEY, readDevice, shouldShowInstallGuide } from './platform/device'
 import { describeError, recordError } from './platform/errors'
 import { browserStore } from './platform/kv'
 import { AlbumScreen } from './screens/AlbumScreen'
 import { AvatarScreen } from './screens/AvatarScreen'
-import { InstallGuide } from './screens/InstallGuide'
 import { MainScreen } from './screens/MainScreen'
 import { PortraitOverlay } from './screens/PortraitOverlay'
 import { ParentArea, type ParentStart } from './parent/ParentArea'
@@ -23,13 +21,12 @@ type Screen =
   | { name: 'game'; game: Game }
   | { name: 'album'; kit: Kit }
   | { name: 'avatar'; child: Child }
-  | { name: 'parent'; start?: ParentStart }
+  /** `record`: the six words of "start now", and after them the first game. */
+  | { name: 'parent'; start?: ParentStart; record?: string[] }
   | { name: 'setup' }
 
+/** Everything behind the door (Door.tsx). */
 export default function App() {
-  const device = useMemo(readDevice, [])
-  const [continued, setContinued] = useState(() => sessionStorage.getItem(CONTINUE_KEY) === '1')
-  const guide = shouldShowInstallGuide({ ...device, continued })
   const [screen, setScreen] = useState<Screen>({ name: 'loading' })
   const [failure, setFailure] = useState<unknown>()
   const { needRefresh, update } = usePwaUpdate()
@@ -63,8 +60,8 @@ export default function App() {
   }, [screen.name])
 
   useEffect(() => {
-    if (!guide) Promise.all([closeAbandonedRuns(), addReadyStories()]).then(home, setFailure)
-  }, [guide, home])
+    Promise.all([closeAbandonedRuns(), addReadyStories()]).then(home, setFailure)
+  }, [home])
 
   if (failure) throw failure
 
@@ -74,12 +71,11 @@ export default function App() {
   })
 
   function content() {
-    if (guide) return <InstallGuide onContinue={() => setContinued(true)} />
     switch (screen.name) {
       case 'loading':
         return null
       case 'setup':
-        return <FirstRun onDone={() => setScreen({ name: 'parent', start: 'add-cards' })} />
+        return <FirstRun onDone={(record) => setScreen(record ? { name: 'parent', record } : { name: 'parent', start: 'add-cards' })} />
       case 'game':
         return (
           <GameScreen
@@ -103,7 +99,17 @@ export default function App() {
         )
       }
       case 'parent':
-        return <ParentArea start={screen.start} onExit={home} needRefresh={needRefresh} update={update} />
+        return (
+          <ParentArea
+            start={screen.start}
+            record={screen.record}
+            onExit={home}
+            // The first words lead straight into the first game.
+            onReady={() => (screen.record ? reload((kit) => (kit && !shortageOf(kit.snapshot, 'teach') ? play(kit, 'teach') : mainScreen(kit))) : home())}
+            needRefresh={needRefresh}
+            update={update}
+          />
+        )
       case 'main':
         return (
           <MainScreen

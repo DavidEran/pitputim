@@ -1,10 +1,10 @@
-# פטפוטים: picture-card vocabulary practice for iPad
+# פטפוטים: picture-card vocabulary practice for tablets
 
-> Spec v19, 2027-01-01. Describes version 1.9: a sticker album of places, in which the child sticks every sticker by hand (§4.3, §12, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v20, 2027-01-01. Describes version 1.10: the entrance, which is what a family sees from the link to the first game (§4.4, §5.5, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
-פטפוטים ("pitputim", Hebrew for chatter) is a Hebrew vocabulary practice app for young children, roughly ages 3–6, who work with a speech-language pathologist (SLP). It runs on an iPad as a home-screen web app, always with a parent sitting next to the child.
+פטפוטים ("pitputim", Hebrew for chatter) is a Hebrew vocabulary practice app for young children, roughly ages 3–6, who work with a speech-language pathologist (SLP). It runs on a tablet as a home-screen web app, always with a parent sitting next to the child. It was designed on an iPad first, and works on Android tablets and on computers too.
 
 Every week or so the family gets a set of about 10–15 picture cards from the SLP: verbs, nouns or adjectives. The family may also practice with the physical cards. The parent photographs each card, and the child plays short mini-games built from those cards. The app logs every tap, so the parents (and the SLP) can see which words the child knows, which are weak, which words the child confuses with each other, and which mini-games work.
 
@@ -34,13 +34,13 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
    **Stickers are earned, or a parent gives them** (§12): the end of every run is a celebration, and a sticker says what it was for.
 6. **Short mini-games, the child chooses.** The main screen offers standalone mini-games of a few minutes each, and everybody sees how much is left (§5.2). The child picks; the app only suggests (§5.1).
 7. **Log everything, show little.** Every trial is stored from the first day. The progress area shows only numbers that have enough data behind them (§11).
-8. **Local-first.** All data, photos and recordings stay in IndexedDB on the iPad. No network calls after load except service-worker updates. No analytics, no third-party services.
+8. **Local-first.** All data, photos and recordings stay in IndexedDB on the device. No network calls after load except service-worker updates. No analytics, no third-party services.
 9. **Backup ships in the MVP.** Deleting the home-screen icon can wipe the app's storage.
 10. **Ships with drawings, not with cards.** The app comes with a library of drawings, made for this project or based on openly licensed ones (§4.3, §10.1). It never bundles SLP cards or stock photos, for copyright reasons, and never any recordings: every word is in a parent's voice. Nothing from the library is in play until a parent picks it.
 11. **Generic and public.** Anyone can set the app up for their own child. Nothing family-specific lives in the code, the docs or the repo history. Hebrew texts are worded without the child's gender.
 12. **Worlds.** Racers, celebrations and the first page of the album come from the worlds a parent picks for the child (§12).
 13. **The app advises, the parent decides.** Nothing is locked or forced. (A parent who wants to can lock the parent area, §5.4.) Where something works better in a certain way, the app says what and why, and leaves the choice to the parent (§5.1).
-14. **iPad only, Hebrew, RTL.** Optimized for landscape, and must not break in portrait.
+14. **Tablets, Hebrew, RTL.** The iPad comes first, and every other tablet and a computer work too. Phones are too small for the pictures: the welcome page says so, and lets whoever wants to in (§5.5). Optimized for landscape, and must not break in portrait.
 
 ## 3. Approaches considered
 
@@ -56,18 +56,19 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 
 ## 4. Platform and stack
 
-- **Stack:** static PWA with Vite + React + TypeScript. Dexie for IndexedDB. vite-plugin-pwa (Workbox) for offline caching, with a service worker of our own (`src/pwa/sw.ts`) that downloads several files at a time: with hundreds of drawings, one after the other took a minute or two, and until then there was no update and no offline. Vitest for logic. fflate for backup zips. scanic (MIT, a small WebAssembly module) for finding a card in a photo; it runs on the iPad and ships inside the app (§10.1).
+- **Stack:** static PWA with Vite + React + TypeScript. Dexie for IndexedDB. vite-plugin-pwa (Workbox) for offline caching, with a service worker of our own (`src/pwa/sw.ts`) that downloads several files at a time: with hundreds of drawings, one after the other took a minute or two, and until then there was no update and no offline. Vitest for logic, and Playwright for tests that play in the built app like a family does. fflate for backup zips. scanic (MIT, a small WebAssembly module) for finding a card in a photo; it runs on the iPad and ships inside the app (§10.1).
 - **Pure logic:** the engine, word scheduling, stage computation, recommendation and stats are pure TypeScript modules with unit tests. That logic is where a bug would silently corrupt the data.
-- **Repo and hosting:** public repo `github.com/DavidEran/pitputim`. A GitHub Actions workflow typechecks, tests, builds and deploys to GitHub Pages on every push to `main`. App URL: `https://davideran.github.io/pitputim/` (Vite `base: '/pitputim/'`).
+- **Repo and hosting:** public repo `github.com/DavidEran/pitputim`. GitHub Actions checks every push, and deploys to GitHub Pages (§4.4). App URL: `https://davideran.github.io/pitputim/` (Vite `base: '/pitputim/'`). How we work on it is in `CONTRIBUTING.md`.
 - **License:** MIT. The drawings of Noto Emoji keep their own, the Apache License 2.0: `public/NOTICE.txt` ships with the app, and the settings page leads to it.
 - **Repo hygiene:** never commit real photos, recordings, names, family details or exported data. Tests and screenshots use the app's own drawings. `.gitignore` includes `*.vocabbackup`, `fixtures/private/` and `.env*`. Commits use the GitHub noreply address.
 - **Home screen:** a web manifest (`display: standalone`, `name` and `short_name` "פטפוטים", `lang: "he"`, `dir: "rtl"`, `start_url` and `scope` `/pitputim/`, icons at 192 and 512 px plus maskable, theme and background colors), `apple-touch-icon` (180 px), `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` and a status bar style.
-- **Standalone check:** Safari tabs and the home-screen app have separate storage. On an iPad that isn't running standalone, the app opens on an "add to home screen" guide with a small "continue anyway" link. Desktop browsers run normally, for development.
-- **Touch hygiene:** `touch-action: manipulation`, `user-select: none`, `-webkit-touch-callout: none`, `overscroll-behavior: none`. No hover states. Child tap targets are as big as the screen allows, parent controls ≥ 44 pt. Layouts work from the iPad mini (1133 × 744 pt in landscape) up to the largest iPad Pro.
-- **Orientation:** designed for landscape. In portrait, a "סובבו את האייפד" overlay covers the app. The README tells parents to use Guided Access (triple-click) with Motion off, to keep the child inside the app.
+- **The link** has a description and a picture (`og:` tags in `index.html`), for whoever gets it in a message.
+- **Standalone check:** on an iPad, Safari tabs and the home-screen app have separate storage, and what is stored in a tab doesn't last. So in Safari the app opens on the welcome page with the way to the home screen, at every visit (§5.5).
+- **Touch hygiene:** `touch-action: manipulation`, `user-select: none`, `-webkit-touch-callout: none`, `overscroll-behavior: none`. No hover states. Child tap targets are as big as the screen allows, parent controls ≥ 44 pt. Layouts work from a tablet of 8 inches inside a browser (about 960 × 470 pt) up to the largest iPad Pro. On such a small one, what stands at the edges shrinks and the pictures don't (`src/styles/small.css`).
+- **Orientation:** designed for landscape. In portrait, a "סובבו את המסך" overlay covers the app, but not the welcome page. The README tells parents to use Guided Access (triple-click) with Motion off, to keep the child inside the app.
 - **Updates:** `registerType: 'prompt'`. The update prompt appears only in the parent area, never during a run.
 - **Storage:** call `navigator.storage.persist()` when first-run setup ends. Settings shows the result and the space used, and can ask again.
-- **Target:** current iPadOS (17 and later).
+- **Target:** current iPadOS (17 and later), and a current Chrome or Edge on Android tablets and computers.
 - **No external resources:** system fonts only, no CDN fonts, no remote images.
 - **Response time** runs from the end of the most recent play of the word to the first tap. It isn't recorded when the word was silent (§4.1).
 
@@ -95,6 +96,13 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 - Racers, backgrounds and the child's figure are original SVG made for this project, with separately animatable parts (for example the garbage truck's wheels). Motion uses CSS. A racer is drawn from the side, and one that drives (or has wings) also from above, for the way up in Race.
 - **The album:** 14 wide pictures of places, our own (`art/places.py`), and 238 stickers from Noto Emoji. The racers are stickers too, in six colors, and in gold for the special one (§12). Stickers have a white outline and a shadow. Those from before 1.9 may be the iPad's own emoji.
 - Sounds (right, wrong, whoosh, celebration) are synthesized in code. No audio files.
+
+### 4.4 Two addresses
+
+- **Live:** `/pitputim/`, what families use. It changes only when `main` does.
+- **Trial:** `/pitputim/next/`, the last version that was pushed to any branch and passed the checks. It is where a new version is tried on a real tablet before it goes live.
+- The trial is an app of its own, with another name ("פטפוטים ניסיון"), a blue icon and its own manifest, service worker, database and storage keys (`src/platform/address.ts`): the two share one origin, and a version that is only being tried must never touch a family's data. It is the same code, built with `--mode next`.
+- They are one site on GitHub Pages, so every deployment builds both. The live one is always built from the commit that the tag `live` marks.
 
 ## 5. App structure
 
@@ -169,13 +177,26 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 
 ### 5.5 First-run setup
 
-On an iPad that isn't running standalone, the "add to home screen" guide comes first (§4). Then one short screen:
+**The welcome page** is for whoever got a link and doesn't know what this is: what it does, for whom, four pictures of it, and what is good to know (everything stays on the device, a parent sits next to the child, and it is practice, not a diagnosis and not a therapist). What to do next depends on the device:
+
+| Opened in | What comes first |
+|---|---|
+| The icon on the home screen | The app |
+| A browser on an iPad | The welcome page, at every visit, with three drawn steps to the home screen, and a link to try it right there. In browsers other than Safari, also a button that copies the link. |
+| A browser on another tablet or a computer | The welcome page with "מתחילים" until somebody has played there, and after that the app. Where the browser offers to install it, a button for that. |
+| A phone | The same, but it says that the games need a bigger screen, with a button that sends the link, and a small one to open it anyway |
+
+It is a small script of its own, so that a phone doesn't download the app to read it. The app is downloaded meanwhile where it will probably be opened.
+
+**The first screen of the app** asks for:
 
 - A name, optional.
-- What the child likes: one or more worlds (§12).
+- What the child likes: one or more worlds (§12), optional.
 - A small link for families who have a backup file.
 
-The button at the bottom creates the profile, asks for persistent storage and goes straight to choosing cards (§10.1). The microphone is asked for at the first recording.
+**"מתחילים עכשיו"** is the main button. It brings six words that are easy to tell apart and to do together (כלב, אוכל, אוטו, קופץ, כדור, ישן; `src/library/starter.ts`), goes straight to recording them, and from there into the first game (G0). Every other choice waits in the parent area. "לבחור כרטיסיות לבד" next to it goes to choosing cards (§10.1).
+
+Either button creates the profile and asks for persistent storage. The microphone is asked for at the first recording.
 
 ## 6. Data model (Dexie tables)
 
@@ -509,7 +530,7 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 
 ### 10.2 Settings
 
-For the child who plays now: verbs and feelings as "he", "she" or both · when Teach says a word that was met before, after a tap or also by itself · the length of the games (§5.2) · cards on screen in Find · the puzzle's ghost image. For the iPad: a lock for the parent area (§5.4) · storage status · "העתקת דוח תקלות", which copies a text report with the device type, the version and captured errors, and nothing personal.
+For the child who plays now: verbs and feelings as "he", "she" or both · when Teach says a word that was met before, after a tap or also by itself · the length of the games (§5.2) · cards on screen in Find · the puzzle's ghost image. For the device: a lock for the parent area (§5.4) · storage status · "העתקת דוח תקלות", which copies a text report with the device type, the version and captured errors, and nothing personal · where to write to, once there is an address (`src/contact.ts`).
 
 ### 10.3 Progress and journal
 
@@ -682,6 +703,12 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 **Version 1.8: many more cards, sentences and stories** (§18, v18).
 
 **Version 1.9: a sticker album to play and talk in** (§18, v19).
+
+**Version 1.10: the entrance** (§18, v20).
+
+**Next, agreed: no new features for now.** First a trial with a few families and two therapists, to see what they do and where they stop.
+
+**After that, agreed: a ready voice.** One person records all the words of the library once, and that is what a new family hears. Whoever wants to records over it. First the list of drawings is reviewed, so that nothing has to be recorded twice.
 
 **Next, agreed:** one more racer for each of the other worlds, once its drawing is approved.
 
@@ -868,3 +895,13 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Stickers that were collected before have their pages already, 12 on each, in the places of the child's worlds first. Exactly full pages leave the next choice to the child.
 - Calls made while building (review these): a full page is not locked, so a child can stick a thirteenth one on it; the page's place, and not the child's worlds, decides which pictures come; the special one is still the child's own racer, also in the sea; the number of waiting stickers is on the album's button.
 - **1.9.1:** an update is there after seconds, and not after a minute or two. On a network where every answer takes 60 ms, the first visit was ready for offline after 17 seconds instead of 52, and the update from 1.8 after 6. If a file can't be downloaded the old version stays, and the next try downloads only what is missing.
+
+**Changed in v20 (2027-01-01), version 1.10:**
+
+- From a review of the whole project, before telling other families about it: the games were ready and the way in was not. On a phone, where most links are opened, there was only "turn the iPad". A link had no picture and no description. The way to the home screen was three lines without a picture, hidden on an iPad that was held upright. And there were five decisions before the first card.
+- So: the welcome page, a picture for the link, drawn steps, and six words with one button (§5.5). The app speaks of "the device" now, and not of "the iPad".
+- From the family: say that it works on every tablet. Checked at the sizes of Android tablets of 8 and 10 inches, in the engine of Chrome, and not yet on a real one.
+- From the family: new features stop until after a trial. A ready voice comes later, recorded by a person: the robotic one stays out (§4.1).
+- The trial address, and tests that play in the built app before every deployment (§4.4).
+- Workbox no longer deletes the caches of older versions of itself: the live app would have deleted those of the trial, whose address is inside its own. There never was an older one.
+- Calls made while building (review these): the six words; the welcome page comes back on an iPad at every visit in the browser; a tablet or a computer goes straight into the app once it was opened there; whoever taps "play" after the six recordings lands in הכרות and not on the main screen.

@@ -1,38 +1,88 @@
 name: Deploy to GitHub Pages
 
+# One site with two addresses, so both go up together every time (CONTRIBUTING.md):
+#   /pitputim/       the live app. It changes only when main does, and the tag "live" marks its commit.
+#   /pitputim/next/  the trial: what was pushed last, to any branch, and passed the checks.
+# The live app is built again each time, and always comes out the same. That depends on the name of its folder below:
+# with another one the files get other names, and every device would be offered an update.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  # After the checks of a branch. GitHub runs the deploy.yml of main here, and not the one of the branch.
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
+    branches-ignore: [main]
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  deploy:
+  check:
+    if: github.event_name != 'workflow_run'
+    uses: ./.github/workflows/check.yml
+
+  build:
+    needs: check
+    # A branch was checked before this run. Only pushes count: a pull request can come from anybody.
+    if: >-
+      !cancelled() && (needs.check.result == 'success' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      live: ${{ steps.live.outputs.commit }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Get the live version
+        id: live
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'refs/tags/live' || github.sha }}
+          path: live
+      - name: Get the version to try
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          path: next
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - uses: actions/configure-pages@v6
+          cache-dependency-path: '*/package-lock.json'
+      - run: npm ci && npm run build
+        working-directory: live
+      - run: npm ci && npm run build:next
+        working-directory: next
+      - run: mv next/dist/next live/dist/next
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: live/dist
+
+  deploy:
+    needs: build
+    if: '!cancelled() && needs.build.result == ''success'''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+    permissions:
+      contents: write # the tag
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LIVE: ${{ needs.build.outputs.live }}
+      TAG: repos/${{ github.repository }}/git/refs/tags/live
+    steps:
+      - name: Stop if a newer version went live in the meantime
+        if: github.event_name == 'workflow_run'
+        run: test "$(gh api "$TAG" -q .object.sha)" = "$LIVE"
       - id: deployment
         uses: actions/deploy-pages@v5
+      - name: Mark what is live
+        if: github.event_name != 'workflow_run'
+        run: |
+          gh api -X PATCH "$TAG" -f sha="$LIVE" -F force=true ||
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/live -f sha="$LIVE"

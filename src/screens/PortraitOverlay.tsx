@@ -5,7 +5,7 @@ export function PortraitOverlay() {
       <div className="portrait-art" aria-hidden="true">
         🔄
       </div>
-      <p>סובבו את האייפד</p>
+      <p>סובבו את המסך</p>
     </div>
   )
 }

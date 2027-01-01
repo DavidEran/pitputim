@@ -1,3 +1,4 @@
+import { CONTACT } from '../contact'
 import { useEffect, useState, type ReactNode } from 'react'
 import { setParentLock, updateSettings } from '../db/store'
 import type { Settings } from '../db/types'
@@ -84,7 +85,7 @@ export function SettingsPage({ data, nav }: PageProps) {
         {row(
           'נעילה: נכנסים רק בלחיצה ארוכה',
           <Choice label="נעילה" value={data.locked} options={YES_NO} onChange={(locked) => nav.attempt(() => setParentLock(locked))} />,
-          'מונעת כניסה בטעות. לוחצים ומחזיקים שתי שניות עד שהטבעת מתמלאת. חל על כל מי שמשחק באייפד הזה.',
+          'מונעת כניסה בטעות. לוחצים ומחזיקים שתי שניות עד שהטבעת מתמלאת. חל על כל מי שמשחק במכשיר הזה.',
         )}
       </section>
 
@@ -186,12 +187,12 @@ function StorageAndHelp() {
       <h2>האפליקציה</h2>
       <div className="setting">
         <span>
-          שמירת הנתונים באייפד
+          שמירת הנתונים במכשיר
           <small>
             {status &&
               (status.persisted
-                ? 'האייפד לא ימחק את הנתונים גם כשנגמר המקום.'
-                : 'האייפד עלול למחוק נתונים אם לא משתמשים באפליקציה זמן רב. כדאי לגבות.')}
+                ? 'המכשיר לא ימחק את הנתונים גם כשנגמר המקום.'
+                : 'המכשיר עלול למחוק נתונים אם לא משתמשים באפליקציה זמן רב. כדאי לגבות.')}
             {status?.usedMb !== undefined && ` תפוסים ${status.usedMb < 1 ? 'פחות מ-1' : Math.round(status.usedMb)} מ"ב.`}
           </small>
         </span>
@@ -211,6 +212,11 @@ function StorageAndHelp() {
         </button>
       </div>
       {message && <p className="note" role="status">{message}</p>}
+      {CONTACT && (
+        <p className="note">
+          שאלה או רעיון? כותבים לנו: <a href={CONTACT.href}>{CONTACT.text}</a>
+        </p>
+      )}
       {report && <textarea className="report" readOnly value={report} rows={8} dir="auto" onFocus={(e) => e.currentTarget.select()} />}
       <p className="note">
         הציורים נעשו בשביל פטפוטים. ציורים של חפצים, חיות ומאכלים מבוססים על Noto Emoji של Google, ברישיון Apache 2.0.{' '}

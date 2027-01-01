@@ -339,15 +339,15 @@ function afterKnown(data: ParentData, nav: Nav, wordIds: string[]) {
   nav.swap(silent.length ? { name: 'record', wordIds: silent.map((w) => w.word.id) } : { name: 'ready' })
 }
 
-export function ReadyPage({ nav }: PageProps) {
+export function ReadyPage({ nav, onPlay }: PageProps & { onPlay: () => void }) {
   return (
     <PageFrame nav={nav} title="הכול מוכן">
       <div className="ready">
         <span className="ready-mark">
           <CheckIcon />
         </span>
-        <p className="lead">אפשר לתת את האייפד ולהתחיל לשחק.</p>
-        <button type="button" className="button primary wide" onClick={nav.exit}>
+        <p className="lead">יושבים ליד, ומתחילים לשחק.</p>
+        <button type="button" className="button primary wide" onClick={onPlay}>
           לשחק
         </button>
         <button type="button" className="button" onClick={nav.back}>

@@ -69,7 +69,7 @@ export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needR
         )}
         {backupDue && (
           <div className="banner">
-            <span>הגיע הזמן לשמור גיבוי. הכרטיסיות וההקלטות נמצאות רק באייפד הזה.</span>
+            <span>הגיע הזמן לשמור גיבוי. הכרטיסיות וההקלטות נמצאות רק במכשיר הזה.</span>
             <button type="button" className="button" onClick={() => nav.open({ name: 'backup' })}>
               <BackupIcon /> לגיבוי
             </button>

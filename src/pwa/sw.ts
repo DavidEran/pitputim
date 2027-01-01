@@ -1,10 +1,10 @@
 /// <reference lib="webworker" />
 import { cacheNames } from 'workbox-core'
-import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute, type PrecacheEntry } from 'workbox-precaching'
+import { createHandlerBoundToURL, precacheAndRoute, type PrecacheEntry } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { inParallel } from './inParallel'
 
-/** The service worker: keeps the whole app on the iPad, so that it works without a network. vite-plugin-pwa puts in the list of the files. */
+/** The service worker: keeps the whole app on the device, so that it works without a network. vite-plugin-pwa puts in the list of the files. */
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] }
 
@@ -29,9 +29,14 @@ async function ahead(): Promise<void> {
 }
 
 self.addEventListener('install', (event) => event.waitUntil(ahead()))
+// Without Workbox's cleanupOutdatedCaches(): in the live app it would also delete the files of the trial, whose address is inside this one.
 precacheAndRoute(files)
-cleanupOutdatedCaches()
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('index.html'), {
+    // The trial is an app of its own, with its own service worker.
+    denylist: [new RegExp(`^${new URL('next/', self.registration.scope).pathname}`)],
+  }),
+)
 
 // The parent tapped "update": see applyUpdate.ts.
 self.addEventListener('message', (event) => {
