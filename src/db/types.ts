@@ -1,8 +1,9 @@
 /** The stored data (spec §6). IDs are UUIDs, times are epoch milliseconds, and days are local dates. */
 
-export type Category = 'verb' | 'noun' | 'adjective' | 'other'
+/** A sentence is a card like a word: a picture, and what is said about it (spec §10.1). */
+export type Category = 'verb' | 'noun' | 'adjective' | 'sentence' | 'other'
 /** What a noun belongs to, for "what belongs where?". */
-export type WordKind = 'animals' | 'food' | 'dishes' | 'clothes' | 'home' | 'toys' | 'vehicles' | 'nature' | 'body'
+export type WordKind = 'animals' | 'food' | 'dishes' | 'clothes' | 'home' | 'toys' | 'vehicles' | 'nature' | 'body' | 'people' | 'places' | 'shapes'
 
 export type GameId =
   | 'teach'
@@ -16,6 +17,7 @@ export type GameId =
   | 'memory'
   | 'sort'
   | 'puzzle'
+  | 'story'
 
 /** Scratch and reveal ended with version 1.2. What was played stays in the journal. */
 export type PlayedGame = GameId | 'reveal'
@@ -84,7 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 /** Where the words of a plan come from: a scene of the day (src/library/scenes.ts), or the family's own cards. */
-export type SceneId = 'meal' | 'dressing' | 'garden' | 'home' | 'street' | 'animals' | 'own'
+export type SceneId = 'meal' | 'dressing' | 'sleep' | 'garden' | 'home' | 'play' | 'street' | 'animals' | 'own'
 
 /** What comes next in the child's language (spec §10.6). */
 export type GoalId = 'understand' | 'say' | 'join' | 'tell'
@@ -175,6 +177,8 @@ export interface CardSet {
   name: string
   createdAt: number
   wordIds: string[]
+  /** A story of three pictures in order, and not words for the games: the id of a ready-made one (src/library/stories.ts), or 'own'. */
+  story?: string
 }
 
 export interface Word {
@@ -238,7 +242,12 @@ export interface Session {
   activeMs?: number
   endedReason?: EndReason
   appVersion: string
+  /** The story that was told, and how. Without `told` nobody got to the end. */
+  story?: { setId: string; told?: ToldHow }
 }
+
+/** Whether the child told the story alone, or somebody helped. */
+export type ToldHow = 'alone' | 'together'
 
 export interface TrialOption {
   wordId: string

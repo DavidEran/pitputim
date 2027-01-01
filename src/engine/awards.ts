@@ -38,5 +38,5 @@ export function completedSets(sets: CardSet[], before: Snapshot, after: Snapshot
     const words = set.wordIds.filter((id) => played.has(id))
     return words.length >= MIN_SET && words.every((id) => s.info.get(id)!.stage > 0)
   }
-  return sets.filter((set) => !rewarded.has(set.id) && !known(before, set) && known(after, set))
+  return sets.filter((set) => !set.story && !rewarded.has(set.id) && !known(before, set) && known(after, set))
 }

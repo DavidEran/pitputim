@@ -1,5 +1,6 @@
 from kid import *
 from nouns import ball_art
+from noto import icon
 
 def grass(y=500): return rc(0,0,600,600,0,grad([(0,'#CFE7F2'),(1,'#F4F8F5')]))+p(f'M0 {y}Q300 {y-20} 600 {y}V600H0Z',grad([(0,'#9CC46F'),(1,'#7BAA54')]))
 
@@ -77,9 +78,9 @@ def drink():
 def cut():
     C=PURPLE; b=Body((300,390),0,41); P='#6DB0A6'; x,y=338,424
     sheet=p(poly((176,372),(296,380),(290,478),(166,468)),P)+ln('M293 424L236 420','#CF9A60',5)+ln('M236 420L172 416','#2A5F57',2.6)
-    sc=grp(el(34,-14,17,11,'none','stroke="#C4483E" stroke-width="8" transform="rotate(-24 34 -14)"')+el(34,14,17,11,'none','stroke="#C4483E" stroke-width="8" transform="rotate(24 34 14)"')+p('M16 -8L-66 10L-60 14L18 2Z','#D3D8DC','stroke="#8A939C" stroke-width="1.6"')+p('M16 8L-64 -16L-58 -20L18 -2Z','#F4F6F7','stroke="#8A939C" stroke-width="1.6"')+el(-3,0,4,4,'#6A7278'),f'translate({x-26} {y}) rotate(4)')
+    sc=grp(icon('scissors',0,0,128,90),f'translate({x-34} {y+2})')
     bits=''.join(p(poly((u,v),(u+18,v-5),(u+14,v+8)),c) for u,v,c in((400,420,P),(420,452,'#F4C95D'),(372,476,P)))
-    return svg(look('brown',desk(b.neck()+b.shirt(C)+head(*b.at(b.n+56,-2),.92,-3,-.1,'long','smile','down'),bits+sheet+reach(b.at(104,-36),(204,404),C,1,l1=62,l2=60,hang=60,flip=-1)+sc+reach(b.at(104,36),(x+22,y-4),C,-1,'fist',62,60,hang=178))))
+    return svg(look('brown',desk(b.neck()+b.shirt(C)+head(*b.at(b.n+56,-2),.92,-3,-.1,'long','smile','down'),bits+sheet+reach(b.at(104,-36),(204,404),C,1,l1=62,l2=60,hang=60,flip=-1)+sc+reach(b.at(104,36),(x+18,y-8),C,-1,'fist',62,60,hang=150))))
 
 # ---------- on the floor ----------
 def crossed(b,c,shoe_c):
@@ -200,7 +201,7 @@ def pour():
     k=(372,236); bucket=grp(p('M-52 -46L52 -46L38 56Q0 66 -38 56Z',grad([(0,'#E0665A'),(1,'#B23E36')],0,0,1,0))+el(0,-46,52,13,'#8E2E28')+el(0,-43,45,10,'#6FB7DE')+ln('M-46 -14Q0 0 46 -14','#fff',5,.6),f'translate({k[0]} {k[1]}) rotate(104)')
     w=spl([(414,190,'c'),(452,196),(478,240),(486,330),(494,440),(506,546,'c'),(424,546,'c'),(430,440),(428,340),(424,300,'c')])
     water=p(w,grad([(0,'#7FC0E3'),(1,'#4F9CC4')]),'opacity=".92"')+inside(w,''.join(ln(q,'#fff',5,.6) for q in('M446 220Q462 300 462 540','M466 240Q476 340 484 540','M438 300Q446 420 444 540')))+''.join(el(x,y,r,r*1.25,'#6FB7DE') for x,y,r in((408,510,8),(396,478,6),(526,500,8),(536,526,6),(516,460,5),(412,440,5)))
-    return svg(look('deep',o+reach(b.at(104,20),(352,196),C,-1,back=True,l1=70,l2=66)+b.shirt(C)+head(*H,.95,6,.6,'bunches','smile')+water+bucket+reach(b.at(102,-14),(356,284),C,1,l1=72,l2=70,hang=-20)))
+    return svg(look('deep',o+reach(b.at(104,20),(352,196),C,-1,back=True,l1=70,l2=66)+b.shirt(C)+head(*H,.95,6,.6,'pigtails','smile')+water+bucket+reach(b.at(102,-14),(356,284),C,1,l1=72,l2=70,hang=-20)))
 
 def catch_():
     C=BLUE; b=Body((262,350),-4,40); Y=grass(510); H=b.at(b.n+58,3)
@@ -249,7 +250,7 @@ def ride():
 def comb():
     C=PURPLE; b=Body((112,232),0,41); H=b.at(b.n+60); c=(H[0]+56,H[1]-46)
     cm=grp(rc(-7,-38,12,96,5,'#E0665A')+''.join(rc(-30,-35+i*7.2,25,3.4,1.7,'#E0665A') for i in range(9))+rc(-5,-34,3,88,1.5,'#fff','opacity=".45"'),f'translate({c[0]} {c[1]}) rotate(-24)')
-    h=(c[0]+22,c[1]+48); m=rc(-36,46,56,100,12,'#B98352')+rc(-30,52,44,88,8,grad([(0,'#EAF5FA'),(1,'#BFD9E6')]))+ln('M-22 76L2 60M-22 96L8 76','#fff',4,.8)
+    h=(c[0]+22,c[1]+48); m=''
     return svg(look('tan',closeup(m+b.neck()+b.shirt(C)+head(*H,1,-5,0,'long','smile')+arm(b.at(104,-34),100,96,C)[0]+cm+reach(b.at(104,34),(h[0]+4,h[1]+12),C,1,'fist',56,54,hang=-104),'#F6EDE3')))
 
 def wash_hands():

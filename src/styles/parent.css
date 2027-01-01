@@ -177,6 +177,12 @@
   color: var(--ink);
 }
 
+textarea.text-field {
+  padding-block: 10px;
+  line-height: 1.3;
+  resize: none;
+}
+
 .text-field.big {
   width: 100%;
   min-height: 60px;
@@ -554,10 +560,15 @@
 
 .tile-label {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  /* A sentence takes two lines or three. */
+  -webkit-line-clamp: 3;
   font-size: 18px;
   font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .tile-check {
@@ -592,51 +603,179 @@
   gap: 12px;
 }
 
-.topics {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+/* ---------- The library ---------- */
+/* Stays in view: the groups are the way around. */
+.library-bar {
+  position: sticky;
+  top: -22px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-inline: -10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgb(246 241 231 / 0.96);
+}
+
+.library-group {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 2px solid transparent;
+  border-radius: 23px;
+  background: #fff;
+  font-size: 17px;
+}
+
+.library-group.on {
+  background: var(--green);
+  color: #fff;
+  font-weight: 700;
+}
+
+.library-group b {
+  min-width: 26px;
+  padding: 0 7px;
+  border-radius: 13px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 26px;
+  text-align: center;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 134px;
+  padding-inline: 10px;
+  border: 2px solid var(--line);
+  border-radius: 23px;
+  background: #fff;
+  color: var(--muted);
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  outline: none;
+  appearance: none;
+}
+
+.search:focus-within {
+  border-color: var(--blue);
+}
+
+.topic-head {
+  display: flex;
+  align-items: center;
   gap: 14px;
 }
 
-.topic {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 12px 10px;
-  border: 3px solid var(--line);
-  border-radius: 20px;
-  background: #fff;
+.topic-head .button {
+  min-height: 42px;
+  padding-block: 4px;
 }
 
-.topic.selected {
-  border-color: var(--green);
+.topic-head .button.on {
   background: var(--green-soft);
+  color: #24592d;
 }
 
-.topic:disabled {
-  opacity: 0.55;
+/* ---------- Stories ---------- */
+.story-mark {
+  margin-inline-start: auto;
+  color: #f2a71b;
+  font-size: 21px;
 }
 
-.topic b {
-  font-size: 19px;
+/* The story that goes with a plan. */
+.plan-story {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
 }
 
-.topic small {
-  color: var(--muted);
-  font-size: 16px;
+.plan-story p {
+  margin: 6px 0 0;
 }
 
-.topic-pictures {
-  position: relative;
+.plan-story-pictures {
+  flex: none;
   display: flex;
-  gap: 6px;
+  gap: 8px;
+  padding: 8px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: #fbfaf6;
 }
 
-.topic-pictures img {
-  width: 58px;
-  height: 58px;
+.plan-story-pictures .picture {
+  width: 96px;
+  height: 96px;
   border-radius: 12px;
+}
+
+/* From right to left, like the story. */
+.story-pages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-pages .panel {
+  align-items: stretch;
+  gap: 12px;
+  padding: 14px;
+}
+
+.story-page-picture {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 0;
+  border-radius: 14px;
+  background: #fbfaf6;
+}
+
+.story-pages.new .story-page-picture {
+  width: min(100%, 30vh);
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+.story-pages .panel.empty .story-page-picture {
+  display: grid;
+  place-items: center;
+  border: 4px dashed var(--line);
+  color: #c9bfae;
+  font-size: 64px;
+  font-weight: 700;
+}
+
+.story-pages .toolbar {
+  justify-content: center;
+}
+
+.story-pages .text-field {
+  width: 100%;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.story-how p {
+  margin: 0;
 }
 
 /* ---------- Recording ---------- */

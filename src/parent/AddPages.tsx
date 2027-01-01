@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { addLibraryCards, createSet, moveToSet, setKnown, updateSettings } from '../db/store'
 import type { Settings } from '../db/types'
+import { normalizeLabel } from '../engine/label'
 import { fitsForm } from '../engine/snapshot'
-import { LIBRARY, libraryUrl, TOPICS, type LibraryCard } from '../library/library'
-import { BackIcon, CameraIcon, CardsIcon, CheckIcon, PencilIcon } from '../ui/icons'
+import { baseOf, GROUPS, LIBRARY, libraryCard, libraryUrl, TOPICS, type LibraryCard, type Topic } from '../library/library'
+import { BackIcon, CameraIcon, CardsIcon, CheckIcon, PencilIcon, SearchIcon } from '../ui/icons'
 import {
   allWords,
   chosenText,
@@ -25,6 +26,10 @@ export const targetSet = async (data: ParentData, { setId, setName }: Target): P
   setId ?? (await createSet(setName || nextSetName(data.sets))).id
 
 const setTitle = (data: ParentData, { setId, setName }: Target) => data.sets.find((s) => s.id === setId)?.name ?? setName
+
+/** How much there is in the library: a verb is one word, whatever its form. */
+const READY_SENTENCES = LIBRARY.filter((c) => c.category === 'sentence').length
+const READY_WORDS = new Set(LIBRARY.map(baseOf)).size - READY_SENTENCES
 
 /** A new set: its name, and where its first cards come from. */
 export function NewSetPage({ data, nav }: PageProps) {
@@ -48,7 +53,7 @@ export function NewSetPage({ data, nav }: PageProps) {
         <button type="button" className="photo-way" onClick={from('library')}>
           <PencilIcon />
           <b>ציורים מוכנים</b>
-          <small>סטים לפי נושא, או {LIBRARY.filter((c) => fitsForm(c, data.child.settings.verbForms)).length} ציורים לבחירה</small>
+          <small>{READY_WORDS} מילים ו-{READY_SENTENCES} משפטים, לפי נושא</small>
         </button>
         {data.sets.length > 0 && (
           <button type="button" className="photo-way" onClick={from('existing')}>
@@ -109,54 +114,57 @@ export function ExistingPage({ data, nav, target }: PageProps & { target: Target
   )
 }
 
-/** The drawings in groups. Verbs come in the forms that the child practices. */
-function groupsOf(forms: Settings['verbForms']): { title: string; cards: LibraryCard[] }[] {
-  const of = (category: string) => LIBRARY.filter((c) => c.category === category)
-  const verbs = of('verb').filter((c) => fitsForm(c, forms))
-  return [
-    ...(forms === 'both'
-      ? [
-          { title: 'פעולות: הוא', cards: verbs.filter((c) => c.form === 'm') },
-          { title: 'פעולות: היא', cards: verbs.filter((c) => c.form === 'f') },
-        ]
-      : [{ title: 'פעולות', cards: verbs }]),
-    { title: 'חיות, אוכל, חפצים וחלקי הגוף', cards: of('noun') },
-    { title: 'הפכים', cards: of('adjective') },
-  ]
-}
-
-/** The ready-made sets, with the verbs in the forms that the child practices. */
-const topicsOf = (forms: Settings['verbForms']): { name: string; ids: string[] }[] =>
-  TOPICS.map(({ name, words }) => ({
-    name,
-    ids: words.flatMap((word) => LIBRARY.filter((c) => (c.verb ?? c.id) === word && fitsForm(c, forms)).map((c) => c.id)),
-  }))
-
-/** More than this many words in one set is a lot to start with. */
+/** More than this many cards in one set is a lot to start with. */
 const PLENTY = 10
 
-const cardOf = (id: string): LibraryCard => LIBRARY.find((c) => c.id === id)!
+const cardOf = (id: string): LibraryCard => libraryCard(id)!
 
-/** Choosing ready-made drawings (spec §10.1). */
+/** The cards of a topic, with verbs and feelings in the forms that the child practices. */
+const cardsOf = ({ words }: Topic, forms: Settings['verbForms']): LibraryCard[] =>
+  words.flatMap((word) => LIBRARY.filter((c) => baseOf(c) === word && fitsForm(c, forms)))
+
+const idsOf = (topic: Topic, forms: Settings['verbForms']): string[] => cardsOf(topic, forms).map((c) => c.id)
+
+/** Choosing ready-made drawings (spec §10.1): one group of topics at a time, or what a search finds. */
 export function LibraryPage({ data, nav, target }: PageProps & { target: Target }) {
   const [chosen, setChosen] = useState<string[]>([])
+  const [group, setGroup] = useState(GROUPS[0].name)
+  const [query, setQuery] = useState('')
   const [saving, work] = useWork(nav)
   const set = data.sets.find((s) => s.id === target.setId)
   const { verbForms } = data.child.settings
-  const topics = topicsOf(verbForms)
   const inSet = new Set(set ? wordsOfSet(data, set).flatMap((w) => w.images.map((i) => i.libraryId)) : [])
 
   // A new set that nobody named gets the name of its topic.
   const unnamed = !target.setId && (!target.setName || target.setName === nextSetName(data.sets))
-  const topic = unnamed && topics.find(({ ids }) => ids.length === chosen.length && ids.every((id) => chosen.includes(id)))
+  const topic = unnamed && chosen.length > 0 && TOPICS.find((t) => {
+    const ids = idsOf(t, verbForms)
+    return ids.length === chosen.length && ids.every((id) => chosen.includes(id))
+  })
   const to = topic && !data.sets.some((s) => s.name === topic.name) ? { setName: topic.name } : target
   const name = setTitle(data, to)
+
+  const wanted = normalizeLabel(query)
+  const found = wanted ? LIBRARY.filter((c) => fitsForm(c, verbForms) && normalizeLabel(c.label).includes(wanted)) : []
+  /** How many of a group are chosen: they may be out of sight. */
+  const chosenIn = (topics: Topic[]) => {
+    const words = new Set(topics.flatMap((t) => t.words))
+    return chosen.filter((id) => words.has(baseOf(cardOf(id)))).length
+  }
 
   const add = () =>
     work(async () => {
       const id = await targetSet(data, to)
       nav.added(id, await addLibraryCards(id, chosen.map(cardOf)))
     })
+
+  const tiles = (cards: LibraryCard[]) => (
+    <div className="tiles">
+      {cards.map((c) => (
+        <LibraryTile key={c.id} card={c} there={inSet.has(c.id)} selected={chosen.includes(c.id)} onClick={() => setChosen(toggled(chosen, c.id))} />
+      ))}
+    </div>
+  )
 
   return (
     <PageFrame
@@ -165,9 +173,14 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
       footer={
         <>
           <span className="foot-note">
-            {chosen.length ? chosenText(chosen.length) : 'מקישים על נושא, או על כל ציור שרוצים לתרגל'}
+            {chosen.length ? chosenText(chosen.length) : 'מקישים על כל ציור שרוצים לתרגל'}
             {(!chosen.length || chosen.length > PLENTY) && `. 5 עד ${PLENTY} זו התחלה טובה.`}
           </span>
+          {chosen.length > 0 && (
+            <button type="button" className="button" onClick={() => setChosen([])}>
+              לנקות
+            </button>
+          )}
           <button type="button" className="button primary wide" disabled={!chosen.length || saving} onClick={add}>
             המשך
           </button>
@@ -195,7 +208,7 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
         </p>
       )}
       <div className="toolbar">
-        <span>פעלים שמתרגלים:</span>
+        <span>פעולות ורגשות:</span>
         <Choice<Settings['verbForms']>
           label="צורת הפעלים"
           value={verbForms}
@@ -206,81 +219,80 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
             nav.attempt(() => updateSettings(data.child.id, { verbForms: forms }))
           }}
         />
-        <small>זכר: ישן. נקבה: ישנה. הבחירה חלה על כל המשחקים, ואפשר לשנות אותה בהגדרות.</small>
+        <small>זכר: ישן, שמח. נקבה: ישנה, שמחה. הבחירה חלה על כל המשחקים, ואפשר לשנות אותה בהגדרות.</small>
       </div>
-      <section className="group">
-        <h2>סטים מוכנים לפי נושא</h2>
-        <p className="lead">הקשה מסמנת את כל הציורים של הנושא. אחר כך אפשר להוריד או להוסיף.</p>
-        <div className="topics">
-          {topics.map(({ name, ids }) => {
-            const left = ids.filter((id) => !inSet.has(id))
-            const selected = left.length > 0 && left.every((id) => chosen.includes(id))
-            const others = chosen.filter((id) => !left.includes(id))
-            return (
-              <button
-                key={name}
-                type="button"
-                className={`topic ${selected ? 'selected' : ''}`}
-                aria-pressed={selected || !left.length}
-                disabled={!left.length}
-                onClick={() => setChosen(selected ? others : [...others, ...left])}
-              >
-                <span className="topic-pictures">
-                  {ids.slice(0, 3).map((id) => (
-                    <img key={id} src={libraryUrl(id)} alt="" draggable={false} />
-                  ))}
-                  {selected && (
-                    <span className="tile-check">
-                      <CheckIcon />
-                    </span>
-                  )}
-                </span>
-                <b>{name}</b>
-                <small>{left.length ? `${ids.length} ציורים` : 'כבר בסט'}</small>
-              </button>
-            )
-          })}
-        </div>
-      </section>
-      <p className="lead">או לבחור אחד אחד:</p>
-      {groupsOf(verbForms).map(({ title, cards }) => (
-        <section key={title} className="group">
-          <h2>{title}</h2>
-          <div className="tiles">
-            {cards.map((c) => {
-              const there = inSet.has(c.id)
-              const selected = chosen.includes(c.id)
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`tile ${selected ? 'selected' : ''}`}
-                  data-card={c.id}
-                  aria-pressed={selected || there}
-                  disabled={there}
-                  onClick={() => setChosen(toggled(chosen, c.id))}
-                >
-                  <span className="tile-picture">
-                    <img className="picture" src={libraryUrl(c.id)} alt="" draggable={false} />
-                    {selected && (
-                      <span className="tile-check">
-                        <CheckIcon />
-                      </span>
-                    )}
-                  </span>
-                  <span className="tile-label">{c.label}</span>
-                  {there && (
-                    <span className="tile-badge">
-                      <span className="badge">כבר בסט</span>
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
+      <div className="library-bar">
+        <label className="search">
+          <SearchIcon />
+          <input type="search" placeholder="חיפוש" aria-label="חיפוש ציור" value={query} autoComplete="off" autoCorrect="off" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        {GROUPS.map(({ name, topics }) => {
+          const count = chosenIn(topics)
+          const on = !wanted && name === group
+          return (
+            <button
+              key={name}
+              type="button"
+              className={`library-group ${on ? 'on' : ''}`}
+              aria-pressed={on}
+              onClick={() => {
+                setGroup(name)
+                setQuery('')
+              }}
+            >
+              {name}
+              {count > 0 && <b>{count}</b>}
+            </button>
+          )
+        })}
+      </div>
+      {wanted ? (
+        <section className="group">
+          <h2>{found.length ? `נמצאו ${found.length}` : 'לא מצאנו ציור כזה'}</h2>
+          {found.length ? tiles(found) : <p className="note">אפשר לצלם תמונה משלכם, ולכתוב לה כל שם שרוצים.</p>}
         </section>
-      ))}
+      ) : (
+        GROUPS.find((g) => g.name === group)!.topics.map((t) => {
+          const cards = cardsOf(t, verbForms)
+          const left = cards.map((c) => c.id).filter((id) => !inSet.has(id))
+          const all = left.length > 0 && left.every((id) => chosen.includes(id))
+          const others = chosen.filter((id) => !left.includes(id))
+          return (
+            <section key={`${group} ${t.name}`} className="group topic">
+              <div className="topic-head">
+                <h2>{t.name}</h2>
+                <button type="button" className={`button ${all ? 'on' : ''}`} aria-pressed={all} disabled={!left.length} onClick={() => setChosen(all ? others : [...others, ...left])}>
+                  <CheckIcon /> {!left.length ? 'כבר בסט' : all ? 'לבטל' : `לסמן הכול (${left.length})`}
+                </button>
+              </div>
+              {tiles(cards)}
+            </section>
+          )
+        })
+      )}
     </PageFrame>
+  )
+}
+
+function LibraryTile({ card, there, selected, onClick }: { card: LibraryCard; there: boolean; selected: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className={`tile ${selected ? 'selected' : ''}`} data-card={card.id} aria-pressed={selected || there} disabled={there} onClick={onClick}>
+      <span className="tile-picture">
+        {/* There are hundreds of them, so a picture is loaded when it comes into view. */}
+        <img className="picture" src={libraryUrl(card.id)} alt="" draggable={false} loading="lazy" decoding="async" />
+        {selected && (
+          <span className="tile-check">
+            <CheckIcon />
+          </span>
+        )}
+      </span>
+      <span className="tile-label">{card.label}</span>
+      {there && (
+        <span className="tile-badge">
+          <span className="badge">כבר בסט</span>
+        </span>
+      )}
+    </button>
   )
 }
 

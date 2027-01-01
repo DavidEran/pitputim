@@ -17,6 +17,7 @@ export const GAME_NAMES: Record<PlayedGame, string> = {
   reveal: 'גרד וגלה',
   truefalse: 'נכון / לא נכון',
   missing: 'מה חסר?',
+  story: 'סיפור',
 }
 
 function Mini({ x, y, size, turn = 0, card, children }: { x: number; y: number; size: number; turn?: number; card?: string; children?: ReactNode }) {
@@ -247,6 +248,19 @@ export function GameArt({ game, racer }: { game: GameId; racer: RacerId }) {
           <rect x="53" y="29" width="54" height="54" rx="9" fill="#ffffff55" stroke="#fff" strokeWidth="4.500" strokeDasharray="9 7" />
           <path d="M71 49Q71 40 80 40Q89 40 89 48Q89 54 80 58V63" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
           <circle cx="80" cy="73" r="4.300" fill="#fff" />
+        </Svg>
+      )
+    case 'story':
+      // First an egg, then a chick, and in the end a rooster: from right to left.
+      return (
+        <Svg>
+          <rect x="2" y="24" width="156" height="62" rx="12" fill="#ffffff55" />
+          <Mini x={131} y={55} size={48} card="egg" />
+          <Mini x={80} y={55} size={48} card="chick" />
+          <Mini x={29} y={55} size={48} card="rooster" />
+          {[106, 55].map((x) => (
+            <path key={x} d={`M${x + 4} 48L${x - 4} 55L${x + 4} 62`} fill="none" stroke="#fff" strokeWidth="5.500" strokeLinecap="round" strokeLinejoin="round" />
+          ))}
         </Svg>
       )
   }

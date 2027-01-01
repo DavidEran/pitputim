@@ -57,6 +57,10 @@ export function trial(wordId: string, over: Partial<Trial> = {}): Trial {
   }
 }
 
+/** A ready-made story: its set, and its three pictures. */
+export const storySet = (id: string, over: Partial<CardSet> = {}): CardSet => cardSet(`story-${id}`, [1, 2, 3].map((n) => `t_${id}_${n}`), { story: id, ...over })
+export const storyWords = (id: string, over: Partial<TestWord> = {}): TestWord[] => [1, 2, 3].map((n) => word(`t_${id}_${n}`, { category: 'sentence', ...over }))
+
 /** Selection trials from a string such as '++-+', one minute apart. */
 export const trials = (wordId: string, results: string, from = NOW): Trial[] =>
   [...results].map((r, i) => trial(wordId, { firstTryCorrect: r === '+', ts: from + i * 60000 }))

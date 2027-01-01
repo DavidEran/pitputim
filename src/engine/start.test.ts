@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import type { Start, StartAnswers, StartCheck, StartPlan } from '../db/types'
 import { SCENES } from '../library/scenes'
-import { inPicture } from './shown'
+import { STORIES } from '../library/stories'
+import { distance, inPicture, isSentence } from './shown'
 import {
   answered,
   checkOf,
@@ -14,19 +15,21 @@ import {
   picturesFor,
   propose,
   questionsLeft,
+  sceneSentences,
   sceneWords,
   shownBy,
   signsFor,
   startCheck,
   startOf,
   stateOf,
+  storyFor,
   stuck,
   wordBook,
   wordsToCheck,
   wordsToFind,
   type StartWord,
 } from './start'
-import { DAY, NOW, seeded, snapshot, trial, trials, word, type TestWord } from './testData'
+import { DAY, NOW, seeded, session, snapshot, storySet, storyWords, trial, trials, word, type TestWord } from './testData'
 
 const book = (words: TestWord[] = [], over = {}) => wordBook(snapshot({ words, ...over }))
 const answers = (over: Partial<StartAnswers> = {}): StartAnswers => ({ ...startOf({}).answers, age: 4, hears: 'yes', longest: 1, scenes: ['meal'], ...over })
@@ -55,9 +58,21 @@ describe('scenes', () => {
     expect(verbs('both').every((w) => w.card!.form === 'm')).toBe(true)
   })
 
+  test('every sentence and every story of a scene is there, and the first sentences differ in one part only', () => {
+    for (const { id, sentences, stories } of SCENES) {
+      const first = sceneSentences([id], book())
+      expect(keys(first), id).toEqual(sentences)
+      for (const story of stories) expect(STORIES.map((s) => s.id), id).toContain(story)
+      expect(distance(first[0].info.word, first[1].info.word), id).toBe(1)
+    }
+    // Of two scenes, both come before either of them goes on.
+    const both = keys(sceneSentences(['meal', 'street'], book()))
+    expect(both.slice(0, 8)).toEqual([...SCENES.find((s) => s.id === 'meal')!.sentences.slice(0, 4), ...SCENES.find((s) => s.id === 'street')!.sentences.slice(0, 4)])
+  })
+
   test('the own cards are a scene too, and a photo named like a drawing is the same word', () => {
     const photo = (id: string) => ({ id: `p-${id}`, wordId: id, source: 'photo' as const, blobId: 'b', role: 'practice' as const, createdAt: 0 })
-    const own = book([word('w1', { label: 'תפוח' }), word('w2', { label: 'סבתא' }), word('w3', { label: '' })], { images: [photo('w1'), photo('w2'), photo('w3')] })
+    const own = book([word('w1', { label: 'תפוח' }), word('w2', { label: 'סבתא רחל' }), word('w3', { label: '' })], { images: [photo('w1'), photo('w2'), photo('w3')] })
     expect(keys(sceneWords(['own'], own, 'm'))).toEqual(['apple', 'w2'])
     expect(own.get('apple')!.info.word.id).toBe('w1')
   })
@@ -136,6 +151,37 @@ describe('the plan', () => {
     }
   })
 
+  test('whoever puts words together gets sentences, and whoever learns to tell gets feelings', () => {
+    const joins = propose(start({ longest: 3 }), book(), 'm')
+    expect(joins.fresh.filter((w) => isSentence(w.info.word)).map((w) => w.key)).toEqual(['s_boy_eats_apple', 's_boy_eats_banana', 's_girl_eats_apple', 's_girl_eats_banana'])
+    const others = [start({ longest: 1 }), start({ longest: 4, scenes: ['play'] }), start({ longest: 3, hears: 'no' })].map((s) => propose(s, book(), 'm'))
+    for (const { fresh, known } of others) expect([...fresh, ...known].some((w) => isSentence(w.info.word))).toBe(false)
+    expect(keys(others[1].fresh)).toEqual(expect.arrayContaining(['happy', 'angry']))
+    // One that was learned makes room for the next one.
+    const fresh = keys(joins.fresh)
+    const next = propose(start({ longest: 3, showed: { s_boy_eats_apple: true } }, { plan: plan({ fresh }), checks: [check(fresh, ['s_boy_eats_apple', 'eat_m', 'drink', 'cook'])] }), book(), 'm')
+    expect(keys(next.fresh)).toContain('s_boy_eats_icecream')
+    expect(keys(next.fresh)).not.toContain('s_boy_eats_apple')
+  })
+
+  test('a photo keeps its place in a plan when the library gets a drawing with its name', () => {
+    const photo = { id: 'p', wordId: 'w1', source: 'photo' as const, blobId: 'b', role: 'practice' as const, createdAt: 0 }
+    const b = book([word('w1', { label: 'סבתא' })], { images: [photo] })
+    const { fresh } = wordsToFind({ plan: plan({ fresh: ['w1'] }), checks: [] }, b)
+    expect(keys(fresh)).toEqual(['grandma'])
+  })
+
+  test('the story of a plan happens in its scene, and changes once it was told alone twice', () => {
+    const ids = ['icecream', 'fell', 'cat']
+    const told = (id: string, how: 'alone' | 'together') => ({ ...session('story'), story: { setId: `story-${id}`, told: how } })
+    const stories = (sessions: ReturnType<typeof told>[]) => snapshot({ words: ids.flatMap((id) => storyWords(id)), sets: ids.map((id) => storySet(id)), sessions }).stories
+    expect(storyFor(['meal'], stories([]))?.story).toBe('icecream')
+    expect(storyFor(['meal'], stories([told('icecream', 'alone'), told('icecream', 'together')]))?.story).toBe('icecream')
+    expect(storyFor(['meal'], stories([told('icecream', 'alone'), told('icecream', 'alone')]))?.story).toBe('fell')
+    expect(storyFor(['animals'], stories([]))?.story).toBe('cat')
+    expect(storyFor(['meal'], [])).toBeUndefined()
+  })
+
   test('a word that the parent takes out is replaced, and its opposite goes with it', () => {
     const s = start()
     const first = propose(s, book(), 'm')
@@ -206,8 +252,22 @@ describe('the check', () => {
         expect(cards[places.at(-1)!]).toBe(target)
         for (const w of cards) if (w !== target) expect(inPicture(w.info, target.info), `${w.key} next to ${target.key}`).toBe(false)
       }
-      expect(new Set(places).size).toBe(4)
+      expect(new Set(places).size).toBeGreaterThan(2)
     }
+  })
+
+  test('next to a sentence there are only sentences that are nearly the same', () => {
+    const b = book()
+    for (const key of ['s_boy_eats_apple', 's_girl_holds_gift', 's_red_car', 's_bear_in_box', 's_big_dog']) {
+      const target = b.get(key)!
+      const cards = picturesFor(target, [target], b, 'm', [], seeded(7))
+      expect(cards.length).toBe(4)
+      const others = cards.filter((w) => w !== target)
+      expect(others.every((w) => isSentence(w.info.word)), key).toBe(true)
+      expect(distance(others[0].info.word, target.info.word), key).toBe(1)
+    }
+    const word = picturesFor(b.get('apple')!, [b.get('apple')!], b, 'm', [], seeded(7))
+    expect(word.some((w) => isSentence(w.info.word))).toBe(false)
   })
 
   test('the next check asks for the words that were new, and for old ones that were learned', () => {

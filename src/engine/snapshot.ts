@@ -1,6 +1,7 @@
 import type { CardSet, Category, Child, Said, Session, Settings, Trial, VerbForm, Word, WordImage, WordMark } from '../db/types'
 import { dayKey } from './days'
 import { isSelection, recentAccuracy, stageOf, type Stage } from './stages'
+import { storiesOf, type StoryInfo } from './stories'
 
 /** What the engine knows about a word at the start of a run. */
 export interface WordInfo {
@@ -22,6 +23,8 @@ export interface WordInfo {
   saidDays: number
   /** How often another word was picked for this one. */
   confusedWith: Map<string, number>
+  /** Only a picture of a story, and not a card of the other games. */
+  inStory: boolean
 }
 
 export interface GameData {
@@ -44,6 +47,7 @@ export interface Snapshot {
   review: WordInfo[]
   /** current and review together. */
   inPlay: WordInfo[]
+  stories: StoryInfo[]
   sessions: Session[]
   trials: Trial[]
 }
@@ -87,6 +91,8 @@ export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'se
     confusions.set(c.target, counts)
   }
 
+  const words = new Set(data.sets.filter((s) => !s.story).flatMap((s) => s.wordIds))
+  const told = new Set(data.sets.filter((s) => s.story).flatMap((s) => s.wordIds))
   const info = new Map<string, WordInfo>()
   for (const word of data.words) {
     const own = byWord.get(word.id) ?? []
@@ -106,6 +112,7 @@ export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'se
       lastSeen: own.length ? own[own.length - 1].ts : 0,
       saidDays,
       confusedWith: confusions.get(word.id) ?? new Map(),
+      inStory: told.has(word.id) && !words.has(word.id),
     })
   }
 
@@ -116,16 +123,17 @@ export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'se
     current: inPlay.filter((w) => w.stage === 0),
     review: inPlay.filter((w) => w.stage > 0),
     inPlay,
+    stories: storiesOf(data.sets, info, data.sessions, child.setsOff),
     sessions: data.sessions,
     trials,
   }
 }
 
-/** Whether a child practices this form of the verb. Every other word fits. */
+/** Whether a child practices this form of a verb or a feeling. Every other word fits. */
 export const fitsForm = (w: { category: Category; form?: VerbForm }, forms: Settings['verbForms']): boolean =>
-  w.category !== 'verb' || !w.form || forms === 'both' || w.form === forms
+  (w.category !== 'verb' && w.category !== 'adjective') || !w.form || forms === 'both' || w.form === forms
 
-/** The words of the sets that are in play, without hidden ones and verbs in the other form (spec §8.1). */
+/** The cards of the sets that are in play, without hidden ones and verbs in the other form (spec §8.1). A story has its own game. */
 function wordsInPlay(
   sets: CardSet[],
   info: Map<string, WordInfo>,
@@ -134,7 +142,7 @@ function wordsInPlay(
   const ids = new Set(
     [...sets]
       .sort((a, b) => b.createdAt - a.createdAt)
-      .filter((s) => !setsOff.includes(s.id))
+      .filter((s) => !s.story && !setsOff.includes(s.id))
       .flatMap((s) => s.wordIds),
   )
   return [...ids]

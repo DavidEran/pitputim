@@ -2,11 +2,14 @@ import { describe, expect, test } from 'vitest'
 import type { WordKind } from '../db/types'
 import { adviceOn, advisedGames, GAMES, orFamiliar, recommendGame, shortageOf } from './menu'
 import { journal, progressRows, wordResults } from './progress'
-import { cardSet, DAY, NOW, said, session, snapshot, trial, trials, word } from './testData'
+import { cardSet, child, DAY, NOW, said, session, snapshot, storySet, storyWords, trial, trials, word } from './testData'
 
 const plain = (n: number) => Array.from({ length: n }, (_, i) => word(`w${i}`))
 const things = (kind: WordKind, n: number) => Array.from({ length: n }, (_, i) => word(`${kind}${i}`, { kind }))
 const known = (n: number) => Array.from({ length: n }, (_, i) => word(`k${i}`, { knownSince: 1 }))
+
+/** The games with the words in play. */
+const WITH_WORDS = GAMES.filter((g) => g !== 'story')
 
 describe('the games on the main screen', () => {
   const open = (words = plain(0)) => GAMES.filter((g) => !shortageOf(snapshot({ words }), g))
@@ -14,10 +17,10 @@ describe('the games on the main screen', () => {
   test('can be played as soon as there is something to ask', () => {
     expect(open()).toEqual([])
     expect(open(plain(1))).toEqual(['teach', 'puzzle'])
-    expect(open(plain(2))).toEqual(GAMES.filter((g) => g !== 'sort' && g !== 'missing'))
-    expect(open(plain(3))).toEqual(GAMES.filter((g) => g !== 'sort'))
+    expect(open(plain(2))).toEqual(WITH_WORDS.filter((g) => g !== 'sort' && g !== 'missing'))
+    expect(open(plain(3))).toEqual(WITH_WORDS.filter((g) => g !== 'sort'))
     // No word has to be known, and one thing for each basket is enough.
-    expect(open([...things('food', 1), ...things('dishes', 2)])).toEqual(GAMES)
+    expect(open([...things('food', 1), ...things('dishes', 2)])).toEqual(WITH_WORDS)
     const s = snapshot({ words: things('food', 6) })
     expect(shortageOf(s, 'sort')).toEqual({ need: 'baskets' })
     expect(shortageOf(snapshot({ words: plain(1) }), 'race')).toEqual({ need: 'words', count: 2, have: 1 })
@@ -31,7 +34,27 @@ describe('the games on the main screen', () => {
     expect(advised(plain(3))).toEqual(['teach', 'find', 'race', 'memory', 'bubbles', 'peek', 'puzzle'])
     expect(advised(plain(5))).toEqual(['teach', 'find', 'race', 'memory', 'light', 'bubbles', 'peek', 'puzzle'])
     expect(advised([...plain(1), ...known(3)])).not.toContain('missing')
-    expect(advised([...things('food', 3), ...things('clothes', 3).map((w) => ({ ...w, knownSince: 1 }))])).toEqual(GAMES)
+    expect(advised([...things('food', 3), ...things('clothes', 3).map((w) => ({ ...w, knownSince: 1 }))])).toEqual(WITH_WORDS)
+  })
+
+  test('a story needs no cards, and can be taken out of the game', () => {
+    const data = { words: storyWords('tower'), sets: [storySet('tower')] }
+    const s = snapshot(data)
+    expect(GAMES.filter((g) => !shortageOf(s, g))).toEqual(['story'])
+    expect(recommendGame(s)).toBe('story')
+    expect(s.inPlay).toEqual([])
+    expect(shortageOf(snapshot(data, child({ setsOff: ['story-tower'] })), 'story')).toEqual({ need: 'stories' })
+    // One without its sentences waits.
+    expect(shortageOf(snapshot({ ...data, words: storyWords('tower', { label: '' }) }), 'story')).toEqual({ need: 'stories' })
+  })
+
+  test('whoever learns to tell gets a story every day, after another game', () => {
+    const words = [...known(6), ...storyWords('tower')]
+    const s = (sessions = [session('find')]) => snapshot({ words, sets: [cardSet('a', known(6).map((w) => w.id)), storySet('tower')], sessions })
+    expect(recommendGame(s(), 'tell')).toBe('story')
+    expect(recommendGame(s(), 'say')).not.toBe('story')
+    expect(recommendGame(s([]), 'tell')).not.toBe('story')
+    expect(recommendGame(s([session('find', NOW - 2), session('story')]), 'tell')).not.toBe('story')
   })
 
   test('say what they had better wait for', () => {

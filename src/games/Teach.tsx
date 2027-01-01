@@ -2,7 +2,7 @@ import { CardImage } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import { THINK_MS, type Run } from '../game/run'
 import { useStore } from '../game/store'
-import { ASK } from '../ui/ask'
+import { askAbout, thing, together } from '../ui/ask'
 import { BackIcon, SoundIcon } from '../ui/icons'
 import { Listener } from '../ui/Listener'
 import { createTeach } from './teachScript'
@@ -16,7 +16,8 @@ export function teachGame(run: Run): Game {
     View: function Teach() {
       const { card, step, phase } = useStore(view)
       if (!card) return null
-      const { category } = run.word(card.wordId).word
+      const { word, images } = run.word(card.wordId)
+      const what = thing(word)
       const quiet = phase === 'quiet'
       const recorded = run.canReplay(card.wordId)
       return (
@@ -29,15 +30,15 @@ export function teachGame(run: Run): Game {
           <p className="parent-line">
             {quiet ? (
               <>
-                <b>{ASK[category]}</b> מחכים רגע.{' '}
+                <b>{askAbout(word, images.find((i) => i.id === card.imageId))}</b> מחכים רגע.{' '}
                 {!recorded
-                  ? 'אחרי הקשה תופיע כאן המילה, ואתם אומרים אותה.'
+                  ? `הקשה מציגה את ${what}, ואתם אומרים.`
                   : auto
-                    ? 'המילה תישמע לבד, או בהקשה.'
-                    : 'המילה תישמע כשתקישו.'}
+                    ? `עוד רגע שומעים את ${what}, או מיד בהקשה.`
+                    : `הקשה משמיעה את ${what}.`}
               </>
             ) : (
-              category === 'verb' && 'עושים את התנועה ביחד, ואומרים את המילה.'
+              together(word)
             )}
           </p>
           {quiet ? (
@@ -55,7 +56,9 @@ export function teachGame(run: Run): Game {
                   </svg>
                 )}
                 <SoundIcon />
-                <span className="quiet-word">{recorded ? 'לשמוע את המילה' : 'להציג את המילה'}</span>
+                <span className="quiet-word">
+                  {recorded ? 'לשמוע' : 'להציג'} את {what}
+                </span>
               </button>
             </>
           ) : (

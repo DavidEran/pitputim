@@ -11,8 +11,9 @@ import { encodeWav } from './wav'
 
 export const RECORDER_MIME_PREFERENCE = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'] as const
 
-/** The longest word recording. */
+/** The longest recording of a word, and of a sentence. */
 export const WORD_MAX_MS = 4000
+export const SENTENCE_MAX_MS = 9000
 
 /** Recording goes on this long after stop(), because people let go of the button while still finishing the word. */
 const TAIL_MS = 300

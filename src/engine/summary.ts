@@ -56,7 +56,7 @@ function startedHard({ trials }: WordInfo): boolean {
 
 export function summary(s: Snapshot, said: Said[], now: number): Summary {
   // Also words that were deleted since: that they were recognized stays true.
-  const words = [...s.info.values()]
+  const words = [...s.info.values()].filter((w) => !w.inStory)
   const unmarked = words.filter((w) => w.knownSince === undefined)
   const recognizedBy = (end: number) => unmarked.filter((w) => understands(w.trials.filter((t) => t.ts < end), undefined))
   const recognized = recognizedBy(Infinity)

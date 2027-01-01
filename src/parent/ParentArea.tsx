@@ -15,6 +15,7 @@ import { SaidPage } from './SaidPage'
 import { SetPage, SetsPage } from './SetsPage'
 import { SettingsPage } from './SettingsPage'
 import { StartPage } from './StartPages'
+import { NewStoryPage, StoriesPage, StoryPage } from './StoryPages'
 import { WordPage } from './WordPage'
 
 const MENU: Page = { name: 'menu' }
@@ -25,6 +26,7 @@ const STARTS = {
   sets: { name: 'sets' },
   known: { name: 'known' },
   children: { name: 'children' },
+  stories: { name: 'stories' },
 } satisfies Record<string, Page>
 export type ParentStart = keyof typeof STARTS
 
@@ -99,6 +101,12 @@ export function ParentArea({
         return <RecordPage {...props} wordIds={page.wordIds} then={page.then} at={page.at} />
       case 'ready':
         return <ReadyPage {...props} />
+      case 'stories':
+        return <StoriesPage {...props} />
+      case 'story':
+        return <StoryPage {...props} id={page.id} />
+      case 'new-story':
+        return <NewStoryPage {...props} />
       case 'word':
         return <WordPage {...props} id={page.id} />
       case 'progress':

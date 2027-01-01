@@ -3,6 +3,7 @@ import { CardImage, ChoiceRow, EarButton } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import type { Run } from '../game/run'
 import { useStore } from '../game/store'
+import { thing } from '../ui/ask'
 import { Listener } from '../ui/Listener'
 import { createMissing } from './missingScript'
 
@@ -14,7 +15,7 @@ export function missingGame(run: Run): Game {
     View: function Missing() {
       const { round, board, dealt, countdown, coveredId, asking, choices } = useStore(view)
       const waiting = asking === 'quiet' || asking === 'hint'
-      const label = coveredId && run.word(coveredId).word.label
+      const covered = coveredId ? run.word(coveredId).word : undefined
       return (
         <div className="stage missing">
           {asking && <h1 className="missing-ask">מה חסר?</h1>}
@@ -48,10 +49,11 @@ export function missingGame(run: Run): Game {
               <>
                 <p className="parent-line" key={asking}>
                   {asking === 'quiet' ? (
-                    <>מחכים רגע. אם המילה כבר נאמרה, מקישים על סימן השאלה.</>
+                    <>מחכים רגע. כבר יש תשובה בקול? מקישים על סימן השאלה.</>
                   ) : (
                     <>
-                      <b>רמז:</b> אומרים רק את תחילת המילה{label && <b> "{label}"</b>}
+                      <b>רמז:</b> אומרים רק את תחילת {covered && thing(covered)}
+                      {covered?.label && <b> "{covered.label}"</b>}
                     </>
                   )}
                 </p>

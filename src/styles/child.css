@@ -176,6 +176,21 @@
   margin: -4px 0;
 }
 
+/* The album is the child's own, so it stands out from the buttons for the parents. */
+.album-button {
+  background: linear-gradient(#ff9fc0, #e5689a);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+.album-button .art {
+  width: 46px;
+  height: 38px;
+  margin-block: -2px;
+}
+
 .pulse {
   animation: pulse 2.4s ease-in-out infinite;
 }
@@ -280,7 +295,7 @@
   --tint-light: #5fcabb;
   --tint: #259385;
 }
-.tint-album {
+.tint-story {
   --tint-light: #ff9fc0;
   --tint: #e5689a;
 }
@@ -320,6 +335,13 @@
   z-index: 1;
   text-align: center;
   font-size: 22px;
+}
+
+/* Before there are any cards: a story. */
+.first-story {
+  width: min(300px, 40vw);
+  height: 200px;
+  margin: 0 auto 26px;
 }
 
 /* Not enough cards for a single question: paler. */
@@ -529,6 +551,9 @@
 }
 .game-missing {
   --ground: #d8f0ec;
+}
+.game-story {
+  --ground: #fde3ec;
 }
 
 /* The game stands still. The bubble over it doesn't. */
@@ -1393,9 +1418,24 @@
 
 .end-label {
   overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  /* A sentence takes two lines. */
+  -webkit-line-clamp: 2;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* The pictures of a story, with their sentences. */
+.end-words.sentences .end-word {
+  width: min(210px, 24vh);
+}
+
+.end-ours {
+  font-size: 27px;
+  font-weight: 700;
 }
 
 .end-buttons {

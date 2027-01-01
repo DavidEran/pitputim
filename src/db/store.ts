@@ -3,7 +3,9 @@ import { dayKey } from '../engine/days'
 import { playedMs } from '../engine/progress'
 import type { GameData } from '../engine/snapshot'
 import { startOf } from '../engine/start'
-import { LIBRARY, type LibraryCard } from '../library/library'
+import { OWN } from '../engine/stories'
+import { LIBRARY, STORY_CARDS, type LibraryCard } from '../library/library'
+import { STORIES } from '../library/stories'
 import { db, newId } from './db'
 import { settingsOf } from './migrate'
 import {
@@ -389,6 +391,50 @@ export async function deleteSet(id: string): Promise<void> {
   })
 }
 
+// ---------- Stories (spec §9, G11) ----------
+
+/**
+ * Puts the ready-made stories among the sets, each with its three pictures, so they can be
+ * told, recorded and backed up like everything else. Called when the app opens: what is
+ * already there stays as it is, and a story that a new version brings is added.
+ */
+export async function addReadyStories(): Promise<void> {
+  await db.transaction('rw', db.sets, db.words, db.images, async () => {
+    const there = new Set((await db.sets.toArray()).map((s) => s.story))
+    for (const { id, name } of STORIES) {
+      if (there.has(id)) continue
+      const cards = STORY_CARDS.filter((c) => c.story === id)
+      // The id of a card is also the id of its word, so nothing comes twice. They are not new cards of the family.
+      await db.words.bulkPut(cards.map((c) => ({ id: c.id, label: c.label, category: c.category, hidden: false, createdAt: 0 })))
+      await db.images.bulkPut(cards.map((c) => ({ id: c.id, wordId: c.id, source: 'library', libraryId: c.id, role: 'practice', createdAt: 0 })))
+      await db.sets.put({ id: `story-${id}`, name, createdAt: 0, wordIds: cards.map((c) => c.id), story: id })
+    }
+  })
+}
+
+/** A story of the family: its pictures in order. Their sentences come next. */
+export async function createStory(name: string, photos: Blob[]): Promise<CardSet> {
+  return db.transaction('rw', db.sets, db.words, db.images, db.blobs, async () => {
+    const set: CardSet = { ...(await createSet(name)), story: OWN }
+    await db.sets.put(set)
+    set.wordIds = await addPhotos(set.id, photos.map((photo) => ({ photo })))
+    for (const id of set.wordIds) await db.words.update(id, { category: 'sentence' })
+    return set
+  })
+}
+
+/** Deletes a story of the family with its photos, its recordings and what was answered about them. That it was told stays in the journal. */
+export async function deleteStory(id: string): Promise<void> {
+  await db.transaction('rw', [...WORD_TABLES, db.children], async () => {
+    const set = await db.sets.get(id)
+    if (set?.story !== OWN) return
+    for (const wordId of set.wordIds) {
+      for (const table of [db.trials, db.said]) await table.where('wordId').equals(wordId).delete()
+    }
+    await deleteSet(id)
+  })
+}
+
 // ---------- Where do we start? (spec §10.6) ----------
 
 async function changeStart(childId: string, change: (start: Start) => void): Promise<void> {
@@ -462,7 +508,9 @@ export async function applyPlan(
       .where('id')
       .equals(childId)
       .modify((child) => {
-        child.setsOff = about.alone ? sets.map((s) => s.id).filter((id) => id !== setId) : child.setsOff.filter((id) => id !== setId)
+        // Stories are told next to any words, so they stay as the parent left them.
+        const off = (s: CardSet) => (s.story ? child.setsOff.includes(s.id) : s.id !== setId)
+        child.setsOff = about.alone ? sets.filter(off).map((s) => s.id) : child.setsOff.filter((id) => id !== setId)
         if (about.easier) child.settings = { ...child.settings, findOptions: 2 }
         const { goal, scenes, recall, known } = about
         child.start = { ...startOf(child), plan: { setId, goal, scenes, fresh: about.fresh.map((w) => w.key), recall, known, madeAt: now } }

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { DEFAULT_SETTINGS, type GameId, type Session, type Settings, type Trial, type WordKind } from '../db/types'
 import { shortageOf } from '../engine/menu'
 import type { Grid } from '../engine/puzzle'
-import { cardSet, NOW, seeded, snapshot, word } from '../engine/testData'
+import { cardSet, NOW, seeded, snapshot, storySet, storyWords, word } from '../engine/testData'
 import { createBubbles } from '../games/bubblesScript'
 import { createFind } from '../games/findScript'
 import { createLight } from '../games/lightScript'
@@ -12,6 +12,7 @@ import { createPuzzle } from '../games/puzzleScript'
 import { createRace, LOCK_MS } from '../games/raceScript'
 import { createPeek, quickFind } from '../games/peekScript'
 import { createSort } from '../games/sortScript'
+import { createStory } from '../games/storyScript'
 import { createTeach } from '../games/teachScript'
 import { createTrueFalse } from '../games/trueFalseScript'
 import type { Choices } from './choose'
@@ -28,7 +29,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent?: string[]; words?: number; known?: number; kinds?: WordKind[]; seed?: number } = {}) {
+function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent?: string[]; words?: number; known?: number; kinds?: WordKind[]; seed?: number; stories?: string[] } = {}) {
   const names = Array.from({ length: options.words ?? 8 }, (_, i) => `w${i}`)
   const words = names.map((id, i) => word(id, { ...(i < (options.known ?? 5) && { knownSince: 1 }), kind: options.kinds?.[i % 2] }))
   const saved = {
@@ -43,12 +44,14 @@ function setup(game: GameId, settings: Partial<Settings> = {}, options: { silent
     /** The recordings that were played. */
     said: [] as string[],
   }
-  const clips = new Map(names.map((n) => [new Blob([n]), n]))
+  const stories = options.stories ?? []
+  const told = stories.flatMap((id) => storyWords(id))
+  const clips = new Map([...names, ...told.map((w) => w.id)].map((n) => [new Blob([n]), n]))
   let cut: (() => void) | null = null
   let serial = 0
   const run = new Run(
     game,
-    snapshot({ words, sets: [cardSet('a', names)] }),
+    snapshot({ words: [...words, ...told], sets: [cardSet('a', names), ...stories.map((id) => storySet(id))] }),
     { id: 'c', name: '', settings: { ...DEFAULT_SETTINGS, paint: 'green', rivalPaint: 'orange', ...settings } },
     {
       now: Date.now,
@@ -742,6 +745,82 @@ describe('whole runs', () => {
 })
 
 /** Nothing is locked: a parent may play with only a few words, and with none that is known. */
+describe('a story', () => {
+  const pictures = ['t_tower_1', 't_tower_2', 't_tower_3']
+
+  test('is heard, put in order and told', async () => {
+    const { run, saved, playOut, end } = setup('story', {}, { stories: ['tower', 'cat'] })
+    const game = createStory(run)
+    void game.play()
+    const phases = new Set<string>()
+    await playOut(() => {
+      const { phase, ready, choices } = game.view.get()
+      phases.add(phase)
+      if (phase === 'pick') game.picks.send(game.stories.find((s) => s.story === 'tower')!)
+      if (phase === 'hear' && ready) game.nexts.send()
+      if (choices && !choices.picked) {
+        const wrong = choices.cards.find((c) => c.wordId !== choices.targetId)!
+        // One mistake, in the first question.
+        game.taps.send(choices.cards.length === 3 && !choices.dimmed.length ? wrong.wordId : choices.targetId)
+      }
+      if (phase === 'tell') game.ends.send('alone')
+    })
+    expect([...phases]).toEqual(['pick', 'hear', 'order', 'tell'])
+    // Heard from the first to the last, and then once more as each of them finds its place.
+    expect(saved.said).toEqual([...pictures, ...pictures])
+    expect(end()).toMatchObject({ endedReason: 'completed', story: { setId: 'story-tower', told: 'alone' } })
+    const answers = saved.trials.filter((t) => t.kind === 'judgment')
+    expect(answers.map((t) => [t.wordId, t.firstTryCorrect])).toEqual([
+      ['t_tower_1', false],
+      ['t_tower_2', true],
+    ])
+    // Nothing here says that a word is understood.
+    expect(saved.trials.some((t) => t.kind === 'selection')).toBe(false)
+    const { length, done } = run.view.get().road
+    expect(done).toBe(length)
+  })
+
+  test('the pictures never lie in the right order from the start', async () => {
+    for (let seed = 1; seed < 25; seed++) {
+      const { run } = setup('story', {}, { stories: ['tower'], seed })
+      const game = createStory(run)
+      void game.play()
+      for (let t = 0; t < 30_000 && !game.view.get().choices; t += 200) {
+        game.nexts.send()
+        await vi.advanceTimersByTimeAsync(200)
+      }
+      expect(game.view.get().choices!.cards.map((c) => c.wordId)).not.toEqual(pictures)
+      run.quit()
+    }
+  })
+
+  test('with only one story there is nothing to choose, and one that was left in the middle was not told', async () => {
+    const { run, end } = setup('story', {}, { stories: ['tower'] })
+    const game = createStory(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(game.view.get().phase).toBe('hear')
+    game.nexts.send()
+    await vi.advanceTimersByTimeAsync(3000)
+    run.quit()
+    expect(end()).toMatchObject({ endedReason: 'parent', story: { setId: 'story-tower' } })
+    expect(end().story!.told).toBeUndefined()
+  })
+
+  test('the arrow moves on also in the middle of a sentence', async () => {
+    const { run, isPlaying } = setup('story', {}, { stories: ['tower'] })
+    const game = createStory(run)
+    void game.play()
+    await vi.advanceTimersByTimeAsync(700)
+    expect(isPlaying()).toBe(true)
+    game.nexts.send()
+    await vi.advanceTimersByTimeAsync(50)
+    expect(isPlaying()).toBe(false)
+    await vi.advanceTimersByTimeAsync(700)
+    expect(game.view.get().shown).toBe(2)
+  })
+})
+
 describe('with the fewest words', () => {
   type Few = { game: GameId; words: number; act: (run: Run) => { play: () => Promise<void>; act: () => void } }
   const tapRight = (g: { play: () => Promise<void>; view: { get: () => { choices: Choices | null } }; taps: { send: (id: string) => void } }) => ({

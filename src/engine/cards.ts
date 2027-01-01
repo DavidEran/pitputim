@@ -1,9 +1,9 @@
 import type { WordImage } from '../db/types'
 import { apart, tooClose } from './label'
 import { pickOne, sortByKeys, type Rng } from './random'
-import { inPicture } from './shown'
+import { differsIn, distance, inPicture, isSentence } from './shown'
 import type { WordInfo } from './snapshot'
-import { THRESHOLDS } from './stages'
+import { isSelection, THRESHOLDS } from './stages'
 
 /** A word and the picture that stands for it in this trial. */
 export interface Card {
@@ -21,11 +21,15 @@ export function cardFor(w: WordInfo, rng: Rng): Card {
  * it was never confused with, known ones, or another category. But one of them is
  * another new word, or the answer would be the only card the child can't name. A known
  * word gets the word it's most often confused with, since that is what's left to learn.
- * A card that shows the target too comes last (see `inPicture`).
+ * A card that shows the target too comes last (see `inPicture`). A sentence stands
+ * next to sentences (see `besideSentence`).
  */
 export function pickDistractors(target: WordInfo, pool: WordInfo[], count: number, rng: Rng): WordInfo[] {
   const others = pool.filter((w) => w.word.id !== target.word.id && !tooClose(w.word, target.word))
   const alsoShown = (w: WordInfo) => (inPicture(w, target) ? 1 : 0)
+  if (isSentence(target.word)) {
+    return besideSentence(target, sortByKeys(apart(others), (w) => [alsoShown(w), isSentence(w.word) ? 0 : 1], rng), count, wasRight(target))
+  }
   let order: WordInfo[]
   if (target.stage === 0) {
     order = sortByKeys(
@@ -48,6 +52,27 @@ export function pickDistractors(target: WordInfo, pool: WordInfo[], count: numbe
   if (alsoNew) order = [alsoNew, ...order.filter((w) => w !== alsoNew)]
   // The wrong cards must not be too close to each other either.
   return apart(order).slice(0, count)
+}
+
+/** Once a sentence was right at the first try, the pictures next to it come close. They never move away again. */
+const wasRight = ({ stage, trials }: WordInfo): boolean => stage > 0 || trials.some((t) => isSelection(t) && t.firstTryCorrect === true)
+
+/**
+ * The wrong cards next to a sentence: others that differ from it in one part only, and
+ * each in another part. Next to "the boy eats an apple" stand the girl with an apple and
+ * the boy with a banana, so hearing one word of it is not enough. Without `near` the
+ * others are as different as they get. `others` come in the order to take them in.
+ */
+export function besideSentence(target: WordInfo, others: WordInfo[], count: number, near: boolean): WordInfo[] {
+  const changed = (w: WordInfo) => differsIn(target.word, w.word).join()
+  const rest = others.filter((w) => isSentence(w.word) && !inPicture(w, target))
+  const picked: WordInfo[] = []
+  while (picked.length < count && rest.length) {
+    const cost = (w: WordInfo) => (near ? 10 : -10) * distance(target.word, w.word) + picked.filter((p) => changed(p) === changed(w)).length
+    const next = rest.reduce((best, w) => (cost(w) < cost(best) ? w : best))
+    picked.push(...rest.splice(rest.indexOf(next), 1))
+  }
+  return [...picked, ...others.filter((w) => !picked.includes(w))].slice(0, count)
 }
 
 /** Where the right card goes: random, but never the same place three times in a row. */

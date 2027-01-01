@@ -10,6 +10,7 @@ import { peekGame } from './Peek'
 import { puzzleGame } from './Puzzle'
 import { raceGame } from './Race'
 import { sortGame } from './Sort'
+import { storyGame } from './Story'
 import { teachGame } from './Teach'
 import { trueFalseGame } from './TrueFalse'
 
@@ -25,4 +26,5 @@ export const GAME_LIST: Record<GameId, (run: Run) => Game> = {
   puzzle: puzzleGame,
   truefalse: trueFalseGame,
   missing: missingGame,
+  story: storyGame,
 }

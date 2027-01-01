@@ -8,11 +8,12 @@ import {
   ParentIcon,
   SettingsIcon,
   SignpostIcon,
+  StoryIcon,
 } from '../ui/icons'
 import { chooseChild } from '../db/store'
 import { DAYS_TO_CHECK, daysPlayed, startOf, wordBook } from '../engine/start'
 import { UpdateBanner } from '../ui/UpdateBanner'
-import { allWords, countWords, withoutRecording } from './data'
+import { allWords, countCards, withoutRecording } from './data'
 import type { Page, PageProps } from './nav'
 import { Choice } from './parts'
 import { GOALS } from './startText'
@@ -54,8 +55,8 @@ export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needR
         {silent.length > 0 && (
           <div className="banner">
             <span>
-              {silent.length === 1 ? 'למילה אחת אין הקלטה' : `ל-${silent.length} מילים אין הקלטה`}. בלי הקלטה, אתם
-              אומרים את המילה במשחק.
+              {silent.length === 1 ? 'לכרטיסייה אחת אין הקלטה' : `ל-${silent.length} כרטיסיות אין הקלטה`}. בלי הקלטה, אתם
+              אומרים אותה במשחק.
             </span>
             <button
               type="button"
@@ -97,9 +98,10 @@ export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needR
           {item(
             <CardsIcon />,
             'כרטיסיות',
-            sets.length ? `${sets.length === 1 ? 'סט אחד' : `${sets.length} סטים`} · ${countWords(allWords(data).length)}` : 'ציורים מוכנים או צילום',
+            sets.length ? `${sets.length === 1 ? 'סט אחד' : `${sets.length} סטים`} · ${countCards(allWords(data).map((w) => w.word))}` : 'ציורים מוכנים או צילום',
             sets.length ? { name: 'sets' } : { name: 'library' },
           )}
+          {item(<StoryIcon />, 'סיפורים', 'שלוש תמונות ברצף: שומעים, מסדרים ומספרים. אפשר גם מהתמונות שלכם', { name: 'stories' })}
           {item(<SignpostIcon />, 'מאיפה מתחילים?', planNote, { name: 'start', step: plan ? 'overview' : 'intro' })}
           {item(<ChartIcon />, 'התקדמות', 'מה כבר מזוהה היטב, מה לתרגל עכשיו, ויומן של כל המשחקים', { name: 'progress' })}
           {item(<ParentIcon />, 'ילדים', 'שם, ומה אוהבים: מכוניות, חלל, חיות… אפשר גם כמה ילדים', { name: 'children' })}

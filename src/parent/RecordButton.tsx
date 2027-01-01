@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { audio } from '../audio/audio'
-import { startRecording, WORD_MAX_MS, type RecordingSession } from '../audio/recorder'
+import { SENTENCE_MAX_MS, startRecording, WORD_MAX_MS, type RecordingSession } from '../audio/recorder'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
 import { MicIcon } from '../ui/icons'
 
 type Phase = 'idle' | 'starting' | 'recording' | 'saving'
 
-const LABEL: Record<Phase, string> = {
-  idle: 'מחזיקים את הכפתור, אומרים את המילה ומשחררים',
+const LABEL: Record<Exclude<Phase, 'idle'>, string> = {
   starting: 'רגע…',
   recording: 'עכשיו!',
   saving: 'שומר…',
 }
 
-/** Hold to record a word, and let go at its end. The text is above the button, where the hand doesn't cover it. */
-export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void }) {
+/** Hold to record a word or a sentence, and let go at its end. The text is above the button, where the hand doesn't cover it. */
+export function RecordButton({ sentence, onRecorded }: { sentence: boolean; onRecorded: (clip: Blob) => void }) {
+  const what = sentence ? 'המשפט' : 'המילה'
   const [phase, setPhase] = useState<Phase>('idle')
   const [problem, setProblem] = useState('')
   const phaseRef = useRef<Phase>('idle')
@@ -57,7 +57,7 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
     go('starting')
     let started: RecordingSession
     try {
-      started = await startRecording(WORD_MAX_MS)
+      started = await startRecording(sentence ? SENTENCE_MAX_MS : WORD_MAX_MS)
     } catch (err) {
       go('idle')
       fail(err, 'המיקרופון לא זמין. בדקו בהגדרות האייפד שהאפליקציה מורשית להשתמש בו.')
@@ -67,7 +67,7 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
       // Released while the permission question was up: nothing was said yet.
       await started.stop().catch(() => {})
       go('idle')
-      if (mounted.current) setProblem('המיקרופון מוכן. מחזיקים את הכפתור כל עוד אומרים את המילה.')
+      if (mounted.current) setProblem(`המיקרופון מוכן. מחזיקים את הכפתור כל עוד אומרים את ${what}.`)
       return
     }
     session.current = started
@@ -84,7 +84,7 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
       const recording = await active.stop()
       if (recording.levelError) recordError(browserStore(), 'recording', recording.levelError)
       if (recording.levels?.speechDb === null) {
-        if (mounted.current) setProblem('לא נשמעה מילה. מחזיקים את הכפתור כל עוד מדברים, ומנסים שוב.')
+        if (mounted.current) setProblem('לא נשמע קול. מחזיקים את הכפתור כל עוד מדברים, ומנסים שוב.')
       }
       // Also when the parent has already moved on: the word was said.
       else {
@@ -103,7 +103,7 @@ export function RecordButton({ onRecorded }: { onRecorded: (clip: Blob) => void 
   return (
     <div className="recorder">
       <p className={problem ? 'problem' : `record-label ${phase}`} role="status">
-        {problem || LABEL[phase]}
+        {problem || (phase === 'idle' ? `מחזיקים את הכפתור, אומרים את ${what} ומשחררים` : LABEL[phase])}
       </p>
       <button
         type="button"

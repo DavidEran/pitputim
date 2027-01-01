@@ -19,7 +19,7 @@ type Open = { bubble: 'tips' } | { bubble: 'children' } | { bubble: 'short'; gam
 /** How long to press when the parent area is locked. */
 const LOCK_HOLD_MS = 2000
 
-/** The child's main screen (spec §5.1): one big picture button per game, and the sticker album. */
+/** The child's main screen (spec §5.1): one big picture button per game, and the sticker album at the top. */
 export function MainScreen({
   kit,
   onPlay,
@@ -65,6 +65,12 @@ export function MainScreen({
           <span>{child.name || (several ? 'מי משחק?' : 'הדמות שלי')}</span>
           {!several && <PaintIcon />}
         </button>
+        {!empty && (
+          <button type="button" className="top-button album-button" onClick={onAlbum}>
+            <AlbumArt />
+            <span>המדבקות שלי</span>
+          </button>
+        )}
         <button type="button" className="top-button" onClick={() => setOpen({ bubble: 'tips' })}>
           <TipIcon />
           <span>איך משחקים יחד?</span>
@@ -81,7 +87,14 @@ export function MainScreen({
       {empty ? (
         <div className="empty-state">
           <ChildRacer child={child} />
-          {kit.data.sets.length ? (
+          {/* There is something to do right away. */}
+          {!shortageOf(snapshot, 'story') && (
+            <button type="button" className="game-button tint-story first-story" onClick={() => onPlay('story')}>
+              <GameArt game="story" racer={racer} />
+              <span className="game-name">בינתיים: סיפור</span>
+            </button>
+          )}
+          {kit.data.sets.some((s) => !s.story) ? (
             <>
               <p>אין עכשיו כרטיסיות במשחק</p>
               {toParents('button primary wide', 'sets', 'לבחור סטים למשחק')}
@@ -100,7 +113,7 @@ export function MainScreen({
           )}
         </div>
       ) : (
-        <nav className="game-grid" data-count={GAMES.length + 1}>
+        <nav className="game-grid">
           {GAMES.map((game) => {
             const short = shortageOf(snapshot, game)
             const advice = child.settings.playAnyway.includes(game) ? undefined : adviceOn(snapshot, game)
@@ -122,18 +135,14 @@ export function MainScreen({
               </button>
             )
           })}
-          <button type="button" className="game-button tint-album" onClick={onAlbum}>
-            <AlbumArt />
-            <span className="game-name">המדבקות שלי</span>
-          </button>
         </nav>
       )}
       {open?.bubble === 'tips' && <Tips onClose={close} />}
       {open?.bubble === 'short' && (
-        <Bubble title={`"${GAME_NAMES[open.game]}": חסרות כרטיסיות`} from="middle" onClose={close}>
+        <Bubble title={open.short.need === 'stories' ? 'אין סיפורים במשחק' : `"${GAME_NAMES[open.game]}": חסרות כרטיסיות`} from="middle" onClose={close}>
           <p>{shortageText(open.short)}</p>
           <div className="bubble-buttons">
-            {toParents('button primary', 'add-cards', 'להוסיף כרטיסיות')}
+            {open.short.need === 'stories' ? toParents('button primary', 'stories', 'לסיפורים') : toParents('button primary', 'add-cards', 'להוסיף כרטיסיות')}
           </div>
         </Bubble>
       )}

@@ -17,7 +17,7 @@ const TREND_STEP = 0.1
 export function progressRows(s: Snapshot): ProgressRow[] {
   const playing = new Set(s.inPlay)
   return [...s.info.values()]
-    .filter((w) => playing.has(w) || (!w.word.hidden && (w.trials.length > 0 || w.stage > 0)))
+    .filter((w) => playing.has(w) || (!w.word.hidden && !w.inStory && (w.trials.length > 0 || w.stage > 0)))
     .sort((a, b) => {
       const [x, y] = [weakness(a), weakness(b)]
       return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]

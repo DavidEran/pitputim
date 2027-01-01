@@ -1647,3 +1647,247 @@
     opacity: 1;
   }
 }
+
+/* ---------- A story in three pictures ---------- */
+.story-pick {
+  justify-content: flex-start;
+  gap: 2vh;
+  padding: 30px 40px 20px;
+}
+
+.story-choices {
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(25vh, 20vw), 27vh));
+  justify-content: center;
+  gap: 2.4vh 28px;
+  padding: 10px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.story-choice {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  line-height: 1.2;
+  animation: pop-in 0.4s backwards;
+}
+
+.story-choice:active {
+  transform: scale(0.96);
+}
+
+.story-cover {
+  position: relative;
+  display: block;
+  width: min(100%, 22vh);
+  aspect-ratio: 1;
+  padding: 7px;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.story-cover .picture {
+  border-radius: 20px;
+}
+
+.story-star {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(#ffd75e, #f2a71b);
+  color: #fff;
+  font-size: 21px;
+}
+
+.story {
+  gap: 2vh;
+  padding: 98px 34px 18px;
+}
+
+/* Three frames, and the story runs from right to left. */
+.strip {
+  --frame: min((100vw - 68px - 2 * 26px) / 3, 47vh);
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strip li {
+  width: var(--frame);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.strip-picture {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  animation: frame-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+.strip-picture .picture {
+  border-radius: 12px;
+}
+
+@keyframes frame-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+.strip li.empty .strip-picture {
+  border: 5px dashed rgb(190 110 140 / 0.35);
+  background: rgb(255 255 255 / 0.4);
+  box-shadow: none;
+  color: rgb(190 110 140 / 0.45);
+  font-size: 9vh;
+  font-weight: 700;
+  animation: none;
+}
+
+.strip p {
+  min-height: 2.5em;
+  margin: 0;
+  font-size: min(3.3vh, 27px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* What was told already steps back a little. */
+.strip:has(.now) li:not(.now, .empty) {
+  opacity: 0.62;
+}
+
+.story .next-button {
+  position: relative;
+  inset: auto;
+  flex: none;
+  width: min(104px, 14vh);
+  height: min(104px, 14vh);
+  translate: none;
+}
+
+.strip.small {
+  --frame: 23vh;
+  gap: 20px;
+}
+
+.strip.small li {
+  gap: 2px;
+}
+
+.strip.small .strip-picture {
+  padding: 6px;
+  border-radius: 16px;
+}
+
+.strip.small p {
+  min-height: 0;
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.story-ask {
+  margin: 0;
+  font-size: min(5vh, 36px);
+  line-height: 1.2;
+  animation: pop-in 0.4s backwards;
+}
+
+.story-loose {
+  position: relative;
+  width: 100%;
+  min-height: 35vh;
+  display: grid;
+  place-items: center;
+}
+
+.story-loose .choices .card {
+  width: 35vh;
+}
+
+.story-loose .ear-button {
+  position: absolute;
+  right: 10px;
+  bottom: 10vh;
+}
+
+.story.tell {
+  justify-content: flex-start;
+  gap: 1.4vh;
+}
+
+.story.tell .strip {
+  --frame: min((100vw - 68px - 2 * 26px) / 3, 41vh);
+}
+
+/* The questions are for the parent, in bubbles. */
+.story.tell .strip p {
+  padding: 8px 16px;
+  min-height: 0;
+  border-radius: 18px;
+  background: #fff;
+  font-size: min(3vh, 22px);
+}
+
+/* Neither of them stands out: the parent says how it was. */
+.story-ends {
+  display: flex;
+  gap: 18px;
+}
+
+.story-ends .end-button .icon {
+  color: var(--blue);
+}
+
+.story-ends .end-button:last-child .icon {
+  color: #f2a71b;
+}
+
+.story .listener {
+  top: auto;
+  bottom: 12px;
+  right: 24px;
+  width: 21vh;
+  translate: none;
+}
+
+/* While the story is heard, its sentences stand under the pictures. */
+.game-story:has(.hear) .say-now {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-choice,
+  .strip-picture {
+    animation: none;
+  }
+}

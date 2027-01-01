@@ -5,6 +5,7 @@ import type { Child, GameId, RacerId, StickerAward, StickerReason } from '../db/
 import { completedSets, isPerfect, type Award } from '../engine/awards'
 import { lengthOf } from '../engine/length'
 import { recommendGame } from '../engine/menu'
+import { storiesInPlay } from '../engine/stories'
 import { buildSnapshot, type GameData, type Snapshot } from '../engine/snapshot'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
@@ -38,10 +39,8 @@ export async function loadKit(): Promise<Kit | undefined> {
     db.stickers.where('childId').equals(child.id).sortBy('ts'),
   ])
   const snapshot = buildSnapshot(data, child, Date.now())
-  const [clips] = await Promise.all([
-    loadClips(snapshot.inPlay.map((w) => w.word)),
-    loadPhotos(snapshot.inPlay.flatMap((w) => w.images)),
-  ])
+  const cards = [...snapshot.inPlay, ...storiesInPlay(snapshot.stories).flatMap((s) => s.pictures)]
+  const [clips] = await Promise.all([loadClips(cards.map((w) => w.word)), loadPhotos(cards.flatMap((w) => w.images))])
   return {
     child,
     children,
@@ -50,7 +49,7 @@ export async function loadKit(): Promise<Kit | undefined> {
     snapshot,
     clips,
     stickers,
-    recommended: recommendGame(snapshot),
+    recommended: recommendGame(snapshot, child.start?.plan?.goal),
     locked,
   }
 }

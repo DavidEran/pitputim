@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
 import type { WordInfo } from '../engine/snapshot'
 import { BackIcon, CheckIcon } from '../ui/icons'
 import { Picture } from '../ui/Picture'
@@ -117,6 +117,10 @@ export function Switch({ label, on, texts, onChange }: { label: string; on: bool
   )
 }
 
+/** The longest name, and the longest sentence. */
+const NAME_LENGTH = 40
+export const SENTENCE_LENGTH = 60
+
 /** A text field that saves when it is left. An empty value goes back to what it was, unless it may be empty. */
 export function TextField({
   label,
@@ -126,6 +130,8 @@ export function TextField({
   optional = false,
   placeholder,
   className = '',
+  max = NAME_LENGTH,
+  lines,
 }: {
   label: string
   value: string
@@ -135,6 +141,9 @@ export function TextField({
   optional?: boolean
   placeholder?: string
   className?: string
+  max?: number
+  /** For a sentence: so many lines, and it is still one text. */
+  lines?: number
 }) {
   const [draft, setDraft] = useState(value)
   const shown = useRef(value)
@@ -142,32 +151,31 @@ export function TextField({
     if (shown.current !== value) setDraft(value)
     shown.current = value
   }, [value])
-  return (
-    <input
-      type="text"
-      className={`text-field ${className}`}
-      aria-label={label}
-      placeholder={placeholder}
-      value={draft}
-      maxLength={40}
-      enterKeyHint="done"
-      autoComplete="off"
-      autoCorrect="off"
-      onChange={(e) => {
-        setDraft(e.target.value)
-        onDraft?.(e.target.value)
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-      }}
-      onBlur={() => {
-        const next = draft.trim()
-        if (next === value) setDraft(value)
-        else if (next || optional) onSave(next)
-        else setDraft(value)
-      }}
-    />
-  )
+  const field = {
+    className: `text-field ${className}`,
+    'aria-label': label,
+    placeholder,
+    value: draft,
+    maxLength: max,
+    enterKeyHint: 'done' as const,
+    autoComplete: 'off',
+    autoCorrect: 'off',
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const text = e.target.value.replace(/\n/g, ' ')
+      setDraft(text)
+      onDraft?.(text)
+    },
+    onKeyDown: (e: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (e.key === 'Enter') e.currentTarget.blur()
+    },
+    onBlur: () => {
+      const next = draft.trim()
+      if (next === value) setDraft(value)
+      else if (next || optional) onSave(next)
+      else setDraft(value)
+    },
+  }
+  return lines ? <textarea rows={lines} {...field} /> : <input type="text" {...field} />
 }
 
 /** A button that asks once more before it does something that can't be undone. */

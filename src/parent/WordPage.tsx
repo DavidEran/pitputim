@@ -1,11 +1,13 @@
 import { deleteWord, setHidden, setKnown, setOpposite, updateWord } from '../db/store'
 import type { Category, VerbForm, WordKind } from '../db/types'
+import { isSentence } from '../engine/shown'
+import { thing } from '../ui/ask'
 import { CropIcon, MicIcon, TrashIcon } from '../ui/icons'
 import { KINDS } from '../ui/kinds'
 import { Picture } from '../ui/Picture'
 import { agoText, allWords, CATEGORY_NAMES, FORM_NAMES, labelOf, ofChild, outOfPlay, stageName } from './data'
 import type { PageProps } from './nav'
-import { Choice, ConfirmButton, PageFrame, Switch, TextField } from './parts'
+import { Choice, ConfirmButton, PageFrame, SENTENCE_LENGTH, Switch, TextField } from './parts'
 import { PlayButton } from './RecordPage'
 
 /** Everything about one word. */
@@ -48,13 +50,19 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
           </section>
           <section className="panel">
             <div className="field">
-              <span>המילה</span>
-              <TextField label="המילה" placeholder="מה המילה?" value={word.label} onSave={(label) => nav.attempt(() => updateWord(id, { label }))} />
+              <span>{thing(word)}</span>
+              <TextField
+                key={word.category}
+                label={thing(word)}
+                placeholder="מה רואים כאן?"
+                {...(isSentence(word) && { lines: 2, max: SENTENCE_LENGTH })}
+                value={word.label} onSave={(label) => nav.attempt(() => updateWord(id, { label }))}
+              />
             </div>
             <div className="field">
-              <span>סוג המילה</span>
+              <span>סוג הכרטיסייה</span>
               <Choice<Category>
-                label="סוג המילה"
+                label="סוג הכרטיסייה"
                 value={word.category}
                 options={(Object.keys(CATEGORY_NAMES) as Category[]).map((value) => ({ value, text: CATEGORY_NAMES[value] }))}
                 onChange={(category) => nav.attempt(() => updateWord(id, { category }))}
@@ -144,7 +152,7 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
           </section>
           <section className="panel">
             <ConfirmButton
-              question={`למחוק את המילה מכל הסטים${children.length > 1 ? ', אצל כל הילדים' : ''}? כדי שרק לא תופיע במשחק, אפשר להסתיר.`}
+              question={`למחוק את הכרטיסייה מכל הסטים${children.length > 1 ? ', אצל כל הילדים' : ''}? כדי שרק לא תופיע במשחק, אפשר להסתיר.`}
               confirm="כן, למחוק"
               onConfirm={() =>
                 nav.attempt(async () => {
@@ -153,7 +161,7 @@ export function WordPage({ data, nav, id }: PageProps & { id: string }) {
                 })
               }
             >
-              <TrashIcon /> מחיקת המילה
+              <TrashIcon /> מחיקת הכרטיסייה
             </ConfirmButton>
           </section>
         </div>

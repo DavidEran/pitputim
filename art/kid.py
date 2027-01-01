@@ -29,7 +29,7 @@ def bend(a,j,b,ra,rj,rb):
     m=lambda u,v,t:u+(v-u)*t
     return [(*a,ra),(m(a[0],j[0],.6),m(a[1],j[1],.6),m(ra,rj,.6)),(m(a[0],j[0],.94)*.9+b[0]*.1*.5+j[0]*.05,m(a[1],j[1],.94)*.9+b[1]*.1*.5+j[1]*.05,rj),(m(j[0],b[0],.4),m(j[1],b[1],.4),m(rj,rb,.35)),(*b,rb)]
 
-def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0):
+def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow=''):
     hair=other['hair'] or hair; dx=yaw*13; g=grad([(0,HL),(.5,HR),(1,HD)]); o=''
     strand=lambda *q:ln(spl(list(q),False),HD,2,.4)
     if hair=='pigtails':
@@ -53,7 +53,13 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0):
         elif eyes=='down': o+=ln(f'M{ex-7:.1f} 2Q{ex:.1f} 8 {ex+7:.1f} 2',HD,2.8)+ln(f'M{ex-4:.1f} 6l-1.500 3M{ex:.1f} 6.500v3.500M{ex+4:.1f} 6l1.500 3',HD,1.4)
         elif eyes=='happy': o+=ln(f'M{ex-7:.1f} 4Q{ex:.1f} -5 {ex+7:.1f} 4',HD,3)
         elif eyes=='cry': o+=ln(f'M{ex-8:.1f} 1Q{ex:.1f} 9 {ex+8:.1f} 1',HD,3)
-        if eyes=='cry': o+=ln(f'M{ex-8:.1f} {-13-(m<0)*0+(m>0)*-6}Q{ex:.1f} -17 {ex+8:.1f} {-13+(m<0)*-6}',HR,3.4,.9)
+        elif eyes=='wide': o+=el(f'{ex:.1f}',2,9,10.5,'#fff',f'stroke="{HD}" stroke-width="2"')+el(f'{ex:.1f}',2.5,4.4,5.2,'#2A1810')+el(f'{ex+1.5:.1f}',.6,1.5,1.8,'#fff')
+        elif eyes=='tired': o+=el(f'{ex:.1f}',5,4.4,4,'#2A1810')+ln(f'M{ex-8:.1f} 2.500Q{ex:.1f} .500 {ex+8:.1f} 2.500',HD,3.4)+ln(f'M{ex-6:.1f} 13Q{ex:.1f} 16 {ex+6:.1f} 13',SO,2,.5)
+        u,v=ex-m*8,ex+m*8  # the inner and the outer end of the brow
+        if brow=='angry': o+=ln(f'M{u:.1f} -7L{v:.1f} -16',HR,4.4)
+        elif brow=='sad': o+=ln(f'M{u:.1f} -19Q{ex:.1f} -17 {v:.1f} -11',HR,3.4,.9)
+        elif brow=='up': o+=ln(f'M{u:.1f} -21Q{ex:.1f} -27 {v:.1f} -20',HR,3.4,.9)
+        elif eyes=='cry': o+=ln(f'M{ex-8:.1f} {-13-(m<0)*0+(m>0)*-6}Q{ex:.1f} -17 {ex+8:.1f} {-13+(m<0)*-6}',HR,3.4,.9)
         else: o+=ln(f'M{ex-8:.1f} {-14+(m<0)*1}Q{ex:.1f} -19 {ex+8:.1f} {-14+(m>0)*1}',HR,3.2,.9)
     n=dx*1.45; o+=ln(f'M{n-4:.1f} 17Q{n:.1f} 21.500 {n+4:.1f} 17',SO,2.4,.85); k=dx*1.12
     if mouth=='smile': o+=ln(f'M{k-13:.1f} 32Q{k:.1f} 43 {k+13:.1f} 32','#A65B4C',3)
@@ -64,6 +70,12 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0):
     if mouth=='cry':
         d=spl([(k-17,46,'c'),(k-11,33),(k,29),(k+11,33),(k+17,46,'c'),(k,42)]); o+=p(d,'#7A2A24')+inside(d,rc(k-18,26,36,8,0,'#fff'))
         for m in(-1,1): o+=''.join(ln(f'M{m*22} 10Q{m*31} 24 {m*29} 42Q{m*28} 52 {m*31} 60',c,w) for c,w in(('#fff',9.5),('#6FB7DE',6.5)))
+    if mouth=='sad': o+=ln(f'M{k-12:.1f} 43Q{k:.1f} 31 {k+12:.1f} 43','#A65B4C',3.4)
+    if mouth=='flat': o+=ln(f'M{k-10:.1f} 38Q{k:.1f} 36 {k+10:.1f} 39','#A65B4C',3.4)
+    if mouth in('o','yawn'): a,b=(7.5,9.5) if mouth=='o' else (12,15); o+=el(f'{k:.1f}',40,a,b,'#7A2A24')+(el(f'{k:.1f}',49,8,5,'#DB7F72') if mouth=='yawn' else '')
+    if mouth=='grit':
+        d=spl([(k-16,42,'c'),(k-12,33),(k,31),(k+12,33),(k+16,42,'c'),(k,40)]); o+=p(d,'#fff')+inside(d,''.join(ln(f'M{k+q} 28V46','#CBD4DA',1.1) for q in range(-12,15,6)))+ln(d,'#A65B4C',2.6)
+    if mouth=='blow': o+=el(f'{k:.1f}',37,5.5,6,'#A65B4C')+el(f'{k:.1f}',37,2.6,3,'#7A2A24')
     if mouth=='straw': o+=el(k,36,5.5,5,'#A65B4C')
     if mouth=='teeth':
         d=spl([(k-19,28,'c'),(k,30),(k+19,28,'c'),(k+14,42),(k,46),(k-14,42)]); o+=p(d,'#fff')+inside(d,ln(f'M{k-20} 37H{k+20}','#B9C4CC',1.6)+''.join(ln(f'M{k+q} 27V47','#CBD4DA',1.1) for q in range(-15,18,6)))+ln(d,'#A65B4C',2.6)
@@ -74,7 +86,8 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0):
     return grp(o,f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})')
 
 def hand(x,y,ang,kind='open',flip=1):
-    if kind=='fist': o=el(6,0,12.5,12,SK)+''.join(ln(f'M{12} {q}Q19 {q-1} 17 {q+4}',SO,1.7,.6) for q in(-8,-2.5,3))+ln('M2 -11Q10 -13 12 -6',SO,1.7,.6)
+    if kind=='point': o=p(limb([(8,-6,5.4),(22,-7,4.8),(35,-7,3.8)]),SK)+el(6,0,12.5,12,SK)+''.join(ln(f'M{12} {q}Q19 {q-1} 17 {q+4}',SO,1.7,.6) for q in(-1,4))
+    elif kind=='fist': o=el(6,0,12.5,12,SK)+''.join(ln(f'M{12} {q}Q19 {q-1} 17 {q+4}',SO,1.7,.6) for q in(-8,-2.5,3))+ln('M2 -11Q10 -13 12 -6',SO,1.7,.6)
     else:
         o=''.join(p(limb([(8,q*.7,4.4),(18,q*1.25,4.1),(27-abs(q)*.35,q*1.75,3.4)]),SK) for q in(-7.5,-2.5,2.5,7.5))+p(limb([(2,-6,4.6),(9,-15,4),(14,-20,3.2)]),SK)+el(5,0,10.5,10.5,SK)
     return grp(o,f'translate({x:.1f} {y:.1f}) rotate({ang:.0f}) scale(1 {flip})')

@@ -19,6 +19,12 @@ const MIXED: Kinds[] = [
   ['nature', 'food'],
   ['nature', 'animals'],
   ['body', 'clothes'],
+  ['people', 'body'],
+  ['people', 'clothes'],
+  ['places', 'home'],
+  ['places', 'nature'],
+  ['places', 'toys'],
+  ['shapes', 'body'],
 ]
 
 export const kindOf = ({ word }: WordInfo): WordKind | undefined => (word.category === 'noun' ? word.kind : undefined)

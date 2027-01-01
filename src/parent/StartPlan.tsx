@@ -11,17 +11,20 @@ import {
   propose,
   startOf,
   stateOf,
+  storyFor,
   stuck,
   wordBook,
   type StartWord,
 } from '../engine/start'
+import type { SceneId, GoalId } from '../db/types'
 import { shareText } from '../platform/share'
 import { CheckIcon, ShareIcon, SwapIcon } from '../ui/icons'
-import { countWords, ofChild, withoutRecording, wordsById } from './data'
+import { Picture } from '../ui/Picture'
+import { countCards, countWords, ofChild, withoutRecording, wordsById } from './data'
 import { useWork, type PageProps } from './nav'
 import { PageFrame, Switch, WordTile } from './parts'
 import { Dots } from './startParts'
-import { atHome, GOALS, LESSONS, sceneName, sheetOf, whyGoal, wordsForToday } from './startText'
+import { atHome, GOALS, LESSONS, sceneName, sheetOf, STORY_TIPS, whyGoal, wordsForToday } from './startText'
 
 const Goal = ({ title, text }: { title: string; text: string }) => (
   <p className="start-goal">
@@ -110,7 +113,7 @@ export function PlanPage({ data, nav }: PageProps) {
         </p>
       )}
       <section className="group">
-        <h2>{countWords(p.fresh.length)} לתרגל</h2>
+        <h2>{countCards(p.fresh.map((w) => w.info.word))} לתרגל</h2>
         <div className="tiles start-tiles">{p.fresh.map((w) => tile(w, <Begin recall={!isNew(w)} />))}</div>
       </section>
       {p.known.length > 0 && (
@@ -124,7 +127,6 @@ export function PlanPage({ data, nav }: PageProps) {
         <section className="panel">
           <h2>בבית, בלי אייפד</h2>
           <p>{atHome(p.goal, answers, p.fresh, verbForms)}</p>
-          {p.goal === 'tell' && <p className="note">בשלב הזה ספרים ושיחה עוזרים יותר מהאפליקציה.</p>}
         </section>
         <section className="panel">
           <h2>בודקים שוב</h2>
@@ -132,6 +134,7 @@ export function PlanPage({ data, nav }: PageProps) {
           {answers.therapist && <p>לפני שמתחילים, מראים את התוכנית לקלינאית.</p>}
         </section>
       </div>
+      <PlanStory data={data} nav={nav} goal={p.goal} scenes={answers.scenes} />
       {others.length > 0 && (
         <section className="panel start-alone">
           <div>
@@ -162,6 +165,27 @@ const HowToPlay = ({ unknown, recall, easier }: { unknown: number; recall: numbe
     )}
   </section>
 )
+
+/** A story that goes with the plan, for whoever is past single words. */
+function PlanStory({ data, nav, goal, scenes }: PageProps & { goal: GoalId; scenes: SceneId[] }) {
+  const tip = STORY_TIPS[goal]
+  const story = tip && storyFor(scenes, data.snapshot.stories)
+  if (!story) return null
+  return (
+    <section className="panel plan-story">
+      <div>
+        <h2>הסיפור של התוכנית: {story.name}</h2>
+        <p>{tip}</p>
+        {goal === 'tell' && <p className="note">גם ספרים ושיחה על מה שקרה היום עוזרים מאוד בשלב הזה.</p>}
+      </div>
+      <button type="button" className="plan-story-pictures" aria-label={`הסיפור ${story.name}`} onClick={() => nav.open({ name: 'story', id: story.id })}>
+        {story.pictures.map((w) => (
+          <Picture key={w.word.id} image={w.images.at(-1)} />
+        ))}
+      </button>
+    </section>
+  )
+}
 
 const SeeSomebody = ({ nav }: Pick<PageProps, 'nav'>) => (
   <p className="notice start-row">
@@ -261,8 +285,9 @@ export function OverviewPage({ data, nav }: PageProps) {
         </section>
         <HowToPlay unknown={plan.fresh.length - plan.recall.length} recall={plan.recall.length} easier={child.settings.findOptions === 2} />
       </div>
+      <PlanStory data={data} nav={nav} goal={plan.goal} scenes={plan.scenes} />
       <section className="group">
-        <h2>המילים של התוכנית</h2>
+        <h2>הכרטיסיות של התוכנית</h2>
         <div className="tiles start-tiles">
           {fresh.map((w) => (
             <WordTile

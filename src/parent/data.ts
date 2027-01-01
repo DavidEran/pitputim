@@ -11,7 +11,7 @@ export interface ParentData {
   /** The child who plays now. Everything but the cards is about this child. */
   child: Child
   children: Child[]
-  /** Newest first. */
+  /** Newest first, without the stories. */
   sets: CardSet[]
   snapshot: Snapshot
   said: Said[]
@@ -27,7 +27,7 @@ async function loadParentData(): Promise<ParentData | undefined> {
   return {
     child,
     children,
-    sets: data.sets.sort((a, b) => b.createdAt - a.createdAt),
+    sets: data.sets.filter((s) => !s.story).sort((a, b) => b.createdAt - a.createdAt),
     snapshot: buildSnapshot(data, child, Date.now()),
     said: data.said,
     backupDue,
@@ -64,7 +64,7 @@ export const uncutPhotos = (words: WordInfo[]): { info: WordInfo; image: WordIma
   words.flatMap((info) => info.images.filter((i) => i.source === 'photo' && i.blobId && !i.originalBlobId).map((image) => ({ info, image })))
 
 export const allWords = (data: ParentData): WordInfo[] =>
-  [...data.snapshot.info.values()].filter((w) => !w.word.hidden).sort((a, b) => a.word.label.localeCompare(b.word.label, 'he'))
+  [...data.snapshot.info.values()].filter((w) => !w.word.hidden && !w.inStory).sort((a, b) => a.word.label.localeCompare(b.word.label, 'he'))
 
 /** Photos can be added first and named later, but a name is a must (spec §10.1). */
 export const labelOf = (info: WordInfo): string => info.word.label || 'בלי שם'
@@ -89,6 +89,7 @@ export const CATEGORY_NAMES: Record<Category, string> = {
   verb: 'פועל',
   noun: 'שם עצם',
   adjective: 'שם תואר',
+  sentence: 'משפט',
   other: 'אחר',
 }
 
@@ -115,8 +116,19 @@ export const ofChild = ({ child, children }: ParentData, title: string): string 
 /** "3 מילים", "מילה אחת". */
 export const countWords = (n: number): string => (n === 1 ? 'מילה אחת' : `${n} מילים`)
 
-/** "נבחרו 3 מילים". */
-export const chosenText = (n: number): string => `${n === 1 ? 'נבחרה' : 'נבחרו'} ${countWords(n)}`
+/** "3 משפטים", "משפט אחד". */
+const countSentences = (n: number): string => (n === 1 ? 'משפט אחד' : `${n} משפטים`)
+
+/** What is in a set: "8 מילים", "8 משפטים", or "5 מילים ו-3 משפטים". */
+export function countCards(cards: { category: Category }[]): string {
+  const sentences = cards.filter((c) => c.category === 'sentence').length
+  const words = cards.length - sentences
+  if (!sentences) return countWords(words)
+  return words ? `${countWords(words)} ו${sentences === 1 ? '' : '-'}${countSentences(sentences)}` : countSentences(sentences)
+}
+
+/** "נבחרו 3 כרטיסיות". */
+export const chosenText = (n: number): string => (n === 1 ? 'נבחרה כרטיסייה אחת' : `נבחרו ${n} כרטיסיות`)
 
 /** The chosen ids after a tap on one of them. */
 export const toggled = (chosen: string[], id: string): string[] =>

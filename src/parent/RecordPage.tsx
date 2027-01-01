@@ -5,10 +5,12 @@ import { joinWord, setRecording, updateWord } from '../db/store'
 import type { Category } from '../db/types'
 import { sameLabel } from '../engine/label'
 import type { WordInfo } from '../engine/snapshot'
+import { isSentence } from '../engine/shown'
+import { thing } from '../ui/ask'
 import { CropIcon, SoundIcon } from '../ui/icons'
 import { allWords, CATEGORY_NAMES, FORM_NAMES, useLive, wordsById } from './data'
 import type { Nav, PageProps } from './nav'
-import { Choice, PageFrame, TextField, WordPicture } from './parts'
+import { Choice, PageFrame, SENTENCE_LENGTH, TextField, WordPicture } from './parts'
 import { RecordButton } from './RecordButton'
 
 /** Plays the recording of a word. */
@@ -24,6 +26,20 @@ export function PlayButton({ info }: { info: WordInfo }) {
 
 /** Instead of the recorder, until the card has a name (spec §10.1). */
 function NameFirst({ info }: { info: WordInfo }) {
+  if (isSentence(info.word)) {
+    return (
+      <div className="name-first">
+        <h2>קודם כותבים משפט</h2>
+        <p>
+          <b>משפט קצר וברור,</b> של 3 עד 6 מילים: "אבא דוחף אותי בנדנדה". אחריו מקליטים.
+        </p>
+        <p>
+          <b>לא נוח להקליד?</b> אפשר להכתיב: מקישים על השדה, ואז על המיקרופון שבמקלדת של האייפד.
+        </p>
+        {info.word.audioClipId && <PlayButton info={info} />}
+      </div>
+    )
+  }
   return (
     <div className="name-first">
       <h2>קודם כותבים את השם</h2>
@@ -58,7 +74,7 @@ function WordRecorder({ info, nav }: { info: WordInfo; nav: Nav }) {
 
   return (
     <div className="word-recorder">
-      <RecordButton onRecorded={save} />
+      <RecordButton sentence={isSentence(info.word)} onRecorded={save} />
       <PlayButton info={info} />
     </div>
   )
@@ -84,7 +100,7 @@ export function RecordPage({
   const photo = images.at(-1)?.source === 'photo' ? images.at(-1) : undefined
   // Only a photo that wasn't played yet can become another picture of a word that is already there.
   const twins =
-    photo && images.length === 1 && !info.trials.length
+    photo && !info.inStory && images.length === 1 && !info.trials.length
       ? allWords(data).filter((w) => w.word.id !== word.id && sameLabel(w.word, word))
       : []
   const recorded = info.word.audioClipId !== undefined
@@ -119,10 +135,10 @@ export function RecordPage({
       nav={index ? { back: () => go(index - 1) } : nav}
       title={
         words.length > 1
-          ? `${nameless ? 'שמות והקלטות' : 'הקלטת מילים'} · ${index + 1} מתוך ${words.length}`
+          ? `${info.inStory ? 'הקלטת הסיפור' : nameless ? 'שמות והקלטות' : 'הקלטות'} · ${index + 1} מתוך ${words.length}`
           : nameless
             ? 'שם והקלטה'
-            : 'הקלטת המילה'
+            : `הקלטת ${thing(word)}`
       }
       footer={
         <>
@@ -132,7 +148,7 @@ export function RecordPage({
             </button>
           )}
           <button type="button" className={`button wide ${recorded ? 'primary' : ''}`} onClick={next}>
-            {last ? 'סיום' : recorded ? 'המילה הבאה' : 'דילוג'}
+            {last ? 'סיום' : recorded ? 'לבאה' : 'דילוג'}
           </button>
         </>
       }
@@ -148,9 +164,12 @@ export function RecordPage({
             )}
           </div>
           <TextField
-            label="המילה"
+            // The field is another one when the word turns out to be a sentence.
+            key={word.category}
+            label={thing(word)}
             className="big"
-            placeholder="מה המילה?"
+            {...(isSentence(word) && { lines: 2, max: SENTENCE_LENGTH })}
+            placeholder={isSentence(word) ? 'מה קורה בתמונה?' : 'מה המילה?'}
             value={word.label}
             onSave={(label) => nav.attempt(() => updateWord(word.id, { label }))}
             onDraft={(text) => setWritten({ wordId: word.id, name: text })}
@@ -176,7 +195,7 @@ export function RecordPage({
               ))}
             </div>
           )}
-          {photo && !twins.length && (
+          {photo && !info.inStory && !twins.length && (
             <Choice<Category>
               label="סוג המילה"
               value={word.category}

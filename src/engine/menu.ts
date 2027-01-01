@@ -1,8 +1,9 @@
-import type { GameId } from '../db/types'
+import type { GameId, GoalId } from '../db/types'
 import { apart } from './label'
 import type { Snapshot, WordInfo } from './snapshot'
 import { anyBaskets, basketPairs } from './sort'
 import { isSelection } from './stages'
+import { storiesInPlay } from './stories'
 
 /** The order of the buttons on the main screen. */
 export const GAMES: GameId[] = [
@@ -17,6 +18,7 @@ export const GAMES: GameId[] = [
   'puzzle',
   'truefalse',
   'missing',
+  'story',
 ]
 /** Games about the word that was said. The one that asks for a word from memory comes early. */
 const LISTENING: GameId[] = ['find', 'missing', 'race', 'light', 'bubbles', 'truefalse']
@@ -53,6 +55,8 @@ const LEAST: Record<GameId, number> = {
   sort: 2,
   truefalse: 2,
   missing: 3,
+  // It has its own pictures, and not the words in play.
+  story: 0,
 }
 
 /** What makes a good game. A parent can play with less. */
@@ -68,18 +72,22 @@ const ADVISED: Record<GameId, { words: number; known?: number; sure?: number; ba
   sort: { words: 1, baskets: true },
   truefalse: { words: 3, sure: 3 },
   missing: { words: 5, known: 3 },
+  story: { words: 0 },
 }
 
 export type Shortage =
   | { need: 'words' | 'known' | 'sure'; count: number; have: number }
   /** Words of two kinds. */
   | { need: 'baskets' }
+  /** All of them are out of the game. */
+  | { need: 'stories' }
 
 /** Why a game can't be played at all, or undefined if it can. */
 export function shortageOf(s: Snapshot, game: GameId): Shortage | undefined {
   // Words that can't be told apart don't make a question.
   const have = apart(s.inPlay).length
   if (have < LEAST[game]) return { need: 'words', count: LEAST[game], have }
+  if (game === 'story') return storiesInPlay(s.stories).length ? undefined : { need: 'stories' }
   return game === 'sort' && !anyBaskets(s.inPlay).length ? { need: 'baskets' } : undefined
 }
 
@@ -94,7 +102,7 @@ export function adviceOn(s: Snapshot, game: GameId): Shortage | undefined {
   return baskets && !basketPairs(s.inPlay).length ? { need: 'baskets' } : undefined
 }
 
-export const advisedGames = (s: Snapshot): GameId[] => GAMES.filter((g) => !adviceOn(s, g))
+export const advisedGames = (s: Snapshot): GameId[] => GAMES.filter((g) => !shortageOf(s, g) && !adviceOn(s, g))
 
 const ENOUGH = 3
 const FILLED = 5
@@ -107,10 +115,11 @@ export function orFamiliar(suited: WordInfo[], s: Snapshot): WordInfo[] {
   return apart([...suited, ...others]).slice(0, FILLED)
 }
 
-/** The game that glows (spec §5.1). The child can still pick any other. */
-export function recommendGame(s: Snapshot): GameId | undefined {
+/** The game that glows (spec §5.1). The child can still pick any other. `goal` is what the plan of this child is about. */
+export function recommendGame(s: Snapshot, goal?: GoalId): GameId | undefined {
   const available = advisedGames(s)
-  if (!available.length) return undefined
+  // A story can be told before there are any cards.
+  if (!available.some((g) => g !== 'story')) return available[0]
   if (s.inPlay.some(needsTeaching)) return 'teach'
 
   const sessions = [...s.sessions].sort((a, b) => a.startedAt - b.startedAt)
@@ -119,6 +128,9 @@ export function recommendGame(s: Snapshot): GameId | undefined {
   const listening = open(LISTENING)
   const runs = (g: GameId) => today.filter((x) => x.game === g).length
   if (listening.includes('find') && !LISTENING.some((g) => runs(g) > 0)) return 'find'
+
+  // Whoever is learning to tell gets a story every day, after the first game.
+  if (goal === 'tell' && today.length && available.includes('story') && !runs('story')) return 'story'
 
   const lastRun = (g: GameId) => sessions.findLast((x) => x.game === g)?.startedAt ?? 0
   const longestAgo = (games: GameId[]) => games.reduce((best, g) => (lastRun(g) < lastRun(best) ? g : best))

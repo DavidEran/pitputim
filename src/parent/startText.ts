@@ -1,4 +1,5 @@
 import type { GoalId, Settings, SignId, Start, StartAnswers } from '../db/types'
+import { isSentence } from '../engine/shown'
 import { findings, formOf, goalOf, inScene, stateOf, type Book, type Lesson, type StartWord } from '../engine/start'
 import { SCENES, type Scene } from '../library/scenes'
 
@@ -87,10 +88,18 @@ export function atHome(goal: GoalId, answers: Pick<StartAnswers, 'scenes'>, fres
 }
 
 /** Three of the new words, other ones every day. */
-export function wordsForToday(fresh: StartWord[], now: number): string {
+export function wordsForToday(cards: StartWord[], now: number): string {
+  const words = cards.filter((w) => !isSentence(w.info.word))
+  const fresh = words.length ? words : cards
   const day = Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / 86_400_000)
   const n = Math.min(3, fresh.length)
   return Array.from({ length: n }, (_, i) => fresh[(day * 3 + i) % fresh.length].info.word.label).join(', ')
+}
+
+/** How to use the story of the plan, for the two goals that are about more than single words. */
+export const STORY_TIPS: Partial<Record<GoalId, string>> = {
+  join: 'משחקים "סיפור" פעם או פעמיים בשבוע. שומעים ומסדרים יחד, ועל כל תמונה מספיק משפט אחד, גם של שתי מילים.',
+  tell: 'זה החלק החשוב ביותר במטרה הזאת. אותו סיפור בכל יום משחק, עד שהוא מסופר לבד פעמיים. אחר כך סיפור חדש, ובהמשך סיפור משלכם, משלוש תמונות.',
 }
 
 export const LESSONS: Record<Lesson, { title: string; text: string }> = {

@@ -2,8 +2,10 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { strToU8, unzipSync, zipSync } from 'fflate'
 import { buildBackup, needsBackup, readBackup, restoreBackup } from '../backup/backup'
+import { buildSnapshot } from '../engine/snapshot'
 import { trial } from '../engine/testData'
 import { LIBRARY } from '../library/library'
+import { STORIES } from '../library/stories'
 import { db } from './db'
 import * as store from './store'
 
@@ -292,6 +294,7 @@ describe('backup', () => {
     )
 
   async function fill() {
+    await store.addReadyStories()
     const child = await store.createChild({ name: 'Test', worlds: ['sea'] })
     const set = await store.createSet('a')
     const [dog] = await store.addLibraryCards(set.id, [card('dog'), card('cat')])
@@ -342,12 +345,71 @@ describe('backup', () => {
 
   test('is due with cards and no recent backup', async () => {
     expect(await needsBackup(Date.now())).toBe(false)
+    // The ready-made stories alone are nothing to lose.
+    await store.addReadyStories()
+    expect(await needsBackup(Date.now() + 9 * 86400000)).toBe(false)
     await fill()
     expect(await needsBackup(Date.now())).toBe(false)
     expect(await needsBackup(Date.now() + 2 * 86400000)).toBe(true)
     await store.markBackedUp(0)
     expect(await needsBackup(6 * 86400000)).toBe(false)
     expect(await needsBackup(8 * 86400000)).toBe(true)
+  })
+})
+
+describe('stories', () => {
+  test('the ready-made ones come once, and keep what the family did with them', async () => {
+    await store.addReadyStories()
+    await store.setRecording('t_tower_1', clip('once'))
+    await store.updateWord('t_tower_2', { label: 'בום!' })
+    await store.addReadyStories()
+    expect(await db.sets.count()).toBe(STORIES.length)
+    expect(await db.words.count()).toBe(3 * STORIES.length)
+    expect((await db.words.get('t_tower_1'))!.audioClipId).toBeTruthy()
+    expect((await db.words.get('t_tower_2'))!.label).toBe('בום!')
+    expect((await db.sets.get('story-tower'))!.wordIds).toEqual(['t_tower_1', 't_tower_2', 't_tower_3'])
+  })
+
+  test('a story of the family is told like the others, and leaves nothing behind when it is deleted', async () => {
+    const child = await store.createChild({ name: 'a', worlds: [] })
+    const photos = ['x', 'y', 'z'].map((text) => new Blob([text]))
+    const { id, wordIds } = await store.createStory('הטיול', photos)
+    expect((await db.sets.get(id))!).toMatchObject({ name: 'הטיול', story: 'own', wordIds })
+    expect((await db.words.bulkGet(wordIds)).map((w) => w!.category)).toEqual(['sentence', 'sentence', 'sentence'])
+    const data = await store.loadGameData(child.id)
+    const s = buildSnapshot(data, child, 1)
+    expect(s.inPlay).toEqual([])
+    expect(s.stories.map((x) => [x.own, x.ready])).toEqual([[true, false]])
+    await store.setRecording(wordIds[0], clip('a'))
+    await db.trials.add(trial(wordIds[0]))
+    await store.deleteStory(id)
+    for (const table of [db.sets, db.words, db.images, db.blobs, db.trials]) expect(await table.count(), table.name).toBe(0)
+  })
+
+  test('only a story of the family can be deleted', async () => {
+    await store.addReadyStories()
+    await store.deleteStory('story-tower')
+    expect(await db.sets.count()).toBe(STORIES.length)
+  })
+
+  test('a plan that is played alone leaves the stories as they were', async () => {
+    await store.addReadyStories()
+    const child = await store.createChild({ name: 'a', worlds: [] })
+    const old = await store.createSet('old')
+    await store.setInPlay(child.id, 'story-cat', false)
+    await store.applyPlan(child.id, { name: 'אוכלים', goal: 'say', scenes: ['meal'], recall: [], known: [], dropped: [], alone: true, easier: false, fresh: [{ key: 'bread', card: card('bread') }], others: [] })
+    expect((await db.children.get(child.id))!.setsOff.sort()).toEqual([old.id, 'story-cat'].sort())
+  })
+
+  test('a backup from before there were stories brings them along', async () => {
+    await store.createSet('a')
+    const { file } = await buildBackup(1)
+    const read = readBackup(new Uint8Array(await file.arrayBuffer()))
+    if (!read.ok) throw new Error(read.error)
+    await restoreBackup(read.backup)
+    expect(await db.sets.count()).toBe(1 + STORIES.length)
+    // They don't count as sets and words of the family.
+    expect((await buildBackup(1)).counts).toMatchObject({ sets: 1, words: 0 })
   })
 })
 

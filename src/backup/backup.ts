@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { db, SCHEMA_VERSION } from '../db/db'
+import { addReadyStories } from '../db/store'
 import { migrateV1, type TablesV1 } from '../db/migrate'
 import type { StoredBlob } from '../db/types'
 import { dayKey } from '../engine/days'
@@ -47,9 +48,11 @@ export interface Backup {
 export type RestoreError = 'not-a-backup' | 'newer-version' | 'damaged'
 
 function count(tables: BackupData['tables'], blobs: { kind: StoredBlob['kind'] }[]): BackupCounts {
+  const inSets = tables.sets.filter((s) => !s.story)
+  const inStories = new Set(tables.sets.filter((s) => s.story).flatMap((s) => s.wordIds as string[]))
   return {
-    sets: tables.sets.length,
-    words: tables.words.filter((w) => !w.hidden).length,
+    sets: inSets.length,
+    words: tables.words.filter((w) => !w.hidden && !inStories.has(w.id as string)).length,
     photos: tables.images.filter((i) => i.source === 'photo').length,
     recordings: blobs.filter((b) => b.kind === 'audio').length,
     playDays: new Set(tables.sessions.map((s) => s.dayKey)).size,
@@ -134,13 +137,16 @@ export async function restoreBackup(backup: Backup): Promise<void> {
     await db.blobs.bulkAdd(backup.blobs)
     await db.meta.put({ key: 'lastBackupAt', value: backup.createdAt })
   })
+  // A backup from before there were stories has none.
+  await addReadyStories()
 }
 
 const DAY = 24 * 60 * 60 * 1000
 
 /** Whether to remind the parents: a week after the last backup, or a day after the first cards. */
 export async function needsBackup(now: number): Promise<boolean> {
-  const words = await db.words.toArray()
+  // A ready-made story is nothing to lose until somebody records it.
+  const words = (await db.words.toArray()).filter((w) => w.createdAt > 0 || w.audioClipId)
   if (!words.length) return false
   const row = await db.meta.get('lastBackupAt')
   const last = row?.key === 'lastBackupAt' ? row.value : undefined

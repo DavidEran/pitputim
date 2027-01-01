@@ -39,6 +39,7 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
   const { results, stickers, completed, winner } = ended
   const judged = results.filter((r) => r.right !== undefined)
   const right = judged.filter((r) => r.right).length
+  const story = run.session.story && run.snapshot.stories.find((s) => s.id === run.session.story?.setId)
   return (
     <main className={`end-screen world-${world} ${completed ? 'party' : ''}`}>
       {completed && <div className="end-rays" aria-hidden="true" />}
@@ -64,7 +65,9 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
         {!stickers.length && <h1>{title(ended)}</h1>}
       </div>
       <section className="end-summary" inert={!calm}>
-        {judged.length > 0 && (
+        {/* From the story to the child's own life. */}
+        {story && completed && <p className="end-ours">{story.ours}</p>}
+        {judged.length > 0 && !story && (
           <p className="end-score">
             <b>
               {right} מתוך {judged.length}
@@ -72,7 +75,7 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
             נכון בפעם הראשונה
           </p>
         )}
-        <div className="end-words">
+        <div className={`end-words ${story ? 'sentences' : ''}`}>
           {results.map((r) => {
             // In True or False the word may have come up with the picture of another word.
             const pictures = run.word(r.wordId).images.filter((i) => i.role === 'practice')

@@ -46,6 +46,10 @@ export type Page =
   /** 'back' returns to the page before, and otherwise the parent is asked to play. `at`: the word to start from. */
   | { name: 'record'; wordIds: string[]; then?: 'back'; at?: number }
   | { name: 'ready' }
+  | { name: 'stories' }
+  | { name: 'story'; id: string }
+  /** A story of the family's own three pictures. */
+  | { name: 'new-story' }
   | { name: 'word'; id: string }
   | { name: 'progress'; tab?: ProgressTab }
   | { name: 'said'; dayKey: string }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { chooseChild, closeAbandonedRuns, updateChild } from './db/store'
+import { addReadyStories, chooseChild, closeAbandonedRuns, updateChild } from './db/store'
 import type { AvatarLook, Child, GameId } from './db/types'
 import { shortageOf } from './engine/menu'
 import { startScript, GameScreen, type Game } from './game/GameScreen'
@@ -63,7 +63,7 @@ export default function App() {
   }, [screen.name])
 
   useEffect(() => {
-    if (!guide) closeAbandonedRuns().then(home, setFailure)
+    if (!guide) Promise.all([closeAbandonedRuns(), addReadyStories()]).then(home, setFailure)
   }, [guide, home])
 
   if (failure) throw failure

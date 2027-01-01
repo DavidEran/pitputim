@@ -324,7 +324,7 @@ export function useBlobUrl(blob: Blob): string {
 }
 
 /** A big button that opens the camera or the photo library. */
-function FileButton({
+export function FileButton({
   camera = false,
   multiple = false,
   disabled,

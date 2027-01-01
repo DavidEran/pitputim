@@ -5,7 +5,7 @@ import { CameraIcon, CardsIcon, CheckIcon, CropIcon, EyeOffIcon, MicIcon, PlusIc
 import {
   allWords,
   chosenText,
-  countWords,
+  countCards,
   isWaiting,
   nextSetName,
   ofChild,
@@ -61,7 +61,7 @@ export function SetsPage({ data, nav }: PageProps) {
                 <span className="set-text">
                   <b>{set.name}</b>
                   <small>
-                    {[countWords(words.length), waiting ? 'מחכה לשמות' : silent ? `${silent} בלי הקלטה` : '']
+                    {[countCards(words.map((w) => w.word)), waiting ? 'מחכה לשמות' : silent ? `${silent} בלי הקלטה` : '']
                       .filter(Boolean)
                       .join(' · ')}
                   </small>

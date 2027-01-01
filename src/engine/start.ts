@@ -1,11 +1,12 @@
 import type { Category, Child, GoalId, SceneId, Settings, SignId, Start, StartAnswers, StartCheck, StartPlan } from '../db/types'
-import { LIBRARY, type LibraryCard } from '../library/library'
+import { baseOf, LIBRARY, type LibraryCard } from '../library/library'
 import { SCENES } from '../library/scenes'
-import { nextPosition, layOut } from './cards'
+import { besideSentence, layOut, nextPosition } from './cards'
 import { apart, sameLabel, tooClose } from './label'
 import { shuffle, sortByKeys, type Rng } from './random'
-import { inPicture } from './shown'
+import { inPicture, isSentence } from './shown'
 import { fitsForm, type Snapshot, type WordInfo } from './snapshot'
+import type { StoryInfo } from './stories'
 
 /**
  * "Where do we start?" (spec §10.6): from a few answers of the parent and a short check
@@ -48,13 +49,14 @@ const made = (card: LibraryCard): WordInfo => ({
   lastSeen: 0,
   saidDays: 0,
   confusedWith: new Map(),
+  inStory: false,
 })
 
 export type Book = Map<string, StartWord>
 
 /** Every word that a plan can take: all the drawings, and the family's own cards that have a name. */
 export function wordBook(s: Snapshot): Book {
-  const there = [...s.info.values()].filter((w) => !w.word.hidden)
+  const there = [...s.info.values()].filter((w) => !w.word.hidden && !w.inStory)
   const drawn = new Map(there.flatMap((w) => w.images.flatMap((i) => (i.libraryId ? [[i.libraryId, w] as const] : []))))
   const used = new Set<WordInfo>(drawn.values())
   const book: Book = new Map()
@@ -71,8 +73,6 @@ export function wordBook(s: Snapshot): Book {
 /** Cards with a picture that the family added, also those that the library knows by name. */
 export const ownWords = (book: Book): StartWord[] =>
   [...book.values()].filter((w) => w.info.word.label && w.info.images.some((i) => i.source === 'photo'))
-
-const baseOf = (card: LibraryCard): string => card.verb ?? card.id
 
 /** The name of a word in the lists of a scene. */
 export const inScene = ({ card, key }: StartWord): string => (card ? baseOf(card) : key)
@@ -99,8 +99,28 @@ export function sceneWords(scenes: SceneId[], book: Book, forms: Settings['verbF
   const mixed = new Set<StartWord>()
   for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) for (const l of lists) if (l[i]) mixed.add(l[i])
   const all = [...mixed]
-  return [...SHARE.flatMap(([c, n]) => all.filter((w) => w.info.word.category === c).slice(0, n)), ...all.filter((w) => w.info.word.category === 'other')]
+  return [...SHARE.flatMap(([c, n]) => withOpposites(all.filter((w) => w.info.word.category === c), n)), ...all.filter((w) => w.info.word.category === 'other')]
 }
+
+/** About `count` words: one that has an opposite brings it along. */
+function withOpposites(words: StartWord[], count: number): StartWord[] {
+  const kept = new Set<StartWord>()
+  for (const w of words) {
+    if (kept.size >= count) break
+    kept.add(w)
+    const other = words.find((o) => o.key === w.card?.opposite)
+    if (other) kept.add(other)
+  }
+  return [...kept]
+}
+
+/** The sentences of the scenes, in turns. Each says something about the words of its scene. */
+export function sceneSentences(scenes: SceneId[], book: Book): StartWord[] {
+  const lists = scenes.map((id) => (SCENES.find((s) => s.id === id)?.sentences ?? []).flatMap((key) => book.get(key) ?? []))
+  return [...new Set(lists.length < 2 ? lists.flat() : [...lists.flatMap((l) => l.slice(0, CONTRAST)), ...lists.flatMap((l) => l.slice(CONTRAST))])]
+}
+/** So many sentences that differ from each other in one part go together. */
+const CONTRAST = 4
 
 export type WordState = 'new' | 'understood' | 'said'
 
@@ -162,19 +182,24 @@ export interface Proposal {
   known: StartWord[]
 }
 
-/** How many new words of each kind a goal asks for. Verbs lead to sentences, so there are at least three wherever there is talking. */
-const MIX: Record<GoalId, { verb: number; noun: number; adjective: number }> = {
-  understand: { verb: 2, noun: 3, adjective: 0 },
-  say: { verb: 3, noun: 3, adjective: 2 },
-  join: { verb: 4, noun: 4, adjective: 0 },
-  tell: { verb: 5, noun: 1, adjective: 2 },
+/**
+ * How many new cards of each kind a goal asks for. Verbs lead to sentences, so there are at
+ * least three wherever there is talking. Whoever puts words together gets sentences too, and
+ * the stories are the sentences of whoever is learning to tell.
+ */
+const MIX: Record<GoalId, { verb: number; noun: number; adjective: number; sentence: number }> = {
+  understand: { verb: 2, noun: 3, adjective: 0, sentence: 0 },
+  say: { verb: 3, noun: 3, adjective: 2, sentence: 0 },
+  join: { verb: 3, noun: 1, adjective: 0, sentence: 4 },
+  tell: { verb: 5, noun: 1, adjective: 2, sentence: 0 },
 }
 
 /** Fewer words at a time: when there are hardly any yet, and after a check in which almost nothing was learned. */
 export const fewAtOnce = ({ answers, checks }: Pick<Start, 'answers' | 'checks'>): boolean =>
   goalOf(answers) === 'understand' || answers.longest === 0 || (checks.length > 0 && lessonOf(checks.at(-1)!) === 'fewer')
 
-const get = (book: Book, keys: string[]): StartWord[] => keys.flatMap((k) => book.get(k) ?? [])
+/** A photo that had a key of its own has the key of a drawing once the library gets a drawing with its name. */
+const get = (book: Book, keys: string[]): StartWord[] => keys.flatMap((k) => book.get(k) ?? [...book.values()].find((w) => w.info.word.id === k) ?? [])
 
 /** What the checks found to be learned and not forgotten since, with the time of the last check that asked. */
 function learnedSoFar(checks: StartCheck[]): Map<string, number> {
@@ -219,8 +244,11 @@ export function propose(start: Pick<Start, 'answers' | 'checks' | 'plan'>, book:
     const [unknown, understood] = [list.filter((w) => state(w) === 'new'), list.filter((w) => state(w) === 'understood')]
     return few ? [...unknown, ...understood] : turns(understood, unknown)
   }
+  const sentences = sceneSentences(answers.scenes, book).filter((w) => state(w) !== 'said' && !done.has(w.key) && !skip.includes(w.key))
   const opposite = (w: StartWord) => open.find((o) => (w.card?.opposite ? o.key === w.card.opposite : o.info.word.id === w.info.word.oppositeWordId))
-  const pairs = inTurn(of('adjective')).reduce<StartWord[][]>((list, w) => {
+  // Telling what happened is also telling how it felt.
+  const adjectives = sortByKeys(of('adjective'), (w) => [goal === 'tell' && w.card?.verb ? 0 : 1], () => 0)
+  const pairs = inTurn(adjectives).reduce<StartWord[][]>((list, w) => {
     const other = opposite(w)
     return list.some((p) => p.includes(w)) ? list : [...list, other ? [w, other] : [w]]
   }, [])
@@ -228,10 +256,11 @@ export function propose(start: Pick<Start, 'answers' | 'checks' | 'plan'>, book:
 
   for (const c of ['verb', 'noun'] as const) for (const w of inTurn(of(c))) if (count(c) < mix[c]) add(w)
   for (const p of pairs) if (count('adjective') + p.length <= mix.adjective) addPair(p)
+  for (const w of sentences) if (fresh.filter((f) => isSentence(f.info.word)).length < mix.sentence) add(w)
   for (const c of ['verb', 'noun', 'other'] as const) inTurn(of(c)).forEach(add)
   pairs.forEach(addPair)
 
-  const elsewhere = [...book.values()].filter((w) => fitsForm(w.info.word, formOf(forms))).sort((a, b) => b.info.lastSeen - a.info.lastSeen)
+  const elsewhere = [...book.values()].filter((w) => fitsForm(w.info.word, formOf(forms)) && !isSentence(w.info.word)).sort((a, b) => b.info.lastSeen - a.info.lastSeen)
   const sure = [...(last ? get(book, last.learned) : []), ...words.filter((w) => state(w) === 'said'), ...words.filter((w) => state(w) === 'understood'), ...elsewhere]
   const taken = (w: StartWord) => fresh.some((f) => f.key === w.key || tooClose(f.info.word, w.info.word))
   const known = new Set(sure.filter((w) => state(w) !== 'new' && !w.info.hidden && !taken(w) && !skip.includes(w.key)))
@@ -326,18 +355,33 @@ export const shownBy = (c: Check): Record<string, boolean> =>
 /** The pictures of one question: wrong ones of the same kind of word, and none that shows the target too as long as there are others. */
 export function picturesFor(target: StartWord, words: StartWord[], book: Book, forms: Settings['verbForms'], places: number[], rng: Rng): StartWord[] {
   const near = new Set(words)
+  const sentence = isSentence(target.info.word)
   const others = [...new Set([...words, ...[...book.values()].filter((w) => w.card && fitsForm(w.info.word, formOf(forms)))])].filter(
-    (w) => w.key !== target.key && !tooClose(w.info.word, target.info.word),
+    (w) => w.key !== target.key && isSentence(w.info.word) === sentence && !tooClose(w.info.word, target.info.word),
   )
   const order = sortByKeys(
     others,
     (w) => [inPicture(w.info, target.info) ? 1 : 0, w.info.word.category === target.info.word.category ? 0 : 1, near.has(w) ? 0 : 1],
     rng,
   )
-  const wrong = apartWords(order).slice(0, CHECK.pictures - 1)
+  const beside = new Set(sentence ? besideSentence(target.info, order.map((w) => w.info), CHECK.pictures - 1, true) : [])
+  const wrong = sentence ? order.filter((w) => beside.has(w.info)) : apartWords(order).slice(0, CHECK.pictures - 1)
   const place = nextPosition(places, wrong.length + 1, rng)
   places.push(place)
   return layOut(target, wrong, place)
+}
+
+// ---------- A story ----------
+
+/** Told alone so many times, a story is known, and it's time for another one. */
+const TOLD_WELL = 2
+
+/** The story to tell now: of those that happen in the scenes, the first one that isn't told alone yet. */
+export function storyFor(scenes: SceneId[], stories: StoryInfo[]): StoryInfo | undefined {
+  const names = scenes.flatMap((id) => SCENES.find((s) => s.id === id)?.stories ?? [])
+  const here = names.flatMap((name) => stories.find((s) => s.story === name) ?? [])
+  const open = (s: StoryInfo) => s.ready && s.alone < TOLD_WELL
+  return here.find(open) ?? stories.find(open) ?? here[0]
 }
 
 // ---------- After some days ----------

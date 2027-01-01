@@ -145,6 +145,17 @@ export const CardsIcon = () => (
     <path d="M16 20H6.500A2.500 2.500 0 0 1 4 17.500V8" />
   </Icon>
 )
+/** Three pictures, one after the other. */
+export const StoryIcon = () => (
+  <Icon>
+    <path d="M2.500 7.500h5v9h-5zM9.500 7.500h5v9h-5zM16.500 7.500h5v9h-5z" />
+  </Icon>
+)
+export const SearchIcon = () => (
+  <Icon>
+    <path d="M10.500 4.500a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM15 15l5 5" />
+  </Icon>
+)
 export const ChartIcon = () => (
   <Icon>
     <path d="M5 19.500V13M12 19.500V5M19 19.500V9.500" strokeWidth="3" />
