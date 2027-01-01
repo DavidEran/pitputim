@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v15, 2026-12-29. Describes version 1.6.0: one simple page that sums up the progress, and deleting a game from the journal (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v16, 2027-01-01. Describes version 1.6.1: True/False no longer calls a word wrong that fits the picture (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -330,7 +330,8 @@ Each run takes its words from the words in play: about 70% current and 30% revie
 - **Number of cards in Find:** a run starts with `findOptions` cards (default 3, set in Settings). After 3 consecutive first-try correct answers it adds one (max 4). It never drops a card because of errors, and the next run starts again from the setting.
 - **No concessions after errors** (principle 4): no easy wins, no early endings, no switching to easier words. If the child is struggling, the parents change the settings.
 - **Distractors** come from the run's words and the rest of the words in play. For a stage-0 target, avoid words it was ever confused with and its opposite, and prefer words the child already knows (stage ≥ 1) or words of another category. But one of the wrong cards is always another new word, if there is one (never the opposite, and a word it was confused with only when no other new word is left). Otherwise the answer would be the only card the child can't name, and could be found by ruling out the rest. For a stage ≥ 1 target, include its top confusion partner when one exists (≥ 3 recorded confusions): that's the distinction to train. Two words with the same label, or the two forms of one verb, never appear in one question. In Flashlight and Bubbles the pictures stay for several words, so the wrong ones are only kept apart by this last rule and the next one.
-- **A word that is in another picture:** a child who kicks a ball next to a ball makes two right answers to "ball". `shows` in `art/cards.json` names what else is clearly in a drawing. Such a pair stands side by side, or gets the other's name in True/False, only when there is nothing else.
+- **A word that is in another picture:** a child who kicks a ball next to a ball makes two right answers to "ball". `shows` in `art/cards.json` names what else is clearly in a drawing, and it holds for a photo with the same name too. About any other photo the app knows only the name, so names are compared without their endings and vowel letters: "מעיל" is in "לובש מעיל", and "לובש", "לובשת" and "מתלבש" are one. Such a pair stands side by side only when there is nothing else.
+- **What True/False calls wrong** (`wrongAbout` in `src/engine/shown.ts`): a child who is right must never hear that it was a mistake. A word that fits the picture, by the list above or by its name, is never asked as a "no", and neither is a photo that has only a recording. Words that may fit come only when there is nothing surer: clothes and parts of the body about a person or an animal, "עומד", "יושב" and "צוחק", an adjective that isn't the opposite, and anything about a photo that nobody said what it is. Without a word that is wrong, the answer is yes. The wrong words take turns.
 - **Positions** are random. The correct answer is never in the same position 3 times in a row.
 - **Green and red** mean right and wrong everywhere: on the cards, on the buttons of True/False and on the end screen. It is one soft red, and what keeps it gentle is that the X is small and calm.
 - **Right tap:** a green frame, a small dance and a pleasant sound. A big V pops up under the finger and floats to the upper edge of the card, above the hand and beside the picture. Then the word is said once more, and the next question comes as soon as it ends. Race and Bubbles are quick, so there the word is not repeated after a right answer, unless the tap came before the word was over, or after a mistake.
@@ -371,7 +372,7 @@ Common to all: the length of §5.2, the pause button, RTL, at most 4 cards to ch
 - One card is shown and a word plays; 50% of the time it matches, and never more than 2 identical expected answers in a row.
 - A big green V (on the right in RTL) and a big red X. The answer is marked on the button itself: the right one lights up and jumps with a green halo, also when it is the X, since "no" is often right, and a wrong one shakes and fades. So no X ever lands on a right answer.
 - The buttons are pale until the word is said, and then wait for an answer.
-- After the right answer the same picture stays and gets a green frame. After a "yes" the game goes on at once, since the word was just heard (it is said again only if the tap cut it off). After a "no" the picture's own name is said, so the last thing seen and heard belong together, and no word is said that can't be answered.
+- After the right answer the same picture stays and gets a green frame. After a "yes" the game goes on at once, since the word was just heard (it is said again only if the tap cut it off). After a "no" the buttons leave, and the picture's own name is said and stands under it, so the last thing seen and heard belong together. An X next to the right name would look like a "no" to it.
 - A wrong answer: the button shakes and fades, the card gets the frame of a mistake, and the ear button glows.
 - Chance level is 50%, so this game is reported separately.
 
@@ -764,3 +765,10 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Also asked for: deleting a game from the journal (§10.3).
 - Changed after a critical review, before it went live. In simulations of children whose knowledge never changes, a chart of "learned" words climbed from 0 to 20, so the page now speaks of words that are recognized well. A list of pairs that are mixed up came out: it showed pairs for children who only guess, in 40 of 40 simulations with 6–12 words. Told apart from guessing, it may come back with the full analytics (§11.2). A game that was left open for ten hours counted as ten hours.
 - Calls made while building (review these): seven days instead of a calendar week; at most two minutes for an answer in a game that was cut off; one chart and no percentages.
+
+**Changed in v16 (2027-01-01), version 1.6.1:**
+
+- From the family: in True/False a right "yes" was refused, about a photo of their own of a child with a coat. The app knew only the name of the photo, so it could call any other word wrong, also one that fits. It now compares names, and asks only what is surely wrong if it can (§8.4).
+- The same check of our own drawings found more pairs: "אוכל" about bread, "דלת" about the house, "יושב" about a child who reads.
+- After the answer, the name of the picture was said next to a glowing X, which looked like a "no" to the right name. The buttons now leave before it, and the name is written under the picture (§9, G2).
+- Still open: a photo that is called only "לובש" says nothing about the coat in it. A full name ("לובש מעיל") solves it, and choosing what kind of word each of them is helps.

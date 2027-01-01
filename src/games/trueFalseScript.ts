@@ -16,6 +16,8 @@ export interface TrueFalseView {
   /** The wrong button was tapped, and it dims. */
   missed: boolean
   answered: boolean
+  /** After the answer, what the picture really shows is said. Without the buttons: an X next to the right word looks like a "no" to it. */
+  naming: boolean
 }
 
 /** True or false (spec §9, G2): one card, one word. Do they belong together? */
@@ -28,6 +30,7 @@ export function createTrueFalse(run: Run) {
     asked: false,
     missed: false,
     answered: false,
+    naming: false,
   })
   const taps = new Inbox<boolean>()
 
@@ -47,6 +50,7 @@ export function createTrueFalse(run: Run) {
         asked: false,
         missed: false,
         answered: false,
+        naming: false,
       })
       await run.wait(450)
       view.set({ asked: true })
@@ -80,7 +84,10 @@ export function createTrueFalse(run: Run) {
       // After a "no", what the picture really shows, so the last thing heard and seen belong
       // together. The same picture stays: another one looks like a question that nobody can
       // answer. After a "yes" its word was just heard, unless the tap cut it off or was wrong.
-      if (!expected || cut || view.get().missed) await run.say(card.wordId)
+      if (!expected || cut || view.get().missed) {
+        view.set({ naming: true })
+        await run.say(card.wordId)
+      }
       await run.step()
     }
     run.finish('completed')

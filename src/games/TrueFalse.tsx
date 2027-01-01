@@ -11,7 +11,7 @@ export function trueFalseGame(run: Run): Game {
     run,
     play,
     View: function TrueFalse() {
-      const { card, spokenId, trial, expected, asked, missed, answered } = useStore(view)
+      const { card, spokenId, trial, expected, asked, missed, answered, naming } = useStore(view)
       if (!card) return null
       const button = (answer: boolean) => {
         const right = answer === expected
@@ -32,7 +32,7 @@ export function trueFalseGame(run: Run): Game {
       }
       return (
         <div className="stage">
-          <div className="truefalse-row">
+          <div className={`truefalse-row ${naming ? 'naming' : ''}`}>
             {button(true)}
             <div className="card truefalse-card" key={trial}>
               <span className="card-face">
@@ -41,7 +41,13 @@ export function trueFalseGame(run: Run): Game {
             </div>
             {button(false)}
           </div>
-          {answered ? <div className="ear-space" /> : <EarButton run={run} wordId={spokenId} />}
+          {naming ? (
+            <p className="truefalse-name">{run.word(card.wordId).word.label}</p>
+          ) : answered ? (
+            <div className="ear-space" />
+          ) : (
+            <EarButton run={run} wordId={spokenId} />
+          )}
         </div>
       )
     },

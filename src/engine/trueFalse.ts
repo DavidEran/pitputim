@@ -1,6 +1,5 @@
-import { tooClose } from './label'
-import { pickOne, shuffle, type Rng } from './random'
-import { inPicture } from './shown'
+import { shuffle, sortByKeys, type Rng } from './random'
+import { wrongAbout } from './shown'
 import type { WordInfo } from './snapshot'
 
 export interface TrueFalseTrial {
@@ -30,12 +29,15 @@ export function trueFalseTrials(known: WordInfo[], count: number, rng: Rng): Tru
     if (cards.length && next[0] === cards[cards.length - 1]) next.push(next.shift()!)
     cards.push(...next)
   }
+  // The same wrong word again and again would give the answer away.
+  const used = new Map<WordInfo, number>()
   return answerSequence(count, rng).map((wanted, i) => {
     const card = cards[i]
-    const others = known.filter((w) => !tooClose(w.word, card.word))
-    // "A ball" about a child who kicks one is not simply wrong.
-    const clear = others.filter((w) => !inPicture(w, card))
-    const expected = wanted || others.length === 0
-    return { card, expected, spoken: expected ? card : pickOne(clear.length ? clear : others, rng) }
+    const others = wanted ? [] : known.filter((w) => wrongAbout(card, w) !== null)
+    const [spoken] = sortByKeys(others, (w) => [wrongAbout(card, w)!, used.get(w) ?? 0], rng)
+    // Without a word that is wrong here, the answer is yes.
+    if (!spoken) return { card, expected: true, spoken: card }
+    used.set(spoken, (used.get(spoken) ?? 0) + 1)
+    return { card, expected: false, spoken }
   })
 }

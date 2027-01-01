@@ -11,6 +11,26 @@ export const sameLabel = (a: { label: string }, b: { label: string }): boolean =
   return label !== '' && label === normalizeLabel(b.label)
 }
 
+const FINALS: Record<string, string> = { ם: 'מ', ן: 'נ', ץ: 'צ', ף: 'פ', ך: 'כ' }
+
+/** What is left of a word without its ending and the letters that only mark a vowel: "לובש", "לובשת" and "מתלבש" are one. */
+function stem(word: string): string {
+  const cut = (w: string, pattern: RegExp, least = 2) => {
+    const rest = w.replace(pattern, '')
+    return rest.length >= least ? rest : w
+  }
+  const plain = word.replace(/[םןץףך]/g, (c) => FINALS[c])
+  return cut(cut(cut(plain, /(ימ|ות|ת|ה)$/), /(?<=.)[וי]/g), /^מת/, 3)
+}
+
+const stems = (label: string): string[] => normalizeLabel(label).split(/[\s,/־-]+/).filter(Boolean).map(stem)
+
+/** Whether one label says everything that the other one says: "מעיל" and "לובש מעיל". */
+export function saysToo(a: string, b: string): boolean {
+  const [few, many] = [stems(a), stems(b)].sort((x, y) => x.length - y.length)
+  return few.length > 0 && few.every((s) => many.includes(s))
+}
+
 /**
  * Two words that sound the same can't be told apart by ear, and "he sleeps" next to
  * "she sleeps" asks about more than the word. They never compete in one question.

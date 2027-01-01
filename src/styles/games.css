@@ -1458,6 +1458,25 @@
     0 0 50px 18px rgb(124 220 118 / 0.8);
 }
 
+/* Only the picture and its word are left. */
+.truefalse-row .answer {
+  transition: opacity 0.25s;
+}
+
+.truefalse-row.naming .answer {
+  opacity: 0;
+}
+
+/* As high as the ear button, so nothing moves. */
+.truefalse-name {
+  height: 112px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-size: 52px;
+  font-weight: 700;
+}
+
 @keyframes answered {
   25%,
   70% {

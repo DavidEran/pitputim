@@ -144,6 +144,58 @@ describe('a drawing that shows another word too', () => {
   })
 })
 
+describe('a photo of the family, about which only its name is known', () => {
+  const photo = (id: string, label: string, over: Partial<TestWord> = {}) => word(id, { label, knownSince: 1, ...over })
+  /** What is ever called wrong about the picture of `card`. */
+  const wrongFor = (card: string, words: TestWord[], count = 8) => {
+    const s = snapshot({ words })
+    return new Set(rngs.flatMap((rng) => trueFalseTrials(s.inPlay, count, rng)).filter((t) => !t.expected && t.card.word.id === card).map((t) => t.spoken.word.label))
+  }
+  const coat = photo('coat', 'לובש מעיל')
+
+  test('nothing that its name says is wrong about it, in any form', () => {
+    const fits = ['מעיל', 'לובש', 'לובשת מעיל', 'מתלבש', 'לובש  מעיל'].map((label, i) => photo(`f${i}`, label))
+    expect(wrongFor('coat', [coat, ...fits, photo('dog', 'כלב')])).toEqual(new Set(['כלב']))
+    // On their own there is no "no", and not a wrong one.
+    expect(wrongFor('coat', [coat, ...fits])).toEqual(new Set())
+    // Another thing that somebody wears is a good question.
+    expect(wrongFor('coat', [coat, photo('boots', 'לובש מגפיים')])).toEqual(new Set(['לובש מגפיים']))
+  })
+
+  test('words about what people wear, how they are and what may be there come only when there is nothing surer', () => {
+    const unsure = [
+      photo('scarf', 'צעיף'),
+      photo('pants', 'מכנסיים'),
+      photo('hand', 'יד'),
+      photo('big', 'גדול', { category: 'adjective' }),
+      photo('stand', 'עומד', { category: 'verb' }),
+    ]
+    expect(wrongFor('coat', [coat, ...unsure, photo('car', 'אוטו'), photo('cow', 'פרה')])).toEqual(new Set(['אוטו', 'פרה']))
+    expect(wrongFor('coat', [coat, ...unsure]).size).toBeGreaterThan(1)
+  })
+
+  test('a photo with only a recording is never part of a "no": it may be the same word', () => {
+    const silent = photo('silent', '', { audioClipId: 'clip' })
+    expect(wrongFor('silent', [silent, photo('dog', 'כלב')])).toEqual(new Set())
+    expect(wrongFor('dog', [silent, photo('dog', 'כלב')])).toEqual(new Set())
+  })
+
+  test('an adjective is wrong next to its opposite, and a wrong word does not come again and again', () => {
+    const pair = [photo('hot', 'חם', { category: 'adjective', oppositeWordId: 'cold' }), photo('cold', 'קר', { category: 'adjective', oppositeWordId: 'hot' })]
+    expect(wrongFor('hot', [...pair, photo('big', 'גדול', { category: 'adjective' })])).toEqual(new Set(['קר']))
+    const s = snapshot({ words: ['תפוח', 'כלב', 'אוטו', 'כיסא', 'עץ'].map((label, i) => photo(`n${i}`, label)) })
+    for (const rng of rngs) {
+      const spoken = trueFalseTrials(s.inPlay, 8, rng).filter((t) => !t.expected).map((t) => t.spoken)
+      expect(new Set(spoken).size).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  test('and it does not stand next to such a word in the other games', () => {
+    const s = snapshot({ words: [coat, photo('only', 'מעיל'), ...wordsOf(names(4), { knownSince: 1 })] })
+    for (const rng of rngs) expect(ids(pickDistractors(s.info.get('only')!, s.inPlay, 2, rng))).not.toContain('coat')
+  })
+})
+
 describe('Find', () => {
   const s = snapshot({ words: [...wordsOf(names(5)), ...wordsOf(names(5, 'k'), { knownSince: 1 })] })
 

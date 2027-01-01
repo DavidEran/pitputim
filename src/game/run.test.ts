@@ -656,8 +656,11 @@ describe('whole runs', () => {
     const pictures = new Map<number, string>()
     let words = 0
     await playOut(() => {
-      const { card, trial, asked, answered, expected } = game.view.get()
+      const { card, trial, asked, answered, naming, expected } = game.view.get()
       if (!card) return
+      // The buttons are there for the question, and not for the name of the picture after it.
+      if (!answered) expect(naming).toBe(false)
+      if (answered && saved.said.length > words) expect(naming).toBe(true)
       // One picture from the question to its answer.
       expect(card.wordId).toBe(pictures.get(trial) ?? card.wordId)
       pictures.set(trial, card.wordId)
