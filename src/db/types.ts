@@ -29,6 +29,10 @@ export type VerbForm = 'm' | 'f'
 export const WORLD_IDS = ['vehicles', 'space', 'heroes', 'animals', 'dinosaurs', 'fairy', 'sea', 'sport'] as const
 export type WorldId = (typeof WORLD_IDS)[number]
 
+/** The places in the sticker album (art/places.json). An id is never removed: it is stored with the child. */
+export const PLACE_IDS = ['city', 'build', 'night', 'sea', 'space', 'garden', 'farm', 'jungle', 'dinosaurs', 'castle', 'field', 'stage', 'room', 'snow'] as const
+export type PlaceId = (typeof PLACE_IDS)[number]
+
 /** Who moves along with the child (src/theme/worlds.tsx). The first racer of a world has the name of the world. */
 export type RacerId = WorldId | 'helicopter' | 'plane' | 'fire' | 'tractor'
 
@@ -170,6 +174,8 @@ export interface Child {
   avatar?: AvatarLook
   /** "Where do we start?", once a parent opened it. */
   start?: Start
+  /** The pages of the sticker album, in order: a place each. Until there are any, the stickers from before 1.9 have no page either. */
+  album?: PlaceId[]
 }
 
 export interface CardSet {
@@ -316,12 +322,21 @@ export interface StickerAward {
   childId: string
   /** The game it was earned in. A parent also gives stickers in the album. */
   sessionId?: string
-  /** An emoji, or the name of a drawing: see src/theme/worlds.tsx. */
+  /** The name of a picture: see src/theme/stickers.ts. */
   sticker: string
   reason: StickerReason
   /** The set that was completed. */
   setId?: string
   ts: number
+  /** Where it was stuck. Until then it waits at the side of the album. */
+  at?: Spot
+}
+
+/** A place on a page of the album: the middle of the sticker, as parts of the page's width and height. */
+export interface Spot {
+  page: number
+  x: number
+  y: number
 }
 
 export type Meta =

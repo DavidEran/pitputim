@@ -86,6 +86,8 @@ export default function App() {
             key={screen.game.run.session.id}
             game={screen.game}
             onExit={home}
+            // With the sticker that was just earned.
+            onAlbum={() => reload((kit) => (kit ? { name: 'album', kit } : mainScreen(kit)))}
             // With what was just learned, and with new words.
             onAgain={() =>
               reload((kit) => (kit && !shortageOf(kit.snapshot, screen.game.run.game) ? play(kit, screen.game.run.game) : mainScreen(kit)))

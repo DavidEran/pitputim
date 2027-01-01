@@ -27,7 +27,7 @@ const title = ({ completed, winner }: Ended): string =>
 const CALM_MS = 1000
 
 /** The end of a game (spec §5.2): the celebration, what was earned and why, and how it went. */
-export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => void; onHome: () => void }) {
+export function EndScreen({ run, onAgain, onHome, onAlbum }: { run: Run; onAgain: () => void; onHome: () => void; onAlbum: () => void }) {
   const { ended, paints } = useStore(run.view)
   const [calm, setCalm] = useState(false)
   useEffect(() => {
@@ -56,12 +56,21 @@ export function EndScreen({ run, onAgain, onHome }: { run: Run; onAgain: () => v
           </span>
         )}
         {stickers.map((s, i) => (
-          <div key={i} className={`end-sticker ${s.reason === 'parent' ? 'given' : ''}`} style={{ '--i': i } as CSSProperties}>
+          <button
+            key={i}
+            type="button"
+            className={`end-sticker ${s.reason === 'parent' ? 'given' : ''}`}
+            style={{ '--i': i } as CSSProperties}
+            onClick={() => calm && onAlbum()}
+          >
             <Sticker sticker={s.sticker} gold={isSpecial(s)} />
-            <p>
-              <b>{isSpecial(s) ? 'מדבקה מיוחדת!' : 'מדבקה חדשה!'}</b> {why(s)}
-            </p>
-          </div>
+            <span className="end-why">
+              <span>
+                <b>{isSpecial(s) ? 'מדבקה מיוחדת!' : 'מדבקה חדשה!'}</b> {why(s)}
+              </span>
+              <span className="end-stick">להדביק</span>
+            </span>
+          </button>
         ))}
         {!stickers.length && <h1>{title(ended)}</h1>}
       </div>

@@ -1,6 +1,6 @@
-# Card pictures
+# Pictures
 
-The pictures of the ready-made cards. They ship with the app.
+The pictures of the ready-made cards, and those of the sticker album. They ship with the app.
 
 The style: a picture has to be understood at a glance. One object or one action, natural proportions, and a plain background. The children have natural proportions and simple faces.
 
@@ -10,6 +10,8 @@ The style: a picture has to be understood at a glance. One object or one action,
 - Most of the things, animals, food and vehicles are based on [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, licensed under the Apache License 2.0. They were resized, recolored and combined with our backgrounds. `public/NOTICE.txt` has the notice and the license, and ships with the app.
 
 `noto.json` holds only the drawings that are in use. After a new name appears in the code, `python3 art/pick.py <icons.json>` copies it there from the npm package `@iconify-json/noto`.
+
+The stickers in `stickers/` are drawings from Noto as they are. The same script copies them, by the names in `places.json`.
 
 ## The list
 
@@ -25,10 +27,22 @@ The style: a picture has to be understood at a glance. One object or one action,
 
 ## Drawing
 
-`python3 art/draw.py` writes every picture to `art/cards/`, and `python3 art/draw.py cat dog` only the ones named.
+`python3 art/draw.py` writes every picture to `art/cards/` and the places of the album to `art/places/`. `python3 art/draw.py cat dog city` writes only the ones named.
 
 - `lib.py`: shapes and shading. `noto.py`: a drawing from Noto, whole or in part, in other colors.
 - `things.py`: a table with one line per thing, and the things that are drawn here. `nouns.py`, `body.py`: older ones.
 - `kid.py`: a child, posed by joint angles. The face is always visible, because a strict profile hid it and made the actions hard to read.
 - `actions.py`, `people.py`: verbs and feelings. `adjectives.py`, `contrasts.py`: opposites. `props.py`: the broom and the pile of dirt.
 - `sentences.py`: grids of sentences. `stories.py`: the stories, with the same boy, girl and mother in all of them.
+
+## The sticker album
+
+Each page of the album is a place. `places.py` draws them: wide pictures with much free room, and with a few things to stick on, under, next to and in. `places.json` lists them:
+
+- `stickers`: the pictures that belong to a place, more than a page takes. `racers`: the app's own racers that do. Without any, the child's own ones come.
+- `floor`: where things stand, from the back to the front. Only stickers from before there were pages are placed by it.
+- `ask`: what a parent can ask while a sticker looks for its place.
+- `world`: the children who like this world start here.
+- `sizes`: how wide a sticker is, in hundredths of the page. 10 if it isn't there. `icons`: the name of a picture in Noto, if it is another one.
+
+The names of places and stickers are stored with the child, so they are never removed or used again.

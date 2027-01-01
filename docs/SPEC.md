@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v18, 2027-01-01. Describes version 1.8: a library of more than 400 cards with sentences among them, and stories in three pictures (§4.3, §8.4, §9 G12, §10.7, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v19, 2027-01-01. Describes version 1.9: a sticker album of places, in which the child sticks every sticker by hand (§4.3, §12, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -38,7 +38,7 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 9. **Backup ships in the MVP.** Deleting the home-screen icon can wipe the app's storage.
 10. **Ships with drawings, not with cards.** The app comes with a library of drawings, made for this project or based on openly licensed ones (§4.3, §10.1). It never bundles SLP cards or stock photos, for copyright reasons, and never any recordings: every word is in a parent's voice. Nothing from the library is in play until a parent picks it.
 11. **Generic and public.** Anyone can set the app up for their own child. Nothing family-specific lives in the code, the docs or the repo history. Hebrew texts are worded without the child's gender.
-12. **Worlds.** Racers, stickers and celebrations come from the worlds a parent picks for the child (§12).
+12. **Worlds.** Racers, celebrations and the first page of the album come from the worlds a parent picks for the child (§12).
 13. **The app advises, the parent decides.** Nothing is locked or forced. (A parent who wants to can lock the parent area, §5.4.) Where something works better in a certain way, the app says what and why, and leaves the choice to the parent (§5.1).
 14. **iPad only, Hebrew, RTL.** Optimized for landscape, and must not break in portrait.
 
@@ -52,7 +52,7 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 | Phase 0 as the real app skeleton with a diagnostics screen | Tests exactly what ships; nothing is thrown away. | **Chosen** |
 | Art from CC0 asset packs | More polish, but mixed styles, and vehicles with the moving parts the animations need may not exist. | Rejected for the racers |
 | Noto Emoji (Apache License 2.0) for pictures of things, with our own backgrounds and shadows | One clear and calm style for hundreds of things, close to our own drawings. Needs a notice, and can't be used for actions. | **Chosen** for things, since 1.8 |
-| Original SVG for vehicles and animations, the iPad's built-in emoji for stickers, sounds synthesized in code | Moving parts where the animations need them, hundreds of stickers at no cost, no files to license. | **Chosen** |
+| Original SVG for vehicles and animations, emoji for stickers, sounds synthesized in code | Moving parts where the animations need them, hundreds of stickers at no cost, no files to license. | **Chosen** |
 
 ## 4. Platform and stack
 
@@ -93,7 +93,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 - **Card library:** 509 SVG drawings: 377 words (53 verbs, 271 nouns, and 53 adjectives, among them 7 feelings, 10 colors and 18 pairs of opposites), 53 sentences, and 11 stories of three pictures. Verbs and feelings are drawn twice, as a boy and as a girl. They are listed in `art/cards.json` and drawn by the scripts in `art/`. A picture has to be understood at a glance: one object or one action, natural proportions, a plain background. An adjective is drawn as a pair of opposites with the same object in both, or as one picture of the pair with the other one faded. The drawings ship inside the app and work offline: 6.4 MB in all, about a quarter of it to download.
 - **Where the drawings come from:** people, actions, feelings, opposites, sentences and stories are our own. Most of the things are from Noto Emoji by Google, changed and combined with our backgrounds (`art/README.md`). The same boy, girl and mother are in all the sentences and stories.
 - Racers, backgrounds and the child's figure are original SVG made for this project, with separately animatable parts (for example the garbage truck's wheels). Motion uses CSS. A racer is drawn from the side, and one that drives (or has wings) also from above, for the way up in Race.
-- Stickers are the iPad's built-in emoji, listed per world, and the world's racers in six colors, and in gold for the special sticker (§12). They are shown large with a white sticker outline and a shadow. No image files are shipped for them.
+- **The album:** 14 wide pictures of places, our own (`art/places.py`), and 238 stickers from Noto Emoji. The racers are stickers too, in six colors, and in gold for the special one (§12). Stickers have a white outline and a shadow. Those from before 1.9 may be the iPad's own emoji.
 - Sounds (right, wrong, whoosh, celebration) are synthesized in code. No audio files.
 
 ## 5. App structure
@@ -101,7 +101,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 ### 5.1 Main screen (child)
 
 - Big picture buttons with a name, one per mini-game. The child doesn't need to read the names.
-- At the top: the child who plays now, with the child's figure, or the racer until there is a figure (§10.4). With one child a tap opens the figure, and with more of them it asks who plays, with the figure as another choice. Next to it the sticker album, "איך משחקים יחד?", which opens a bubble with short tips, and the parent area.
+- At the top: the child who plays now, with the child's figure, or the racer until there is a figure (§10.4). With one child a tap opens the figure, and with more of them it asks who plays, with the figure as another choice. Next to it the sticker album with the number of new stickers that wait in it, "איך משחקים יחד?", which opens a bubble with short tips, and the parent area.
 - Twelve buttons in three rows, each at least 170 pt high. Every game keeps its place: a child who doesn't read finds it there.
 - **Nothing is locked.** The app says what it advises and why, and the parent decides. A game that had better wait has its usual colors and a small light bulb. The first tap opens a bubble with the advice, "לשחק עכשיו", and a button to the page that helps (marking known words, or adding cards). Whoever chooses to play is not asked again: the choice is kept for that child and that game (`playAnyway`). The advice can still be read in the "?" of the game.
 - A game is grey, with a plus, only when there are too few cards for a single question. Tapping it says how many are missing and leads to adding cards.
@@ -150,7 +150,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
   With only a few words a game is shorter: no word is asked more than twice. The settings page shows what the choice means for every game, and that a longer game is harder to finish without a mistake.
 - **The road at the top:** the child's racer drives to a flag, one step after every question. It shows how much is left and not how well it goes, so it moves after a mistake too, and only between questions, to keep the eyes on the word. Race, Memory and Puzzle have no road: their own board shows it.
 - **Time cap:** only in Race and Memory, whose length isn't known in advance. At 4:30 of active time (paused time doesn't count), the run stops starting new trials, finishes the current one, and ends. Everywhere else the number of questions is the limit, so nobody who waits patiently for an answer is cut off.
-- **The end screen,** which stays until someone taps (its first second ignores taps, since a child may still be tapping): a celebration from the child's world (its racer crosses the screen in confetti), "8 מתוך 10 נכון בפעם הראשונה", the words of the run with a V or an X, and any sticker with the reason for it. Three buttons: "עוד פעם", "למסך הראשי" and "מדבקה מההורה" (§12). A run the parent ends early gets the same summary without the celebration. A run that is left before anything was played is dropped.
+- **The end screen,** which stays until someone taps (its first second ignores taps, since a child may still be tapping): a celebration from the child's world (its racer crosses the screen in confetti), "8 מתוך 10 נכון בפעם הראשונה", the words of the run with a V or an X, and any sticker with the reason for it. A tap on the sticker opens the album, where it waits. Three buttons: "עוד פעם", "למסך הראשי" and "מדבקה מההורה" (§12). A run the parent ends early gets the same summary without the celebration. A run that is left before anything was played is dropped.
 - **Corner buttons** in every mini-game, always visible and big (76 pt): pause and "?". In Race they are in the middle, away from both players. Pause opens a menu of big buttons: continue · from the beginning (ends this run, keeps what was answered, and starts the same game again) · back to the main screen (ends the run) · help (Puzzle only: places one piece). The "?" stops the run and opens a bubble: how to play, and what to say meanwhile. A tap by mistake costs nothing.
 - **Leaving the app** in the middle of a run pauses it. Coming back shows one big "המשך" button, and that tap also unlocks the audio again. A word that was cut off is said again.
 - A run cut off by closing the app is marked `abandoned` the next time the app opens.
@@ -192,7 +192,8 @@ type WorldId = 'vehicles' | 'space' | 'heroes' | 'animals' | 'dinosaurs' | 'fair
 type RacerId = WorldId | 'fire' | 'helicopter' | 'plane' | 'tractor'   // the first racer of a world has its name
 type Cloth = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink'
 
-Child { id, name, worlds: WorldId[], setsOff: string[], createdAt, settings: Settings, avatar?: AvatarLook, start?: Start }
+Child { id, name, worlds: WorldId[], setsOff: string[], createdAt, settings: Settings, avatar?: AvatarLook, start?: Start,
+        album?: PlaceId[] }     // the place of every page of the sticker album (§12)
   // start (§10.6): { answers, plan?: { setId, goal, scenes, fresh, recall, known, madeAt }, checks[] }. Words are keys: the id of a drawing, or of a word without one.
                                 // setsOff: sets that are out of play; a new set is in play
 AvatarLook {                    // the child's figure (§12)
@@ -277,8 +278,9 @@ Trial {                         // child actions only; the parent's taps in Race
 }
 Said { id, childId, wordId, dayKey, ts, sessionId?, outside?: boolean, note?,     // optional, §10.3; sessionId until 1.3
        how?: 'alone' | 'hint' | 'repeat' }             // missing in marks from before 1.3
-StickerAward { id, childId, sessionId, sticker, reason: 'perfect' | 'race' | 'set' | 'gift' | 'parent', setId?, ts }
-                                // sticker: an emoji, 'art:space-blue' for a drawn racer, 'art:space-gold' for a special one
+StickerAward { id, childId, sessionId, sticker, reason: 'perfect' | 'race' | 'set' | 'gift' | 'parent', setId?, ts,
+               at?: { page, x, y } }   // where it was stuck, as parts of the page (§12); until then it waits
+                                // sticker: 'pic:bus', 'art:space-blue' for a drawn racer, 'art:space-gold' for a special one, or an emoji from before 1.9
                                 // 'parent': given by a parent (§12); 'gift' is from before stickers had to be earned
 
 Meta { key: 'lastBackupAt' | 'activeChild' | 'parentLock', value }
@@ -532,6 +534,7 @@ Several children can share an iPad. The cards and the recordings are shared. Pro
 - Do the verb: jump, drink from a cup or brush teeth together, and say the word.
 - Tell a story, and come back to the same one for a few days.
 - Surprise with a sticker, and say aloud what it is for. Don't promise it in advance.
+- Stick the new stickers together, and ask where each of them goes. Tell what happens on a full page.
 - Let the child choose the mini-game. The glowing button is only a suggestion.
 - One short game is enough. The small button in the corner stops at any moment.
 - Back up every week. Turn on Guided Access (triple-click) with Motion off.
@@ -593,7 +596,7 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
 
 ## 12. Worlds and rewards
 
-- **Worlds:** a parent picks one or more for each child: כלי רכב · חלל ורקטות · גיבורי על · חיות · דינוזאורים · נסיכות ופיות · ים · ספורט ומוזיקה. Each has at least one racer, at least 12 stickers and its own celebration (`src/theme/worlds.tsx`). Vehicles have five racers: a garbage truck, a fire engine, a helicopter, a plane and a tractor. Which ones appear is the parent's choice (§10.4). Original art only, no licensed characters.
+- **Worlds:** a parent picks one or more for each child: כלי רכב · חלל ורקטות · גיבורי על · חיות · דינוזאורים · נסיכות ופיות · ים · ספורט ומוזיקה. Each has at least one racer, its own celebration (`src/theme/worlds.tsx`) and at least one place in the album. Vehicles have five racers: a garbage truck, a fire engine, a helicopter, a plane and a tractor. Which ones appear is the parent's choice (§10.4). Original art only, no licensed characters.
 - **The child's figure** ("האווטאר", `src/theme/Avatar.tsx`): skin, hair, glasses, a hat and a shirt, with their colors. The choices are big pictures of the child's own figure, which changes at once. There is no right or wrong, the child leads, and each choice has a question a parent can ask aloud ("איזה כובע?", "איזה צבע שיער?"). Everything is open from the start: no clothes are locked behind achievements. The figure stands next to the name, sits in the window of the vehicles and of the rocket, and celebrates at the end of a game.
 - **Stickers are earned,** and the end screen says for what:
   - a game without mistakes: Find, Flashlight, Bubbles, True/False, What's missing or What belongs where, played to its end with at least 5 answers (4, when that is the length the parent chose);
@@ -601,9 +604,14 @@ One page, Hebrew RTL, printable. It covers the period since the last report (or 
   - a completed set, with a special sticker: every word of the set that is in play became known, at least 3 of them, and the last one in a game rather than by a parent's mark. Once per set.
 - The other games end with a celebration and no sticker.
 - **"מדבקה מההורה":** a parent can give a sticker at the end of any game, once, and in the album at any time. The button has to be held for a second, so that a child doesn't take one. It asks nothing: the parent says aloud what the sticker is for. Rewards that are promised in advance can lower a child's own interest, and surprising ones don't seem to, so the tips advise against promising.
-- An ordinary sticker is drawn from the child's worlds, preferring ones not collected yet. The album on the main screen shows them all with their reasons.
+- **The album is made of pages, and each page is a place:** a city, a building site, a city at night, the sea, space, a playground, a farm, a jungle, the land of the dinosaurs, a castle, a sports field, a stage, a room and a snowy day (`art/places.json`, `src/theme/album.ts`). The first one comes from the child's worlds.
+  - A new sticker waits at the side. The child drags it to any spot on the page, or taps it and then the spot. It can be moved later, and no spot is wrong. A tap on a sticker that is stuck says what it was for.
+  - With 12 stickers the page is full: confetti, and the child chooses where to go next from three places, new ones first and one of them from the child's own worlds. Full pages stay, and more can be stuck on them. A place can come again, so the album has no end, and a second bus is no disappointment on a street.
+  - Under the page is a question for the parent, another one after every sticker: "על הגג או על הספסל?". On a full page: what is happening here? **This is what the pages are for.** Sticking together is a talk about on, under, next to and in, led by the child and without right or wrong. In a study of playing with blocks, parents and children used more location words when the play was guided than in free play ([Ferrara 2011](https://www.academia.edu/75515938/Block_Talk_Spatial_Language_During_Block_Play), read as an abstract). Nobody has tested it with stickers.
+  - An ordinary sticker belongs to the page that is being filled: after two pictures comes a racer in one of its colors, and nothing comes twice on a page. When what waits is enough to fill the page, the next ones come from what the child likes.
+- **Stickers are not harder to get than before.** Until 1.8 the album had 24 places and was full after about a week of playing. Making stickers rare was the other way to solve it. In a study with 45 children of about 4 and 53 of about 6, effort made attractive stickers worth more for the older ones, and not for the younger ones ([Benozio & Diesendruck 2015](https://cris.biu.ac.il/en/publications/from-effort-to-value-preschool-childrens-alternative-to-effort-ju-3/), read as an abstract).
 - **Two kinds only.** Every fifth sticker is a special one, whatever it was given for: a racer of the child in gold, first the ones that are ticked and then the others of the child's worlds. A completed set brings a special one too. There are no levels and no effects.
-- **Nothing announces the special one:** no countdown and no picture of what comes next. A reward that is expected can lower a child's own interest, and collecting shouldn't become the point of playing. It doesn't depend on luck either.
+- **Nothing announces the special one:** no countdown and no picture of what comes next. The album doesn't count either: a page gets fuller, and nothing says how many are missing. A reward that is expected can lower a child's own interest, and collecting shouldn't become the point of playing. It doesn't depend on luck either.
 - **Right tap:** a sound and a small dance (§8.4). The celebration at the end of a run is the biggest one, and the confetti ends by itself after a few seconds.
 
 ## 13. Backup and restore (MVP)
@@ -672,6 +680,8 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 **Version 1.7: where do we start?** (§18, v17).
 
 **Version 1.8: many more cards, sentences and stories** (§18, v18).
+
+**Version 1.9: a sticker album to play and talk in** (§18, v19).
 
 **Next, agreed:** one more racer for each of the other worlds, once its drawing is approved.
 
@@ -849,3 +859,11 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Calls made while building (review these): things are based on Noto Emoji, which needs a notice (§4); the album moved from the grid to the top of the screen, so that no game had to move; location words are learned in sentences and not as single cards; no sticker for a story; the plan for telling has no sentences, since the story has them.
 - Two words that only sound alike no longer count as one when both are in the library. About a photo they still do.
 - Still open: a game of its own for opposites, and longer stories.
+
+**Changed in v19 (2027-01-01), version 1.9:**
+
+- From the family: the album was full after a week of playing two or three times. It had 24 places, and seven of the eight worlds had only 18 to 24 different stickers. They asked whether the stickers need another look.
+- Advised against: making stickers harder to get (§12). Instead the album became pages of places, and the child sticks every sticker by hand. The family approved a sketch first.
+- It replaces the old album and adds no screen. There are still two kinds of stickers, they are earned the same way, and nothing counts down.
+- Stickers that were collected before have their pages already, 12 on each, in the places of the child's worlds first. Exactly full pages leave the next choice to the child.
+- Calls made while building (review these): a full page is not locked, so a child can stick a thirteenth one on it; the page's place, and not the child's worlds, decides which pictures come; the special one is still the child's own racer, also in the sea; the number of waiting stickers is on the album's button.

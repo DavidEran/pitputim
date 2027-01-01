@@ -4,6 +4,7 @@ import { adviceOn, GAMES, shortageOf, type Shortage } from '../engine/menu'
 import type { Kit } from '../game/kit'
 import { paintsOf } from '../game/players'
 import type { ParentStart } from '../parent/ParentArea'
+import { waiting } from '../theme/album'
 import { RacerArt, RACERS } from '../theme/worlds'
 import { adviceText, shortageText } from '../ui/advice'
 import { AlbumArt } from '../ui/Album'
@@ -39,10 +40,12 @@ export function MainScreen({
   onOpenParent: (start?: ParentStart) => void
   onChild: (id: string) => void
 }) {
-  const { child, children, snapshot, recommended, racer, locked } = kit
+  const { child, children, snapshot, stickers, recommended, racer, locked } = kit
   const [open, setOpen] = useState<Open | null>(null)
   const close = () => setOpen(null)
   const empty = snapshot.inPlay.length === 0
+  /** New stickers that wait in the album. */
+  const fresh = waiting(stickers).length
   const several = children.length > 1
   /** A way into the parent area. If the parents lock it, it takes a long press. */
   const toParents = (className: string, start: ParentStart | undefined, children: ReactNode) =>
@@ -65,10 +68,11 @@ export function MainScreen({
           <span>{child.name || (several ? 'מי משחק?' : 'הדמות שלי')}</span>
           {!several && <PaintIcon />}
         </button>
-        {!empty && (
+        {(!empty || stickers.length > 0) && (
           <button type="button" className="top-button album-button" onClick={onAlbum}>
             <AlbumArt />
             <span>המדבקות שלי</span>
+            {fresh > 0 && <b aria-label={`${fresh} מחכות`}>{fresh}</b>}
           </button>
         )}
         <button type="button" className="top-button" onClick={() => setOpen({ bubble: 'tips' })}>

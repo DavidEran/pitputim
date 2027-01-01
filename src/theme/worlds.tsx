@@ -5,10 +5,9 @@ import { Ball, Dino, Dolphin, Hero, Lion, Rocket, Unicorn } from './Racers'
 import { Truck, TruckFromAbove } from './Truck'
 import { FireTruck, FireTruckFromAbove, Helicopter, Plane, PlaneFromAbove, Tractor, TractorFromAbove } from './Vehicles'
 
-/** What a child is into (spec §12): the racers, the stickers and the celebration. */
+/** What a child is into (spec §12): the racers, the celebration, and the first places in the album (src/theme/places.ts). */
 export interface World {
   name: string
-  stickers: string[]
   /** Falls with the confetti. */
   party: string[]
 }
@@ -16,42 +15,34 @@ export interface World {
 export const WORLDS: Record<WorldId, World> = {
   vehicles: {
     name: 'כלי רכב',
-    stickers: ['🚛', '🚚', '🚜', '🚒', '🚌', '🚑', '🚓', '🏎️', '🚗', '🚂', '🚁', '✈️', '⛵', '🚲', '🏍️', '🚧'],
     party: ['🚗', '⭐', '🚦'],
   },
   space: {
     name: 'חלל ורקטות',
-    stickers: ['🚀', '🛸', '🪐', '🌍', '🌙', '⭐', '🌟', '☄️', '👽', '👾', '🤖', '👩‍🚀', '👨‍🚀', '🛰️', '🔭', '🌌'],
     party: ['⭐', '🪐', '🌟'],
   },
   heroes: {
     name: 'גיבורי על',
-    stickers: ['🦸', '🦸‍♀️', '🦸‍♂️', '⚡', '💥', '🛡️', '💪', '🌟', '🔥', '🏙️', '🥇', '🦅'],
     party: ['⚡', '💥', '⭐'],
   },
   animals: {
     name: 'חיות',
-    stickers: ['🦁', '🐯', '🐻', '🐼', '🐶', '🐱', '🐰', '🦊', '🐸', '🐵', '🐧', '🦉', '🐢', '🦋', '🐞', '🐘', '🦒', '🐴'],
     party: ['🐾', '🦋', '🌿'],
   },
   dinosaurs: {
     name: 'דינוזאורים',
-    stickers: ['🦕', '🦖', '🥚', '🌋', '🦴', '🐊', '🦎', '🌴', '🌿', '🪨', '🐾', '🐉'],
     party: ['🦴', '🌿', '🥚'],
   },
   fairy: {
     name: 'נסיכות ופיות',
-    stickers: ['🦄', '👸', '🤴', '🧚', '🧚‍♀️', '🧜‍♀️', '👑', '🏰', '🌈', '💎', '🪄', '🌸', '💖', '🎀'],
     party: ['💖', '✨', '🌸'],
   },
   sea: {
     name: 'ים',
-    stickers: ['🐬', '🐳', '🐙', '🐠', '🐟', '🐡', '🦈', '🦀', '🐚', '🦑', '🪼', '🦭', '🏖️', '⛵', '🌊'],
     party: ['🫧', '🐠', '🐚'],
   },
   sport: {
     name: 'ספורט ומוזיקה',
-    stickers: ['⚽', '🏀', '🎾', '🏐', '🏆', '🥇', '🛹', '🛼', '🥁', '🎸', '🎹', '🎺', '🎤', '🎵', '🥋'],
     party: ['⚽', '🎵', '🏆'],
   },
 }

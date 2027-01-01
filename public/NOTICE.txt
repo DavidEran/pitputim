@@ -7,7 +7,9 @@ Noto Emoji
 
   Many card pictures in this app (art/cards/*.svg) use drawings of Noto Emoji:
   most of the things, animals, food, vehicles, places and people, and some of
-  the objects in the pictures of actions, sentences and stories.
+  the objects in the pictures of actions, sentences and stories. The pictures
+  on the stickers (art/stickers/*.svg) are drawings of Noto Emoji, and a few
+  are in the places of the sticker album (art/places/*.svg).
 
   The drawings were changed: they were resized, turned and combined with
   backgrounds, shadows and drawings made for this project, some show only a

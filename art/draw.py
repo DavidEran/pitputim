@@ -1,6 +1,6 @@
-"""Draws the card pictures: python3 art/draw.py [name ...] writes one SVG per card to art/cards/."""
+"""Draws the card pictures and the pages of the album: python3 art/draw.py [name ...] writes one SVG per card to art/cards/, and one per place to art/places/."""
 import json, os, re, sys
-import actions, adjectives, body, contrasts, kid, nouns, people, sentences, stories, things
+import actions, adjectives, body, contrasts, kid, nouns, people, places, sentences, stories, things
 from noto import thing
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +17,11 @@ def find(name):
         for f in (name + '_', name):
             if getattr(getattr(m, f, None), '__module__', '') == m.__name__: return getattr(m, f)
 
+def save(folder, name, svg):
+    # A hundredth of a unit is far less than a pixel on any screen.
+    svg = re.sub(r' d="[^"]*"', lambda m: re.sub(r'(\.\d\d)\d+', r'\1', m[0]), svg)
+    with open(os.path.join(HERE, folder, name + '.svg'), 'w') as f: f.write(svg)
+
 if __name__ == '__main__':
     only = set(sys.argv[1:])
     for card in json.load(open(os.path.join(HERE, 'cards.json'), encoding='utf8')):
@@ -28,6 +33,6 @@ if __name__ == '__main__':
         kid.other['hair'] = None if base == name else 'short' if card['form'] == 'm' else GIRL_HAIR.get(base, 'pony')
         draw = find(base)
         if not draw: print('not drawn yet:', name); continue
-        # A hundredth of a unit is far less than a pixel on any screen.
-        svg = re.sub(r' d="[^"]*"', lambda m: re.sub(r'(\.\d\d)\d+', r'\1', m[0]), draw())
-        with open(os.path.join(HERE, 'cards', name + '.svg'), 'w') as f: f.write(svg)
+        save('cards', name, draw())
+    for place in places.ALL:
+        if not only or place.__name__ in only: save('places', place.__name__, place())

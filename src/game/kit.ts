@@ -1,7 +1,7 @@
 import { audio } from '../audio/audio'
 import { db, newId } from '../db/db'
-import { getChild, getChildren, getParentLock, loadGameData, updateSettings } from '../db/store'
-import type { Child, GameId, RacerId, StickerAward, StickerReason } from '../db/types'
+import { getChild, getChildren, getParentLock, loadGameData, saveAlbum, updateChild, updateSettings } from '../db/store'
+import type { Child, GameId, PlaceId, RacerId, Spot, StickerAward, StickerReason } from '../db/types'
 import { completedSets, isPerfect, type Award } from '../engine/awards'
 import { lengthOf } from '../engine/length'
 import { recommendGame } from '../engine/menu'
@@ -9,6 +9,8 @@ import { storiesInPlay } from '../engine/stories'
 import { buildSnapshot, type GameData, type Snapshot } from '../engine/snapshot'
 import { describeError, recordError } from '../platform/errors'
 import { browserStore } from '../platform/kv'
+import { arrange } from '../theme/album'
+import { homesOf } from '../theme/places'
 import { sound } from '../theme/sounds'
 import { nextSticker } from '../theme/stickers'
 import { loadClips, loadPhotos } from './media'
@@ -32,12 +34,13 @@ export interface Kit {
 }
 
 export async function loadKit(): Promise<Kit | undefined> {
-  const [child, children, locked] = await Promise.all([getChild(), getChildren(), getParentLock()])
-  if (!child) return undefined
-  const [data, stickers] = await Promise.all([
-    loadGameData(child.id),
-    db.stickers.where('childId').equals(child.id).sortBy('ts'),
+  const [active, children, locked] = await Promise.all([getChild(), getChildren(), getParentLock()])
+  if (!active) return undefined
+  const [data, collected] = await Promise.all([
+    loadGameData(active.id),
+    db.stickers.where('childId').equals(active.id).sortBy('ts'),
   ])
+  const { child, stickers } = withAlbum(active, collected)
   const snapshot = buildSnapshot(data, child, Date.now())
   const cards = [...snapshot.inPlay, ...storiesInPlay(snapshot.stories).flatMap((s) => s.pictures)]
   const [clips] = await Promise.all([loadClips(cards.map((w) => w.word)), loadPhotos(cards.flatMap((w) => w.images))])
@@ -54,6 +57,15 @@ export async function loadKit(): Promise<Kit | undefined> {
   }
 }
 
+/** A child always has a page to stick on. The first one comes from what the child likes, also if that changed before there were any stickers. */
+function withAlbum(child: Child, stickers: StickerAward[]): Pick<Kit, 'child' | 'stickers'> {
+  const first = child.album?.[0]
+  if (first && (stickers.length || homesOf(child.worlds).some((p) => p.id === first))) return { child, stickers }
+  const made = arrange(stickers, child.worlds)
+  keep(saveAlbum(child.id, made.album, made.stickers))
+  return { child: { ...child, album: made.album }, stickers: made.stickers }
+}
+
 /** Saves in the background. A failed save must not stop the game, but it goes into the error report. */
 function keep(work: Promise<unknown>): void {
   work.catch((e: unknown) => recordError(browserStore(), 'save', describeError(e)))
@@ -63,14 +75,28 @@ function keep(work: Promise<unknown>): void {
 export const playAnyway = ({ child }: Kit, game: GameId): void =>
   keep(updateSettings(child.id, { playAnyway: [...child.settings.playAnyway, game] }))
 
-/** Gives the next sticker of the child's worlds, and stores it. A completed set brings a special one. */
+/** Gives the next sticker, and stores it. It waits in the album until the child sticks it. A completed set brings a special one. */
 export function giveSticker(kit: Kit, reason: StickerReason, about: Pick<StickerAward, 'sessionId' | 'setId'> = {}): StickerAward {
   const { child, stickers } = kit
-  const sticker = nextSticker(stickers.map((s) => s.sticker), racersInOrder(child), child.worlds, Math.random, reason === 'set')
+  const collection = { stickers, album: child.album ?? [], worlds: child.worlds, racers: racersInOrder(child) }
+  const sticker = nextSticker(collection, Math.random, reason === 'set')
   const award: StickerAward = { id: newId(), childId: child.id, sticker, reason, ts: Date.now(), ...about }
   kit.stickers = [...stickers, award]
   keep(db.stickers.add(award))
   return award
+}
+
+/** Puts a sticker on a page of the album, or somewhere else on it. */
+export function stick(kit: Kit, id: string, at: Spot): void {
+  kit.stickers = kit.stickers.map((s) => (s.id === id ? { ...s, at } : s))
+  keep(db.stickers.update(id, { at }))
+}
+
+/** Starts the next page of the album. */
+export function openPage(kit: Kit, place: PlaceId): void {
+  const album = [...(kit.child.album ?? []), place]
+  kit.child = { ...kit.child, album }
+  keep(updateChild(kit.child.id, { album }))
 }
 
 export function startRun(kit: Kit, game: GameId): Run {

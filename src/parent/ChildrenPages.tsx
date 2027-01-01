@@ -73,7 +73,7 @@ export function ChildPage({ data, nav, id }: PageProps & { id?: string }) {
       </section>
       <section className="panel">
         <h2>מה אוהבים?</h2>
-        <p className="note">אפשר לבחור כמה. מכאן באות המדבקות, הדמות והחגיגה בסוף.</p>
+        <p className="note">אפשר לבחור כמה. מכאן באות הדמות, החגיגה בסוף והדף הראשון באלבום המדבקות.</p>
         <WorldPicker
           worlds={child.worlds}
           // At least one stays.

@@ -54,7 +54,7 @@ export function FirstRun({ onDone }: { onDone: () => void }) {
             <div className="setting column">
               <span>
                 מה אוהבים?
-                <small>אפשר לבחור כמה. מכאן באות המדבקות, הדמות והחגיגה בסוף.</small>
+                <small>אפשר לבחור כמה. מכאן באות הדמות, החגיגה בסוף והדף הראשון באלבום המדבקות.</small>
               </span>
               <WorldPicker worlds={worlds} onChange={setWorlds} />
             </div>

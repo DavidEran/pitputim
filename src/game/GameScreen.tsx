@@ -30,7 +30,7 @@ export function startScript(game: Game): Game {
 }
 
 /** What every game has around it: the pause and help buttons, and the end (spec §5.2). */
-export function GameScreen({ game, onAgain, onExit }: { game: Game; onAgain: () => void; onExit: () => void }) {
+export function GameScreen({ game, onAgain, onExit, onAlbum }: { game: Game; onAgain: () => void; onExit: () => void; onAlbum: () => void }) {
   const { run, View } = game
   const { paused, sayNow, ended } = useStore(run.view)
   const [leaving, setLeaving] = useState(false)
@@ -57,7 +57,7 @@ export function GameScreen({ game, onAgain, onExit }: { game: Game; onAgain: () 
   }
 
   if (nothing || leaving) return null
-  if (ended) return <EndScreen run={run} onAgain={onAgain} onHome={onExit} />
+  if (ended) return <EndScreen run={run} onAgain={onAgain} onHome={onExit} onAlbum={onAlbum} />
   return (
     <main className={`game game-${run.game} ${paused ? 'is-paused' : ''}`}>
       <div className="corner">

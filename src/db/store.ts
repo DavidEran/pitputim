@@ -12,12 +12,14 @@ import {
   DEFAULT_SETTINGS,
   type CardSet,
   type Child,
+  type PlaceId,
   type Said,
   type Settings,
   type Start,
   type StartAnswers,
   type StartCheck,
   type StartPlan,
+  type StickerAward,
   type VerbForm,
   type Word,
   type WordImage,
@@ -64,7 +66,7 @@ export async function createChild(about: { name: string; worlds: WorldId[] }): P
   return child
 }
 
-export async function updateChild(id: string, change: Partial<Pick<Child, 'name' | 'worlds' | 'avatar'>>): Promise<void> {
+export async function updateChild(id: string, change: Partial<Pick<Child, 'name' | 'worlds' | 'avatar' | 'album'>>): Promise<void> {
   await db.children.update(id, change)
 }
 
@@ -72,6 +74,14 @@ export async function updateChild(id: string, change: Partial<Pick<Child, 'name'
 export async function updateSettings(id: string, change: Partial<Settings>): Promise<void> {
   await db.children.where('id').equals(id).modify((child) => {
     child.settings = { ...child.settings, ...change }
+  })
+}
+
+/** The first pages of the album, with the stickers that were collected before there were pages. */
+export async function saveAlbum(id: string, album: PlaceId[], stickers: StickerAward[]): Promise<void> {
+  await db.transaction('rw', db.children, db.stickers, async () => {
+    await db.children.update(id, { album })
+    await db.stickers.bulkPut(stickers)
   })
 }
 

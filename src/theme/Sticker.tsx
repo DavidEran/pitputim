@@ -1,8 +1,14 @@
-import { drawingOf } from './stickers'
+import { pictureUrl } from './places'
+import { drawingOf, pictureOf } from './stickers'
 import { RacerArt } from './worlds'
 
-/** A sticker from the album: an emoji, or a drawn racer. A special one has a gold edge. */
+/** A sticker: a picture, a drawn racer, or an emoji from before 1.9. A special one has a gold edge. */
 export function Sticker({ sticker, gold = false }: { sticker: string; gold?: boolean }) {
   const drawing = drawingOf(sticker)
-  return <span className={`sticker ${gold ? 'gold' : ''}`}>{drawing ? <RacerArt racer={drawing.racer} paint={drawing.look} /> : sticker}</span>
+  const picture = pictureOf(sticker)
+  return (
+    <span className={`sticker ${gold ? 'gold' : ''}`}>
+      {drawing ? <RacerArt racer={drawing.racer} paint={drawing.look} /> : picture ? <img src={pictureUrl(picture)} alt="" draggable={false} /> : sticker}
+    </span>
+  )
 }
