@@ -34,7 +34,7 @@ precacheAndRoute(files)
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
     // The trial is an app of its own, with its own service worker.
-    denylist: [new RegExp(`^${new URL('next/', self.registration.scope).pathname}`)],
+    denylist: [new RegExp(`^${new URL('next', self.registration.scope).pathname}(/|$)`)],
   }),
 )
 
