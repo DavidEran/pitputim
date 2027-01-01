@@ -18,13 +18,19 @@ test('isIPad', () => {
   expect(isIPad(WIN, 10)).toBe(false)
 })
 
-test('a phone is a phone however it is held, and a tablet or a small window on a computer is not', () => {
-  expect(isPhone(true, 390, 844)).toBe(true)
-  expect(isPhone(true, 844, 390)).toBe(true)
-  expect(isPhone(true, 1280, 800)).toBe(false) // an Android tablet
-  expect(isPhone(true, 961, 601)).toBe(false) // a small one, 8 inches
-  expect(isPhone(true, 744, 1133)).toBe(false) // an iPad mini
-  expect(isPhone(false, 500, 900)).toBe(false)
+const ANDROID =
+  'Mozilla/5.0 (Linux; Android 14; SM-X200) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
+
+test('a phone is a phone however it is held, and a tablet or a computer is not', () => {
+  expect(isPhone(IPHONE, 5, 390, 844)).toBe(true)
+  expect(isPhone(IPHONE, 5, 844, 390)).toBe(true)
+  // It asks for the page of a computer, and its touch screen gives it away. And the other way around.
+  expect(isPhone(MAC_UA, 5, 390, 844)).toBe(true)
+  expect(isPhone(IPHONE, 0, 390, 844)).toBe(true)
+  expect(isPhone(ANDROID, 5, 1280, 800)).toBe(false)
+  expect(isPhone(ANDROID, 5, 961, 601)).toBe(false) // 8 inches
+  expect(isPhone(IPAD_OLD, 5, 744, 1133)).toBe(false) // an iPad mini
+  expect(isPhone(WIN, 0, 1366, 500)).toBe(false)
 })
 
 test('on an iPad, other browsers and the windows inside other apps are told apart from Safari', () => {
@@ -35,11 +41,10 @@ test('on an iPad, other browsers and the windows inside other apps are told apar
 })
 
 test('a window inside another app is told apart from a browser', () => {
-  const chrome = 'Mozilla/5.0 (Linux; Android 14; SM-X200) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
-  expect(isInsideApp(chrome)).toBe(false)
+  expect(isInsideApp(ANDROID)).toBe(false)
   expect(isInsideApp(WIN)).toBe(false)
-  expect(isInsideApp(chrome.replace('SM-X200)', 'SM-X200; wv)'))).toBe(true)
-  expect(isInsideApp(`${chrome} [FB_IAB/FB4A;FBAV/450.0;]`)).toBe(true)
+  expect(isInsideApp(ANDROID.replace('SM-X200)', 'SM-X200; wv)'))).toBe(true)
+  expect(isInsideApp(`${ANDROID} [FB_IAB/FB4A;FBAV/450.0;]`)).toBe(true)
 })
 
 test('isStandalone', () => {

@@ -17,8 +17,9 @@ export function isIPad(userAgent: string, maxTouchPoints: number): boolean {
 /** Between the widest phones (about 480) and the smallest tablets (600, or less when everything on them is set to be larger). */
 const TABLET_WIDTH = 540
 
-/** A touch screen that is too narrow for the games, however it is held. */
-export const isPhone = (touch: boolean, width: number, height: number): boolean => touch && Math.min(width, height) < TABLET_WIDTH
+/** A screen in the hand that is too narrow for the games, however it is held. */
+export const isPhone = (userAgent: string, maxTouchPoints: number, width: number, height: number): boolean =>
+  Math.min(width, height) < TABLET_WIDTH && (maxTouchPoints > 0 || /iPhone|Android/.test(userAgent))
 
 /** A window inside another app, such as Facebook's. What is stored there isn't in the real browser, and may be gone tomorrow. */
 export const isInsideApp = (userAgent: string): boolean => /FBAN|FBAV|Instagram|; wv\)/.test(userAgent)
@@ -45,8 +46,9 @@ export function opensWith({ kind, standalone, entered }: { kind: DeviceKind; sta
 export function readDevice(): { kind: DeviceKind; standalone: boolean } {
   const nav = navigator as Navigator & { standalone?: boolean }
   const asked = import.meta.env.DEV ? new URLSearchParams(location.search) : undefined
-  const ipad = asked?.has('ipad') || isIPad(nav.userAgent, nav.maxTouchPoints ?? 0)
-  const phone = asked?.has('phone') || isPhone((nav.maxTouchPoints ?? 0) > 0, screen.width, screen.height)
+  const points = nav.maxTouchPoints ?? 0
+  const ipad = asked?.has('ipad') || isIPad(nav.userAgent, points)
+  const phone = asked?.has('phone') || isPhone(nav.userAgent, points, screen.width, screen.height)
   return {
     kind: ipad ? 'ipad' : phone ? 'phone' : 'other',
     standalone: isStandalone(matchMedia('(display-mode: standalone)').matches, nav.standalone),

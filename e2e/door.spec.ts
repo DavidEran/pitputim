@@ -2,7 +2,10 @@ import { expect, test } from '@playwright/test'
 import { button, leaveGame, startNow } from './steps'
 
 test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 664 } })
+  test.use({
+    viewport: { width: 390, height: 664 },
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
+  })
   test('the link says what this is, and where it fits', async ({ page }) => {
     await page.goto('./')
     await expect(page.getByRole('heading', { name: 'פטפוטים', exact: true })).toBeVisible()
