@@ -10,6 +10,24 @@ export interface Target {
 /** What the progress page shows. */
 export type ProgressTab = 'summary' | 'words' | 'journal'
 
+/** The pages of "where do we start?", in order. */
+export type StartStep =
+  | 'intro'
+  | 'talk'
+  | 'signs'
+  /** Who to see, on the way to the plan, and later from the plan. */
+  | 'refer'
+  | 'where'
+  | 'scenes'
+  | 'words'
+  | 'check'
+  | 'plan'
+  /** From here on there is a plan. */
+  | 'overview'
+  | 'again'
+  | 'result'
+  | 'sheet'
+
 /** The pages of the parent area. */
 export type Page =
   | { name: 'menu' }
@@ -35,6 +53,7 @@ export type Page =
   /** Without an id: a new child. */
   | { name: 'child'; id?: string }
   | { name: 'avatar'; id: string }
+  | { name: 'start'; step: StartStep }
   | { name: 'settings' }
   | { name: 'backup' }
 
@@ -43,6 +62,8 @@ export interface Nav {
   /** Goes on to a page in place of this one. */
   swap(page: Page): void
   back(): void
+  /** Puts these pages on the menu, in place of all that were open. */
+  lead(...pages: Page[]): void
   /** Back to the child's main screen. */
   exit(): void
   /** After adding cards: on to marking the known words and recording, straight to recording, or to the set. */

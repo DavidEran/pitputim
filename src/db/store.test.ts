@@ -350,3 +350,66 @@ describe('backup', () => {
     expect(await needsBackup(8 * 86400000)).toBe(true)
   })
 })
+
+describe('where do we start?', () => {
+  const planned = (id: string, mark?: 'known' | 'new') => ({ key: id, card: card(id), ...(mark && { mark }) })
+  const about = { name: 'אוכלים', goal: 'say' as const, scenes: ['meal' as const], recall: ['drink'], known: ['apple'], dropped: [], alone: true, easier: true }
+  const start = async (id: string) => (await db.children.get(id))!.start!
+
+  test('answers are kept one by one, and a mark takes the place of what a check showed', async () => {
+    const child = await store.createChild({ name: 'a', worlds: [] })
+    await store.updateStart(child.id, { age: 4 })
+    await store.updateStart(child.id, { hears: 'yes' })
+    await store.saveShowed(child.id, { apple: false, egg: true })
+    await store.markStart(child.id, 'apple', 'understood')
+    expect((await start(child.id)).answers).toEqual({ age: 4, hears: 'yes', signs: [], scenes: [], marks: { apple: 'understood' }, showed: { egg: true } })
+  })
+
+  test('a plan makes a set, marks what is understood, and takes the other sets out of play', async () => {
+    const child = await store.createChild({ name: 'a', worlds: [] })
+    const old = await store.createSet('old')
+    const [bread] = await store.addLibraryCards(old.id, [card('bread')])
+    await store.setKnown(child.id, bread, true)
+    const { setId, wordIds } = await store.applyPlan(child.id, {
+      ...about,
+      fresh: [planned('drink', 'known'), planned('bread', 'new')],
+      others: [planned('apple', 'known')],
+    })
+    expect((await db.sets.get(setId))!.wordIds).toEqual(wordIds)
+    expect(wordIds[1]).toBe(bread)
+    const marks = await Promise.all(wordIds.map(async (id) => (await db.marks.get([child.id, id]))!.knownSince !== undefined))
+    expect(marks).toEqual([true, false, true])
+    const after = (await db.children.get(child.id))!
+    expect(after.setsOff).toEqual([old.id])
+    expect(after.settings.findOptions).toBe(2)
+    expect(after.start!.plan).toMatchObject({ setId, fresh: ['drink', 'bread'], recall: ['drink'], known: ['apple'] })
+  })
+
+  test('the next plan of the same scene changes its set, and keeps a card that the parent added', async () => {
+    const child = await store.createChild({ name: 'a', worlds: [] })
+    const first = await store.applyPlan(child.id, { ...about, fresh: [planned('drink'), planned('bread')], others: [planned('apple')] })
+    const [photo] = await store.addPhotos(first.setId, [{ photo: new Blob(['x']) }])
+    const second = await store.applyPlan(child.id, { ...about, fresh: [planned('bread'), planned('egg')], others: [planned('drink')], dropped: [first.wordIds[2]] })
+    expect(second.setId).toBe(first.setId)
+    const ids = (await db.sets.get(first.setId))!.wordIds
+    expect(ids).toContain(photo)
+    expect(ids).not.toContain(first.wordIds[2])
+    expect(ids).toEqual(expect.arrayContaining(second.wordIds))
+    // Another scene gets a set of its own.
+    const third = await store.applyPlan(child.id, { ...about, name: 'בגינה', scenes: ['garden'], fresh: [planned('run_m')], others: [] })
+    expect(third.setId).not.toBe(first.setId)
+    expect((await db.children.get(child.id))!.setsOff).toContain(first.setId)
+  })
+
+  test('a backup keeps the answers and the plan', async () => {
+    const child = await store.createChild({ name: 'a', worlds: [] })
+    await store.applyPlan(child.id, { ...about, fresh: [planned('drink')], others: [] })
+    const before = await start(child.id)
+    const { file } = await buildBackup(1)
+    const read = readBackup(new Uint8Array(await file.arrayBuffer()))
+    if (!read.ok) throw new Error(read.error)
+    await db.children.clear()
+    await restoreBackup(read.backup)
+    expect(await start(child.id)).toEqual(before)
+  })
+})

@@ -7,16 +7,29 @@ import {
   MicIcon,
   ParentIcon,
   SettingsIcon,
+  SignpostIcon,
 } from '../ui/icons'
 import { chooseChild } from '../db/store'
+import { DAYS_TO_CHECK, daysPlayed, startOf, wordBook } from '../engine/start'
 import { UpdateBanner } from '../ui/UpdateBanner'
 import { allWords, countWords, withoutRecording } from './data'
 import type { Page, PageProps } from './nav'
 import { Choice } from './parts'
+import { GOALS } from './startText'
 
 export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needRefresh: boolean; update: () => void }) {
   const { child, children, sets, backupDue } = data
   const silent = withoutRecording(allWords(data))
+  const { plan, checks } = startOf(child)
+  const planDays = plan ? daysPlayed(data.snapshot, plan, wordBook(data.snapshot)) : 0
+  const checked = plan !== undefined && (checks.at(-1)?.ts ?? 0) >= plan.madeAt
+  const planNote = !plan
+    ? 'אילו מילים לתרגל, ובאיזה משחק להתחיל כל אחת'
+    : checked
+      ? 'הבדיקה נעשתה. אפשר להכין את התוכנית הבאה'
+      : planDays >= DAYS_TO_CHECK
+        ? 'הגיע הזמן לבדוק מה נלמד'
+        : `${GOALS[plan.goal]} · ${planDays} מתוך ${DAYS_TO_CHECK} ימי משחק עד הבדיקה`
   const item = (icon: ReactNode, title: string, note: string, page: Page) => (
     <button type="button" className="menu-item" onClick={() => nav.open(page)}>
       <span className="menu-icon">{icon}</span>
@@ -61,6 +74,14 @@ export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needR
             </button>
           </div>
         )}
+        {plan && !checked && planDays >= DAYS_TO_CHECK && (
+          <div className="banner">
+            <span>שיחקתם {planDays} ימים במילים של התוכנית. הגיע הזמן לבדוק מה נלמד.</span>
+            <button type="button" className="button" onClick={() => nav.open({ name: 'start', step: 'overview' })}>
+              <SignpostIcon /> לבדיקה
+            </button>
+          </div>
+        )}
         {children.length > 1 && (
           <div className="toolbar">
             <span>ההתקדמות וההגדרות של:</span>
@@ -79,6 +100,7 @@ export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needR
             sets.length ? `${sets.length === 1 ? 'סט אחד' : `${sets.length} סטים`} · ${countWords(allWords(data).length)}` : 'ציורים מוכנים או צילום',
             sets.length ? { name: 'sets' } : { name: 'library' },
           )}
+          {item(<SignpostIcon />, 'מאיפה מתחילים?', planNote, { name: 'start', step: plan ? 'overview' : 'intro' })}
           {item(<ChartIcon />, 'התקדמות', 'מה כבר מזוהה היטב, מה לתרגל עכשיו, ויומן של כל המשחקים', { name: 'progress' })}
           {item(<ParentIcon />, 'ילדים', 'שם, ומה אוהבים: מכוניות, חלל, חיות… אפשר גם כמה ילדים', { name: 'children' })}
           {item(<SettingsIcon />, 'הגדרות', 'פעלים בזכר או בנקבה, ואורך המשחקים', { name: 'settings' })}

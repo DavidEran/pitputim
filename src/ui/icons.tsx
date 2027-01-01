@@ -184,3 +184,15 @@ export const PaintIcon = () => (
     <path d="M8 12.500h.01M9.500 8.500h.01M14 8h.01" strokeWidth="3" />
   </Icon>
 )
+/** A signpost: where to begin, and where to go on. */
+export const SignpostIcon = () => (
+  <Icon>
+    <path d="M12 3v18M8.500 21h7" />
+    <path d="M5 5h11.500l2.500 2.500-2.500 2.500H5ZM19 12.500H8L5.500 14.800 8 17h11Z" fill="currentColor" fillOpacity="0.25" />
+  </Icon>
+)
+export const ShareIcon = () => (
+  <Icon>
+    <path d="M12 15V4M8 7.500 12 3.500l4 4M6 11.500H5v9h14v-9h-1" />
+  </Icon>
+)

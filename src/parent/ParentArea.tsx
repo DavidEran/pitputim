@@ -14,6 +14,7 @@ import { RecordPage } from './RecordPage'
 import { SaidPage } from './SaidPage'
 import { SetPage, SetsPage } from './SetsPage'
 import { SettingsPage } from './SettingsPage'
+import { StartPage } from './StartPages'
 import { WordPage } from './WordPage'
 
 const MENU: Page = { name: 'menu' }
@@ -48,6 +49,7 @@ export function ParentArea({
       open: (page) => setPages((p) => [...p, page]),
       swap: (page) => setPages((p) => [...p.slice(0, -1), page]),
       back: () => setPages((p) => (p.length > 1 ? p.slice(0, -1) : p)),
+      lead: (...to) => setPages([MENU, ...to]),
       exit: onExit,
       added: (setId, wordIds, then = 'known') =>
         setPages([
@@ -116,6 +118,8 @@ export function ParentArea({
         return <ChildPage {...props} key={page.id} id={page.id} />
       case 'avatar':
         return <AvatarPage {...props} id={page.id} />
+      case 'start':
+        return <StartPage {...props} step={page.step} />
       case 'settings':
         return <SettingsPage {...props} />
       case 'backup':

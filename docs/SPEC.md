@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v16, 2027-01-01. Describes version 1.6.1: True/False no longer calls a word wrong that fits the picture, and every card has a name (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v17, 2027-01-01. Describes version 1.7: "where do we start?", which helps a parent to choose words and where each of them starts (§10.6, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -158,9 +158,9 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 ### 5.4 Parent area
 
 - **Entry:** a normal tap on the parent button on the main screen. Nothing in the app is locked, unless a parent turns on the lock in the settings (off by default, for the whole iPad). Then every button that leads to the parent area has to be held for two seconds, while a ring fills up.
-- **Menu:** כרטיסיות · התקדמות · ילדים · הגדרות · גיבוי ושחזור.
+- **Menu:** כרטיסיות · מאיפה מתחילים? · התקדמות · ילדים · הגדרות · גיבוי ושחזור.
 - Every page starts with one sentence that says what it shows and what to do there.
-- Three reminders appear only here: a new version, words with no recording, and a backup that is due (more than 7 days after the last one, or a day after the first cards when there is none).
+- Four reminders appear only here: a new version, words with no recording, a backup that is due (more than 7 days after the last one, or a day after the first cards when there is none), and a plan that is due for a check (§10.6).
 
 ### 5.5 First-run setup
 
@@ -186,7 +186,8 @@ type WorldId = 'vehicles' | 'space' | 'heroes' | 'animals' | 'dinosaurs' | 'fair
 type RacerId = WorldId | 'fire' | 'helicopter' | 'plane' | 'tractor'   // the first racer of a world has its name
 type Cloth = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink'
 
-Child { id, name, worlds: WorldId[], setsOff: string[], createdAt, settings: Settings, avatar?: AvatarLook }
+Child { id, name, worlds: WorldId[], setsOff: string[], createdAt, settings: Settings, avatar?: AvatarLook, start?: Start }
+  // start (§10.6): { answers, plan?: { setId, goal, scenes, fresh, recall, known, madeAt }, checks[] }. Words are keys: the id of a drawing, or of a word without one.
                                 // setsOff: sets that are out of play; a new set is in play
 AvatarLook {                    // the child's figure (§12)
   skin: 'light' | 'tan' | 'brown' | 'dark',
@@ -514,6 +515,25 @@ Several children can share an iPad. The cards and the recordings are shared. Pro
 - One short game is enough. The small button in the corner stops at any moment.
 - Back up every week. Turn on Guided Access (triple-click) with Motion off.
 
+### 10.6 Where do we start? ("מאיפה מתחילים?")
+
+Helps a parent to choose words, and to know where each of them starts. **It is not a diagnosis, and it says so** on its first page and on the page for the therapist: it gives no score and never says that a child does or doesn't have a disorder. Even a validated questionnaire for parents missed 11 of 29 children with a language problem ([Visser-Bochane 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7782443/)). All of it is advice, and the parent can skip or change every part. Nothing leaves the iPad unless the parent sends the page.
+
+**The way:** is there a therapist → how we talk today → signs → (who to see) → scenes → what is clear already → a check with the child → the plan. Every answer is saved at once, so leaving in the middle loses nothing. A child who is in treatment skips the signs, since the therapist sets the goals.
+
+- **The goal** comes from two answers: whether a simple request is understood when nobody points, and how many words the longest sentence of the week had. Hardly understood: understand words. None or one: say words. Two or three: join words. Four or more: tell. The longest sentence that parents report goes well with a language test, though it can't tell who has a disorder ([Guiberson 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7802880/)). In a trial with 108 children vocabulary reached the average range and grammar didn't, so a plan doesn't stay with single words ([Hadley 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC13371947/)).
+- **Signs** by age, in our own words after the CATALISE consensus ([Bishop 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4938414/)). They are what experts agreed on, and were not tested against a diagnosis. One is enough, and so is a worry. A short sentence counts by itself (age 2: no words, 3: up to two words, 4 and older: up to three) and isn't asked twice. Then the parent reads who to see: a doctor, a full hearing test, a speech-language pathologist. Playing goes on.
+- **Scenes** (`src/library/scenes.ts`): one or two of meal, dressing, garden, home, street and animals, or the family's own photos. Unlike a topic, a scene has actions, things and what they are like, so its words make a sentence.
+- **What is clear already:** not sure, understood, or also said, starting from what the games know. Parents tend to mark too much, so a check follows: up to 10 words, each twice, among four pictures of the same kind of word. Right twice by luck happens once in 16. A word that was wrong once isn't asked again. No V, no X and no help, and "לא יודעים" is an answer.
+- **The plan:** 8 words to practice and 4 that are clear, or 5 and 3 when there are hardly any words yet, requests are hardly understood, or the last check found that almost nothing was learned. At least three verbs wherever there is talking, and opposites only in pairs. A tap on a word takes it out, and another one comes. With 8 new words each is heard 36 times after about 9 days of play, and with 20 after about 22 (simulated with this engine). 36 is the amount that worked best in one study.
+- **Where a word starts depends on the word, and not on the child.** Not understood: "פוגשים", with Teach and then Find, from two pictures. Understood and not said: "נזכרים", with What's missing and Who's hiding. So the plan marks it as known (§7), and it gets to those games.
+- **Making it** creates a set, or changes the set of the last plan if the scenes are the same (cards that the parent added stay), and goes on to the recordings. By default the other sets leave the games for now, since more words in play means fewer repetitions of each. A switch on the page says so, and keeps them.
+- **At home:** one sentence made of the words of the plan (offer a choice and wait, or add one word), and three words for today.
+- **After 8 days on which the plan's words were played** a reminder asks for the next check. First the words that were new are found among pictures, with up to four that were learned in earlier plans. Then every word of the plan is said: the parent shows the picture, asks and waits, and marks whether it was said now, is said at home, or not yet. A new word is learned when it is found twice, and one that was understood from the start when it is said. Finding it again would prove nothing.
+- **What comes next:** three quarters learned: a new scene. More than a quarter: the same scene, with new words in place of those that were learned. Less: no new words, and only five. Twice in a row less: show the page to a therapist. What was not learned always comes along, and what was learned comes back as the known words of the next plan and in the next checks.
+- **The page for the therapist** lists the answers, what the parents thought against what the child showed, the plan and the checks, with room for advice. It has no name on it. The parent shows it, or sends it as text with the share sheet.
+- The numbers here (8 words, 8 days, 8 of 10, the quarters) are our decisions. They are for a speech-language pathologist to review (§17).
+
 ## 11. Progress (התקדמות, in the parent area)
 
 General rule: **no percentage is shown on fewer than 5 trials** ("אין מספיק נתונים").
@@ -634,6 +654,7 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 5. Target word lists for the coming months, by category, so practice doesn't depend only on the weekly cards.
 6. Adjectives: are they taught as opposite pairs, and with which pairs?
 7. Does the one-page report give the SLP what they need?
+8. "Where do we start?" (§10.6): are the signs and their wording right, is the longest sentence a fair way to set a goal, and do 8 words with three verbs, and a check after 8 days of play, fit the way the SLP works?
 
 ## 18. Changes from v3
 
@@ -766,6 +787,13 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - Also asked for: deleting a game from the journal (§10.3).
 - Changed after a critical review, before it went live. In simulations of children whose knowledge never changes, a chart of "learned" words climbed from 0 to 20, so the page now speaks of words that are recognized well. A list of pairs that are mixed up came out: it showed pairs for children who only guess, in 40 of 40 simulations with 6–12 words. Told apart from guessing, it may come back with the full analytics (§11.2). A game that was left open for ten hours counted as ten hours.
 - Calls made while building (review these): seven days instead of a calendar week; at most two minutes for an answer in a game that was cut off; one chart and no percentages.
+
+**Changed in v17 (2027-01-01), version 1.7:**
+
+- "Where do we start?": a goal, a few words, and where each of them starts, from a few questions and a short check with the child (§10.6). Asked by the family, who approved a mock-up first. They asked for a diagnosis. It is called something else, since a questionnaire for parents can't give one and a wrong "all is well" could delay help.
+- Changed since the mock-up: the second check also asks the child to say the words. A word that was understood from the start would have counted as learned without being learned.
+- Changed since the mock-up: what was learned comes back with the next plan and the next check, and not after a week, two weeks and a month. Studies support breaks between repetitions, but none says how many days.
+- Still open: location words (on, under, next to, in) are expected at the age of 4 to 5 and are not in the library. They need a game of their own.
 
 **Changed in v16 (2027-01-01), version 1.6.1:**
 

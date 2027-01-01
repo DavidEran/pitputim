@@ -184,6 +184,16 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
         </span>
         <BackIcon />
       </button>
+      {!data.sets.length && (
+        <p className="notice start-row">
+          <span>
+            <b>לא יודעים במה לבחור?</b> כמה שאלות ובדיקה קצרה, והאפליקציה מציעה 12 כרטיסיות.
+          </span>
+          <button type="button" className="button" onClick={() => nav.open({ name: 'start', step: 'intro' })}>
+            מאיפה מתחילים?
+          </button>
+        </p>
+      )}
       <div className="toolbar">
         <span>פעלים שמתרגלים:</span>
         <Choice<Settings['verbForms']>

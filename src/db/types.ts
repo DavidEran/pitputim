@@ -83,6 +83,78 @@ export const DEFAULT_SETTINGS: Settings = {
   racers: [],
 }
 
+/** Where the words of a plan come from: a scene of the day (src/library/scenes.ts), or the family's own cards. */
+export type SceneId = 'meal' | 'dressing' | 'garden' | 'home' | 'street' | 'animals' | 'own'
+
+/** What comes next in the child's language (spec §10.6). */
+export type GoalId = 'understand' | 'say' | 'join' | 'tell'
+
+export type SignId =
+  | 'lost'
+  | 'noReply'
+  | 'noContact'
+  | 'family'
+  | 'meaning'
+  | 'strangers'
+  | 'bond'
+  | 'story'
+  | 'instructions'
+  | 'listening'
+  | 'conversation'
+  | 'worry'
+
+/** What the parent answered in "where do we start?". Every answer is saved at once. */
+export interface StartAnswers {
+  /** A speech-language pathologist already treats the child. */
+  therapist?: boolean
+  /** 5 is also older. */
+  age?: 2 | 3 | 4 | 5
+  /** Understands a simple request when nobody points. */
+  hears?: 'yes' | 'sometimes' | 'no'
+  /** How many words the longest sentence of the week had. 4 is also more. */
+  longest?: 0 | 1 | 2 | 3 | 4
+  signs: SignId[]
+  scenes: SceneId[]
+  /** What the parent thinks of a word, by its key: see src/engine/start.ts. */
+  marks: Record<string, 'unsure' | 'understood' | 'said'>
+  /** What the child showed in the last check. It counts more than what the parent thinks. */
+  showed: Record<string, boolean>
+}
+
+/** What came out: a set of a few new words, and some that are known. The words are keys. */
+export interface StartPlan {
+  setId: string
+  goal: GoalId
+  scenes: SceneId[]
+  fresh: string[]
+  /** The new words that were understood from the start, so what is left to learn is to say them. */
+  recall: string[]
+  known: string[]
+  madeAt: number
+}
+
+/** A check after some days of play. */
+export interface StartCheck {
+  ts: number
+  /** On how many days the new words were played. */
+  days: number
+  /** The new words of the plan. */
+  fresh: string[]
+  /** Said in the check or at home, without help. */
+  said: string[]
+  /** A word that was new is learned when it is recognized, and one that was understood when it is said. */
+  learned: string[]
+  /** Words of earlier plans that were asked again, and were forgotten. */
+  forgot: string[]
+}
+
+export interface Start {
+  answers: StartAnswers
+  plan?: StartPlan
+  /** Oldest first. */
+  checks: StartCheck[]
+}
+
 /** A child who plays. The cards are shared, and everything else belongs to one child. */
 export interface Child {
   id: string
@@ -94,6 +166,8 @@ export interface Child {
   settings: Settings
   /** Until there is one, the racer stands for the child. */
   avatar?: AvatarLook
+  /** "Where do we start?", once a parent opened it. */
+  start?: Start
 }
 
 export interface CardSet {

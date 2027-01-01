@@ -18,3 +18,17 @@ export async function shareFile(file: File): Promise<ShareOutcome> {
     return classifyShareError(e)
   }
 }
+
+/** Opens the share sheet with a text, or copies it where there is none. Must be called straight from a tap. */
+export async function shareText(text: string): Promise<ShareOutcome | 'copied'> {
+  try {
+    if (typeof navigator.share === 'function') {
+      await navigator.share({ text })
+      return 'shared'
+    }
+    await navigator.clipboard.writeText(text)
+    return 'copied'
+  } catch (e) {
+    return classifyShareError(e)
+  }
+}

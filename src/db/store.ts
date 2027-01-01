@@ -2,6 +2,7 @@ import { sameLabel } from '../engine/label'
 import { dayKey } from '../engine/days'
 import { playedMs } from '../engine/progress'
 import type { GameData } from '../engine/snapshot'
+import { startOf } from '../engine/start'
 import { LIBRARY, type LibraryCard } from '../library/library'
 import { db, newId } from './db'
 import { settingsOf } from './migrate'
@@ -11,6 +12,10 @@ import {
   type Child,
   type Said,
   type Settings,
+  type Start,
+  type StartAnswers,
+  type StartCheck,
+  type StartPlan,
   type VerbForm,
   type Word,
   type WordImage,
@@ -381,6 +386,88 @@ export async function deleteSet(id: string): Promise<void> {
     })
     const kept = new Set((await db.sets.toArray()).flatMap((s) => s.wordIds))
     await removeWords(set.wordIds.filter((w) => !kept.has(w)))
+  })
+}
+
+// ---------- Where do we start? (spec §10.6) ----------
+
+async function changeStart(childId: string, change: (start: Start) => void): Promise<void> {
+  await db.children
+    .where('id')
+    .equals(childId)
+    .modify((child) => {
+      const start = startOf(child)
+      change(start)
+      child.start = start
+    })
+}
+
+export const updateStart = (childId: string, change: Partial<Omit<StartAnswers, 'marks' | 'showed'>>): Promise<void> =>
+  changeStart(childId, ({ answers }) => Object.assign(answers, change))
+
+/** What the parent thinks of a word now. It takes the place of what an older check showed. */
+export const markStart = (childId: string, key: string, mark: StartAnswers['marks'][string]): Promise<void> =>
+  changeStart(childId, ({ answers }) => {
+    answers.marks[key] = mark
+    delete answers.showed[key]
+  })
+
+/** What the child showed in a check, and what the check said about the plan. */
+export const saveShowed = (childId: string, showed: Record<string, boolean>, check?: StartCheck, longest?: StartAnswers['longest']): Promise<void> =>
+  changeStart(childId, ({ answers, checks }) => {
+    Object.assign(answers.showed, showed)
+    if (!check) return
+    answers.longest = longest
+    for (const key of check.said) answers.marks[key] = 'said'
+    checks.push(check)
+  })
+
+/** A word of a plan: a drawing of the library, or a card that is there. */
+export interface PlannedWord {
+  key: string
+  card?: LibraryCard
+  wordId?: string
+  /** 'known': understood, though the games don't show it yet. 'new': to be learned from the start, whatever was marked before. */
+  mark?: 'known' | 'new'
+}
+
+/**
+ * Makes the set of a plan, and sets up the games for it. A plan that goes on with the same
+ * scenes changes its set: words of the last plan that aren't in this one leave it, and cards
+ * that the parent added to it stay. `alone` takes the other sets out of play, and `easier`
+ * makes Find begin with two pictures.
+ */
+export async function applyPlan(
+  childId: string,
+  about: Omit<StartPlan, 'setId' | 'fresh' | 'madeAt'> & { name: string; fresh: PlannedWord[]; others: PlannedWord[]; dropped: string[]; alone: boolean; easier: boolean },
+): Promise<{ setId: string; wordIds: string[] }> {
+  return db.transaction('rw', [db.children, db.sets, db.words, db.images, db.marks], async () => {
+    const now = Date.now()
+    const before = (await db.children.get(childId))?.start?.plan
+    const same = before && before.scenes.join() === about.scenes.join() && (await db.sets.get(before.setId))
+    const setId = same ? same.id : (await createSet(about.name)).id
+    if (same) await takeFromSet(setId, about.dropped)
+
+    const wordIds: string[] = []
+    for (const { card, wordId, mark: as } of [...about.fresh, ...about.others]) {
+      const id = card ? (await addLibraryCards(setId, [card]))[0] : wordId
+      if (!id) continue
+      if (!card) await addToSet(setId, [id])
+      wordIds.push(id)
+      await mark(childId, [id], { hidden: false, ...(as && { knownSince: as === 'known' ? now : undefined }) })
+    }
+
+    const sets = await db.sets.toArray()
+    await db.children
+      .where('id')
+      .equals(childId)
+      .modify((child) => {
+        child.setsOff = about.alone ? sets.map((s) => s.id).filter((id) => id !== setId) : child.setsOff.filter((id) => id !== setId)
+        if (about.easier) child.settings = { ...child.settings, findOptions: 2 }
+        const { goal, scenes, recall, known } = about
+        child.start = { ...startOf(child), plan: { setId, goal, scenes, fresh: about.fresh.map((w) => w.key), recall, known, madeAt: now } }
+      })
+    return { setId, wordIds }
   })
 }
 

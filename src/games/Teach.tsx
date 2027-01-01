@@ -1,18 +1,11 @@
-import type { Category } from '../db/types'
 import { CardImage } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import { THINK_MS, type Run } from '../game/run'
 import { useStore } from '../game/store'
+import { ASK } from '../ui/ask'
 import { BackIcon, SoundIcon } from '../ui/icons'
 import { Listener } from '../ui/Listener'
 import { createTeach } from './teachScript'
-
-const QUESTION: Record<Category, string> = {
-  noun: 'מה זה?',
-  verb: 'מה עושים פה?',
-  adjective: 'איך זה?',
-  other: 'מה זה?',
-}
 
 export function teachGame(run: Run): Game {
   const { view, taps, play } = createTeach(run)
@@ -36,7 +29,7 @@ export function teachGame(run: Run): Game {
           <p className="parent-line">
             {quiet ? (
               <>
-                <b>{QUESTION[category]}</b> מחכים רגע.{' '}
+                <b>{ASK[category]}</b> מחכים רגע.{' '}
                 {!recorded
                   ? 'אחרי הקשה תופיע כאן המילה, ואתם אומרים אותה.'
                   : auto

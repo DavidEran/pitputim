@@ -1540,3 +1540,406 @@
 .setup .restore {
   align-items: center;
 }
+
+/* ---------- Where do we start? ---------- */
+.start-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.start-dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ddd5c6;
+}
+
+.start-dots i.on {
+  background: var(--green);
+}
+
+.start-comes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 190px));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.start-comes img {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  border-radius: 20px;
+}
+
+.start-question {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.start-longest {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.start-longest button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 92px;
+  padding: 14px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: #fff;
+  text-align: start;
+}
+
+.start-longest small {
+  color: var(--muted);
+}
+
+.start-longest button.on {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.start-signs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.start-signs button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 10px 16px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: #fff;
+  text-align: start;
+}
+
+.start-signs button[aria-checked='true'] {
+  border-color: var(--yellow);
+  background: #fffaf0;
+}
+
+.start-tick {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #c9bfae;
+  border-radius: 9px;
+  font-size: 15px;
+}
+
+[aria-checked='true'] > .start-tick {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.start-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.start-columns.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.start-columns .panel {
+  gap: 8px;
+  padding: 18px 20px;
+}
+
+.start-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-inline-start: 22px;
+}
+
+.start-alarm {
+  background: var(--red-soft);
+}
+
+.start-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.start-scenes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.start-scene {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  border: 4px solid transparent;
+  border-radius: 24px;
+  background: #fff;
+  font-size: 19px;
+}
+
+/* Two rows of scenes fit on a small iPad. */
+.start-scene .tile-picture {
+  aspect-ratio: 1.3;
+  overflow: hidden;
+}
+
+.start-scene .picture {
+  object-fit: cover;
+}
+
+.start-scene.selected {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.badge.start-understood {
+  background: #dcebf9;
+  color: #1f5488;
+}
+
+.badge.start-said {
+  background: var(--green-soft);
+  color: #24592d;
+}
+
+.badge.start-first {
+  background: #fff1cf;
+  color: #7a5300;
+}
+
+.start-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 16px 22px;
+  border-radius: 20px;
+  background: var(--green);
+  color: #fff;
+}
+
+.start-goal b {
+  font-size: 25px;
+  line-height: 1.25;
+}
+
+.start-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+}
+
+.start-alone {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.start-days {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-days li {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ece7dd;
+  font-size: 18px;
+}
+
+.start-days li.on {
+  background: var(--green);
+  color: #fff;
+}
+
+/* The check with the child. */
+.start-how {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  font-size: 20px;
+}
+
+.start-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 32px;
+}
+
+.start-ask small {
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.start-ear {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font-size: 24px;
+}
+
+.start-check {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.way.start-way {
+  position: relative;
+  inset: auto;
+  translate: none;
+}
+
+.start-four {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  animation: start-deal 0.25s ease-out;
+}
+
+@keyframes start-deal {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.start-four .card {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 0;
+}
+
+.start-four .card.start-chosen {
+  outline: 7px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.start-well-done {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  font-size: 19px;
+  text-align: center;
+}
+
+.start-well-done > span {
+  width: 250px;
+}
+
+.start-well-done h2 {
+  font-size: 38px;
+}
+
+.start-say {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+}
+
+.start-say-picture {
+  justify-self: center;
+  width: min(100%, calc(100vh - 250px));
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 14px;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.start-say-side {
+  display: grid;
+  gap: 16px;
+}
+
+.start-say-side .button {
+  min-height: 68px;
+  border-radius: 34px;
+  font-size: 20px;
+}
+
+.start-sheet {
+  width: min(820px, 100%);
+  margin-inline: auto;
+  padding: 30px 36px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.start-sheet h2 {
+  font-size: 24px;
+}
+
+.start-sheet dl {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+}
+
+.start-sheet dl > div {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 18px;
+}
+
+.start-sheet dt {
+  font-weight: 700;
+}
+
+.start-sheet dd {
+  margin: 0;
+}
+
+.start-blank {
+  min-height: 70px;
+  border-bottom: 1px solid #cfc5b3;
+}
