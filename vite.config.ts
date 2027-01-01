@@ -18,7 +18,12 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['apple-touch-icon-180x180.png', 'icon.svg'],
       manifest,
-      workbox: {
+      // Our own one, since it downloads faster: src/pwa/sw.ts. It is still called sw.js, as on every iPad that has the app.
+      strategies: 'injectManifest',
+      srcDir: 'src/pwa',
+      filename: 'sw.ts',
+      injectManifest: {
+        rollupFormat: 'iife',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,txt,webmanifest}'],
         // scanic's optional neural network, which the app never loads.
         globIgnores: ['**/scanic-ml*', '**/scanic-wasm_nn*'],

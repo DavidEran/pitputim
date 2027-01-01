@@ -56,7 +56,7 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 
 ## 4. Platform and stack
 
-- **Stack:** static PWA with Vite + React + TypeScript. Dexie for IndexedDB. vite-plugin-pwa (Workbox) for offline caching. Vitest for logic. fflate for backup zips. scanic (MIT, a small WebAssembly module) for finding a card in a photo; it runs on the iPad and ships inside the app (§10.1).
+- **Stack:** static PWA with Vite + React + TypeScript. Dexie for IndexedDB. vite-plugin-pwa (Workbox) for offline caching, with a service worker of our own (`src/pwa/sw.ts`) that downloads several files at a time: with hundreds of drawings, one after the other took a minute or two, and until then there was no update and no offline. Vitest for logic. fflate for backup zips. scanic (MIT, a small WebAssembly module) for finding a card in a photo; it runs on the iPad and ships inside the app (§10.1).
 - **Pure logic:** the engine, word scheduling, stage computation, recommendation and stats are pure TypeScript modules with unit tests. That logic is where a bug would silently corrupt the data.
 - **Repo and hosting:** public repo `github.com/DavidEran/pitputim`. A GitHub Actions workflow typechecks, tests, builds and deploys to GitHub Pages on every push to `main`. App URL: `https://davideran.github.io/pitputim/` (Vite `base: '/pitputim/'`).
 - **License:** MIT. The drawings of Noto Emoji keep their own, the Apache License 2.0: `public/NOTICE.txt` ships with the app, and the settings page leads to it.
@@ -867,3 +867,4 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - It replaces the old album and adds no screen. There are still two kinds of stickers, they are earned the same way, and nothing counts down.
 - Stickers that were collected before have their pages already, 12 on each, in the places of the child's worlds first. Exactly full pages leave the next choice to the child.
 - Calls made while building (review these): a full page is not locked, so a child can stick a thirteenth one on it; the page's place, and not the child's worlds, decides which pictures come; the special one is still the child's own racer, also in the sea; the number of waiting stickers is on the album's button.
+- **1.9.1:** an update is there after seconds, and not after a minute or two. On a network where every answer takes 60 ms, the first visit was ready for offline after 17 seconds instead of 52, and the update from 1.8 after 6. If a file can't be downloaded the old version stays, and the next try downloads only what is missing.
