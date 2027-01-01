@@ -66,7 +66,7 @@ export const uncutPhotos = (words: WordInfo[]): { info: WordInfo; image: WordIma
 export const allWords = (data: ParentData): WordInfo[] =>
   [...data.snapshot.info.values()].filter((w) => !w.word.hidden).sort((a, b) => a.word.label.localeCompare(b.word.label, 'he'))
 
-/** Photos can be added first and named later. */
+/** Photos can be added first and named later, but a name is a must (spec §10.1). */
 export const labelOf = (info: WordInfo): string => info.word.label || 'בלי שם'
 
 /** Can't be played yet: nobody could tell what the word is. */

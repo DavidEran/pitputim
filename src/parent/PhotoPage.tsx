@@ -111,7 +111,7 @@ export function PhotoPage({ data, nav, target, wordIds = [] }: PageProps & { tar
               אחר כך
             </button>
             <button type="button" className="button primary wide" disabled={busy} onClick={() => nav.added(target.setId!, wordIds, 'record')}>
-              לכתוב ולהקליט עכשיו
+              לכתוב שמות ולהקליט
             </button>
           </>
         )
@@ -149,12 +149,14 @@ export function PhotoPage({ data, nav, target, wordIds = [] }: PageProps & { tar
               <PhotoCard key={w.word.id} info={w} nav={nav} />
             ))}
           </div>
-          <p className="note">כרטיסייה מופיעה במשחקים אחרי שיש לה מילה כתובה או הקלטה. עד אז היא מחכה בסט.</p>
+          <p className="notice">
+            <b>לכל כרטיסייה צריך שם כתוב.</b> עד אז היא מחכה בסט, ולא מופיעה במשחקים.
+          </p>
         </>
       ) : (
         <p className="note">
           האפליקציה מוצאת את הכרטיסייה, מיישרת אותה וחותכת את השולחן מסביב. הכי טוב: כרטיסייה אחת בכל צילום, מלמעלה ומקרוב, על שולחן מואר
-          בצבע אחר.
+          בצבע אחר. אחר כך כותבים לכל כרטיסייה שם, וזה חובה.
         </p>
       )}
     </PageFrame>

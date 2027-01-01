@@ -61,7 +61,7 @@ export function SetsPage({ data, nav }: PageProps) {
                 <span className="set-text">
                   <b>{set.name}</b>
                   <small>
-                    {[countWords(words.length), waiting ? 'מחכה למילים או להקלטות' : silent ? `${silent} בלי הקלטה` : '']
+                    {[countWords(words.length), waiting ? 'מחכה לשמות' : silent ? `${silent} בלי הקלטה` : '']
                       .filter(Boolean)
                       .join(' · ')}
                   </small>
@@ -84,6 +84,8 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
   const words = wordsOfSet(data, set)
   const todo = unfinished(words)
   const waiting = words.filter(isWaiting).length
+  // From before a name was a must. They stay in the games.
+  const nameless = words.filter((w) => !w.word.label).length - waiting
   const others = allWords(data).length > words.length
   const uncut = uncutPhotos(words).length > 0
   return (
@@ -107,7 +109,7 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
             className="button primary"
             onClick={() => nav.open({ name: 'record', wordIds: todo.map((w) => w.word.id), then: 'back' })}
           >
-            <MicIcon /> השלמת מילים והקלטות ({todo.length})
+            <MicIcon /> השלמת שמות והקלטות ({todo.length})
           </button>
         )}
         <button type="button" className="button" onClick={() => nav.open({ name: 'photo', setId: id })}>
@@ -139,8 +141,14 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
       </div>
       {waiting > 0 && (
         <p className="notice">
-          {waiting === 1 ? 'כרטיסייה אחת מחכה' : `${waiting} כרטיסיות מחכות`} למילה או להקלטה, ועד אז{' '}
-          {waiting === 1 ? 'היא לא מופיעה' : 'הן לא מופיעות'} במשחקים.
+          {waiting === 1 ? 'כרטיסייה אחת מחכה לשם. השם הוא חובה, ועד אז היא לא מופיעה' : `${waiting} כרטיסיות מחכות לשם. השם הוא חובה, ועד אז הן לא מופיעות`}{' '}
+          במשחקים.
+        </p>
+      )}
+      {nameless > 0 && (
+        <p className="notice">
+          {nameless === 1 ? 'לכרטיסייה אחת יש הקלטה אבל אין שם' : `ל-${nameless} כרטיסיות יש הקלטה אבל אין שם`}. כדאי להוסיף: בלי שם המשחקים לא
+          יודעים מה מתאים לתמונה.
         </p>
       )}
       {words.length ? (

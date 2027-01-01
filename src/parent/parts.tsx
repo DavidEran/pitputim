@@ -122,6 +122,7 @@ export function TextField({
   label,
   value,
   onSave,
+  onDraft,
   optional = false,
   placeholder,
   className = '',
@@ -129,6 +130,8 @@ export function TextField({
   label: string
   value: string
   onSave: (value: string) => void
+  /** What is written right now, before it is saved. */
+  onDraft?: (value: string) => void
   optional?: boolean
   placeholder?: string
   className?: string
@@ -150,7 +153,10 @@ export function TextField({
       enterKeyHint="done"
       autoComplete="off"
       autoCorrect="off"
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        onDraft?.(e.target.value)
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur()
       }}

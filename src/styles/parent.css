@@ -685,6 +685,22 @@
   gap: 26px;
 }
 
+.name-first {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 26px 28px;
+  border-radius: 22px;
+  background: #fff;
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+.name-first h2,
+.name-first p {
+  margin: 0;
+}
+
 .recorder p {
   display: grid;
   place-items: center;

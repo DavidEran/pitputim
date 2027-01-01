@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for iPad
 
-> Spec v16, 2027-01-01. Describes version 1.6.1: True/False no longer calls a word wrong that fits the picture (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v16, 2027-01-01. Describes version 1.6.1: True/False no longer calls a word wrong that fits the picture, and every card has a name (§18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -469,11 +469,12 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 - **Photos are cropped by themselves.** The app looks for the card in every new photo, straightens it and cuts the table away, all on the iPad (`src/media/card.ts`). It crops only when all four sides of the card are clear, since a wrong crop is worse than none; otherwise a single photo opens for cropping by hand, and one of many stays whole and is marked. A board then shows all the results: a tap on one opens cropping by hand, and a button turns a card that lies on its side, which can't be known without understanding the picture. Glare, a table in the color of the card and a card that runs out of the photo are the usual reasons for a photo that stays whole.
 - **Photos that are already in a set:** when some were never cropped, the set offers to go through them. It shows each one before and after, and replaces only what the parent approves. A card that was small in its photo would come out blurry, so it isn't chosen in advance.
 - **The whole photo is kept** next to the cropped one, and the page for cropping can go back to it.
-- **A photo that waits:** without a written word and without a recording nobody can tell what the word is, so the card stays out of the games. The set says how many cards wait, and "השלמת מילים והקלטות" goes through them.
+- **A name is a must** (since 1.6.1). About a photo the app knows only its name, and the games need it to know which words fit the picture (§8.4). So the page after the photos asks for the name first, says why in a sentence, and asks for all of it ("לובש מעיל", not only "לובש"). The recorder opens once there is a name. Whoever doesn't like to type can dictate with the microphone of the iPad's own keyboard: the app has no speech recognition of its own, since the one that Safari offers isn't reliable in an app on the home screen and may send the voice to Apple.
+- **A photo that waits:** without a name the card stays out of the games. The set says how many cards wait, and "השלמת שמות והקלטות" goes through them. Cards from before 1.6.1 that have a recording and no name stay in the games, and the set asks to complete them.
 - **After choosing drawings,** once for all the new cards: mark the words the child already knows (§7), and record the words one after another (a big picture and a big button: hold to record, red means that the microphone is on, it plays back once at once, and a button plays it again).
 - **Verbs in two forms:** ישן and ישנה are two words, each with its own recording and progress. A setting per child decides which are in play: only "he", only "she", or both. A new child starts with "he".
 - **Labels of library verbs** are in the present tense and match the child in the picture.
-- **Skipping the recording** is allowed. The set list and the card list mark words with no recording, and "השלמת מילים והקלטות" goes through them one after another.
+- **Skipping the recording** is allowed. The set list and the card list mark words with no recording, and "השלמת שמות והקלטות" goes through them one after another.
 - **What to record:** say the word the way you'd like the child to say it. For verbs that's usually the present tense that answers "מה עושים פה?" (מטאטאים), even when the card says לטאטא. The label stays as printed.
 - **Kinds:** on the page of a photographed noun, pick what it belongs to, for the game "מה שייך לאן?" (G10).
 - **Opposites:** on an adjective's page, pick its opposite from the words already entered. The link is set both ways.
@@ -771,4 +772,5 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - From the family: in True/False a right "yes" was refused, about a photo of their own of a child with a coat. The app knew only the name of the photo, so it could call any other word wrong, also one that fits. It now compares names, and asks only what is surely wrong if it can (§8.4).
 - The same check of our own drawings found more pairs: "אוכל" about bread, "דלת" about the house, "יושב" about a child who reads.
 - After the answer, the name of the picture was said next to a glowing X, which looked like a "no" to the right name. The buttons now leave before it, and the name is written under the picture (§9, G2).
+- A name is now a must for every card, and the app says why (§10.1). Asked by the family.
 - Still open: a photo that is called only "לובש" says nothing about the coat in it. A full name ("לובש מעיל") solves it, and choosing what kind of word each of them is helps.

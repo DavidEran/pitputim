@@ -22,6 +22,25 @@ export function PlayButton({ info }: { info: WordInfo }) {
   )
 }
 
+/** Instead of the recorder, until the card has a name (spec §10.1). */
+function NameFirst({ info }: { info: WordInfo }) {
+  return (
+    <div className="name-first">
+      <h2>קודם כותבים את השם</h2>
+      <p>
+        השם הוא חובה. לפיו המשחקים יודעים מה מתאים לתמונה, ולא אומרים "טעות" על תשובה נכונה. אחריו מקליטים.
+      </p>
+      <p>
+        <b>כותבים את מה שרואים:</b> "לובש מעיל", ולא רק "לובש".
+      </p>
+      <p>
+        <b>לא נוח להקליד?</b> אפשר להכתיב: מקישים על השדה, ואז על המיקרופון שבמקלדת של האייפד.
+      </p>
+      {info.word.audioClipId && <PlayButton info={info} />}
+    </div>
+  )
+}
+
 /** Hold to record, and hear it once at once. The button plays it again. */
 function WordRecorder({ info, nav }: { info: WordInfo; nav: Nav }) {
   const shown = useRef(true)
@@ -45,7 +64,7 @@ function WordRecorder({ info, nav }: { info: WordInfo; nav: Nav }) {
   )
 }
 
-/** Records words one after another, and names photos that have no name yet. Any word can be skipped. */
+/** Names photos that have no name yet, and records words one after another. Any word can be skipped. */
 export function RecordPage({
   data,
   nav,
@@ -54,7 +73,10 @@ export function RecordPage({
   at = 0,
 }: PageProps & { wordIds: string[]; then?: 'back'; at?: number }) {
   const [index, setIndex] = useState(at)
+  /** A name that is being written. The field saves it only when it is left, and a tap on a button doesn't always leave it. */
+  const [written, setWritten] = useState({ wordId: '', name: '' })
   const words = wordsById(data, wordIds)
+  const [nameless] = useState(() => words.some((w) => !w.word.label))
   const info = words[index]
   if (!info) return null
   const last = index === words.length - 1
@@ -66,27 +88,47 @@ export function RecordPage({
       ? allWords(data).filter((w) => w.word.id !== word.id && sameLabel(w.word, word))
       : []
   const recorded = info.word.audioClipId !== undefined
-  const leave = () => (then === 'back' ? nav.back() : nav.swap({ name: 'ready' }))
+  const name = written.wordId === word.id ? written.name.trim() : ''
+  const named = word.label !== '' || name !== ''
+  const keepName = () => {
+    if (name && name !== word.label) nav.attempt(() => updateWord(word.id, { label: name }))
+  }
+  const leave = () => {
+    keepName()
+    if (then === 'back') nav.back()
+    else nav.swap({ name: 'ready' })
+  }
   const crop = (imageId: string) => {
+    keepName()
     // Coming back from there starts this page again, at the same word.
     nav.swap({ name: 'record', wordIds: words.map((w) => w.word.id), then, at: index })
     nav.open({ name: 'crop', imageId })
   }
+  const go = (to: number) => {
+    keepName()
+    setIndex(to)
+  }
   const next = () => {
     audio.stop()
     if (last) leave()
-    else setIndex(index + 1)
+    else go(index + 1)
   }
 
   return (
     <PageFrame
-      nav={index ? { back: () => setIndex(index - 1) } : nav}
-      title={words.length > 1 ? `הקלטת מילים · ${index + 1} מתוך ${words.length}` : 'הקלטת המילה'}
+      nav={index ? { back: () => go(index - 1) } : nav}
+      title={
+        words.length > 1
+          ? `${nameless ? 'שמות והקלטות' : 'הקלטת מילים'} · ${index + 1} מתוך ${words.length}`
+          : nameless
+            ? 'שם והקלטה'
+            : 'הקלטת המילה'
+      }
       footer={
         <>
           {!(last && recorded) && (
             <button type="button" className="button" onClick={leave}>
-              אקליט אחר כך
+              {named ? 'אקליט אחר כך' : 'אשלים אחר כך'}
             </button>
           )}
           <button type="button" className={`button wide ${recorded ? 'primary' : ''}`} onClick={next}>
@@ -111,6 +153,7 @@ export function RecordPage({
             placeholder="מה המילה?"
             value={word.label}
             onSave={(label) => nav.attempt(() => updateWord(word.id, { label }))}
+            onDraft={(text) => setWritten({ wordId: word.id, name: text })}
           />
           {twins.length > 0 && (
             <div className="twin">
@@ -142,7 +185,13 @@ export function RecordPage({
             />
           )}
         </div>
-        <WordRecorder info={info} nav={nav} />
+        {named ? (
+          <div onPointerDownCapture={keepName}>
+            <WordRecorder info={info} nav={nav} />
+          </div>
+        ) : (
+          <NameFirst info={info} />
+        )}
       </div>
     </PageFrame>
   )
