@@ -3,6 +3,7 @@ sentence can be told from its neighbours only by listening to all of it. The boy
 import nouns
 from people import *
 from adjectives import teddy
+from doing import WOOD_, bare_arm, grip, profile, side, sleeve_arm, view
 
 BOY = dict(look='brown', hair='short', C=BLUE, P=NAVY)
 GIRL = dict(look='dark-hair', hair='pony', C=RED, P=TEAL)
@@ -10,28 +11,36 @@ MOM = dict(look='brown', hair='long', C=PURPLE, P=NAVY, grown=True)
 WHO = {'boy': BOY, 'girl': GIRL}
 
 # ---------- who eats what ----------
-FOOD = {'apple': ('red-apple', 58, 30, 8, 0), 'banana': ('banana', 88, 34, 12, 34), 'icecream': ('soft-ice-cream', 112, 42, 26, 14), 'sandwich': ('sandwich', 74, 36, 10, 0)}
-def bite(w, food, y0=390, mouth='open'):
-    """Somebody behind a table with food at the mouth: what is behind the table, and what is in front."""
-    n, z, dx, dy, a = FOOD[food]; b = Body((300, y0), 0, 41); C = w['C']; H = b.at(b.n + 58); m = (H[0], H[1] + 36)
-    c = (m[0] + dx, m[1] + dy); g = {'apple': (18, 14), 'banana': (18, 26), 'icecream': (6, 34), 'sandwich': (22, 14)}[food]; h = (c[0] + g[0], c[1] + g[1])
-    who = lambda f: person(w['look'], f)
-    fingers = ''.join(p(limb([(h[0] + 8, h[1] - 9 + i * 7, 4.6), (h[0] - 8, h[1] - 10 + i * 7, 4.4)]), SK) + ln(f'M{h[0] + 4} {h[1] - 5.6 + i * 7}H{h[0] - 9}', SO, 1.2, .5) for i in range(3))
-    return who(lambda: b.neck() + b.shirt(C) + head(*H, .95, 0, 0, w['hair'], mouth)), who(lambda: reach(b.at(104, -36), (214, 400), C, 1, l1=62, l2=60) + reach(b.at(104, 36), (h[0] + 10, h[1] + 10), C, 1, 'fist', 58, 58, hang=-130)) + icon(n, *c, z, a) + who(lambda: fingers)
+# The picture, its size and how it is turned; where its middle is, measured from the mouth; and where the hand holds it.
+FOOD = {'apple': ('red-apple', 70, 0, (31, 0), (30, 27), 84), 'banana': ('banana', 118, -58, (48, 10), (62, 20), 26), 'icecream': ('soft-ice-cream', 142, -24, (48, 24), (64, 58), -24), 'sandwich': ('sandwich', 100, 4, (43, 1), (40, 33), 84)}
 def eats(who, food):
-    back, front = bite(WHO[who], food); pl = el(300, 398, 74, 15, '#fff', 'stroke="#C9D3DB" stroke-width="2.5"') + el(300, 397, 50, 9, '#EAF0F4')
-    return svg(desk(back, pl + front))
+    """At a table, from the side, so that one sees the bite."""
+    w = WHO[who]; n, z, turn, at, hold, a = FOOD[food]; C = w['C']; T = 272
+    def draw(part):
+        b, H = side(104, 336, C, 7, more=0); m = (H[0] + 47, H[1] + 34); c, h = (m[0] + at[0], m[1] + at[1]), (m[0] + hold[0], m[1] + hold[1]); back, front = grip(*h, a, 1 if a > 60 else -1, .95)
+        if part == 0: return leg((112, 332), -2, 92, w['P'], '#C4483E', 0, l1=96, l2=90) + b.neck() + b.shirt(C) + profile(*H, 1, 4, w['hair'], 'open', 'open')
+        if part == 1: return bare_arm(b.at(b.n - 19, 8), (246, T - 2), C, 1, 60, 62, far=True) + grp(hand(0, 0, 0, 'open', -1).replace(SK, SD), f'translate(248 {T - 4}) rotate(-4)')
+        return bare_arm(b.at(b.n - 19, -3), (h[0] - 9, h[1] + 12) if a <= 60 else (h[0] - 3, h[1] + 14), C, 1, 60, 60) + back + icon(n, *c, z, turn) + front
+    chair = rc(38, 196, 13, 220, 5, WOOD_()) + rc(38, 342, 120, 15, 5, WOOD_()) + rc(140, 350, 12, 70, 4, '#A06C3B')
+    table = p(poly((186, T), (360, T), (360, T + 26), (168, T + 26)), grad([(0, '#EBC592'), (1, '#DDB078')])) + rc(168, T + 26, 192, 13, 2, '#B98352') + rc(182, T + 39, 15, 90, 0, '#A9743F')
+    plate = el(300, T + 11, 46, 8, '#fff', 'stroke="#C9D3DB" stroke-width="2"') + el(300, T + 10, 30, 4.6, '#EAF0F4')
+    return svg(view(chair + person(w['look'], lambda: draw(0)) + table + plate + person(w['look'], lambda: draw(1)) + person(w['look'], lambda: draw(2)), '#F4EFE4', 1.78, 22, 66))
 
 # ---------- who holds what ----------
 def holds(who, thing_):
-    w = WHO[who]; x, y = 300, 552; o = FLOOR_('#EAF2EC') + shadow(x, 546, 110, 10)
-    if thing_ == 'balloon': return svg(o + ln('M374 262Q394 216 410 164', '#5FA8DC', 4) + icon('balloon', 394, 112, 190) + fig(x, y, **w, s=1.04, R=(70, -284), kinds=('open', 'fist'), hangs=(None, -80)))
-    if thing_ == 'flower': return svg(o + fig(x, y, **w, s=1.04, R=(60, -262), kinds=('open', 'fist'), hangs=(None, -60), held=icon('tulip', 72, -318, 128, 8)))
-    if thing_ == 'ball': return svg(o + fig(x, y, **w, s=1.04, L=(-62, -232), R=(62, -232), hangs=(30, 150), bend=(1, -1), held=grp(nouns.ball_art(), 'translate(-76 -324) scale(.253)')))
-    return svg(o + fig(x, y, **w, s=1.04, L=(-58, -216), R=(58, -216), kinds=('fist', 'fist'), hangs=(20, 160), bend=(1, -1), held=icon('wrapped-gift', 0, -250, 130)))
+    """From the knees up, so that what is in the hands is large."""
+    w = WHO[who]; bg = rc(0, 0, 600, 600, 0, '#EAF2EC'); one = lambda x, **k: fig(x, 742, **w, s=1.5, **k)
+    if thing_ == 'balloon': return svg(bg + ln('M330 316Q410 304 458 238', '#5FA8DC', 5) + icon('balloon', 446, 146, 262, 8) + one(216, R=(72, -284), kinds=('open', 'fist'), hangs=(None, -70)))
+    if thing_ == 'flower': return svg(bg + one(246, R=(74, -262), kinds=('open', 'fist'), hangs=(None, -60), held=icon('tulip', 96, -336, 178, 12)))
+    if thing_ == 'ball': return svg(bg + one(300, L=(-66, -232), R=(66, -232), hangs=(30, 150), bend=(1, -1), held=grp(nouns.ball_art(), 'translate(-87 -343) scale(.29)')))
+    return svg(bg + one(300, L=(-62, -222), R=(62, -222), kinds=('fist', 'fist'), hangs=(14, 166), bend=(1, -1), held=icon('wrapped-gift', 0, -250, 156)))
 
 # ---------- where is the bear ----------
-def chair_(): return grp(art(nouns.chair), 'translate(64 92) scale(.86)')
+def chair_(x, y):
+    """A chair from the front, so that on, under, next to and behind look different. It stands on (x, y)."""
+    W, D, L = '#C98F55', '#9A6636', '#E2B882'; o = shadow(x, y + 2, 130, 10)
+    o += ''.join(rc(x + m * 74 - 8, y - 176, 16, 164, 4, D) for m in (-1, 1)) + ''.join(rc(x + m * 82 - 10, y - 430, 20, 262, 8, W) for m in (-1, 1)) + ''.join(rc(x - 80, y - 412 + i * 66, 160, 32, 7, L) + rc(x - 80, y - 388 + i * 66, 160, 8, 3, D, 'opacity=".35"') for i in range(3))
+    return o, p(poly((x - 92, y - 206), (x + 92, y - 206), (x + 112, y - 168), (x - 112, y - 168)), L) + rc(x - 112, y - 168, 224, 20, 5, W) + ''.join(rc(x + m * 97 - 11, y - 152, 22, 152, 5, W) for m in (-1, 1))
 def box_(front=True):
     f = rc(176, 356, 248, 176, 8, grad([(0, '#D9A566'), (1, '#B98850')])) + rc(176, 356, 248, 26, 8, '#E8C795') + ln('M176 442H424', '#8A5F33', 3, .4)
     return f
@@ -39,14 +48,14 @@ def bear(x, y, s=.46): return teddy(x, y, s)
 def where(place, thing_):
     o = FLOOR_('#F1F3EA', 440)
     if thing_ == 'chair':
-        X = 320 if place == 'next' else 300; c = grp(art(nouns.chair), f'translate({X - 268} 62) scale(.9)')
-        if place == 'on': return svg(o + c + bear(304, 352, .46))
-        if place == 'under': return svg(o + c + bear(312, 540, .34))
-        if place == 'next': return svg(o + grp(art(nouns.chair), 'translate(-52 62) scale(.9)') + bear(462, 556, .5))
-        return svg(o + shadow(300, 500, 100, 9) + bear(304, 420, .74) + c)
+        x = 218 if place == 'next' else 300; k = .84; back, front = (grp(part, f'translate({x * (1 - k):.1f} {548 * (1 - k):.1f}) scale({k})') for part in chair_(x, 548))
+        if place == 'on': return svg(o + back + front + bear(300, 392, .52))
+        if place == 'under': return svg(o + back + bear(300, 546, .31) + front)
+        if place == 'next': return svg(o + back + front + bear(440, 554, .52))
+        return svg(o + bear(300, 452, .92) + back + front)
     if place == 'on': return svg(o + shadow(300, 536, 150, 11) + box_() + bear(300, 366, .62))
     if place == 'next': return svg(o + shadow(220, 536, 150, 11) + grp(box_(), 'translate(-96 0)') + bear(466, 552, .6))
-    if place == 'behind': return svg(o + bear(300, 470, .86) + shadow(300, 536, 150, 11) + box_())
+    if place == 'behind': return svg(o + bear(300, 470, .74) + shadow(300, 536, 150, 11) + box_())
     inner = p(poly((176, 356), (424, 356), (452, 300), (148, 300)), '#6B4A28') + p(poly((176, 356), (148, 300), (84, 340), (104, 392)), '#C2935B') + p(poly((424, 356), (452, 300), (516, 340), (496, 392)), '#C2935B')
     return svg(o + shadow(300, 536, 150, 11) + inner + bear(300, 486, .62) + box_())
 
@@ -63,10 +72,8 @@ SIZES = {'ball': (lambda: shadow(304, 512, 150, 14) + nouns.ball_art(), None), '
 def sized(thing_, big):
     draw = SIZES[thing_][0]; y = {'ball': 32, 'house': -14, 'dog': 40}[thing_]
     a = grp(draw(), f'translate(-26 {y}) scale(.84)'); b = grp(draw(), 'translate(404 392) scale(.3)')
-    if thing_ == 'house': a, b = grp(house_art(), 'translate(-20 40) scale(.8)'), grp(house_art(), 'translate(424 372) scale(.28)')
+    if thing_ == 'house': a, b = grp(nouns.house_art(), 'translate(-26 92) scale(.84)'), grp(nouns.house_art(), 'translate(432 398) scale(.28)')
     return svg((GRASS(500) if thing_ == 'house' else '') + faded(a, not big) + faded(b, big))
-def house_art():
-    return rc(150, 300, 300, 236, 0, '#FBEBCB') + p(poly((300, 90), (492, 306), (108, 306)), grad([(0, '#D9564B'), (1, '#A0342C')])) + rc(386, 130, 46, 90, 0, '#B23E36') + rc(258, 400, 84, 136, 4, '#9A6B3C') + el(326, 470, 6, 6, '#F0D28A') + ''.join(rc(x, 346, 66, 66, 4, '#BFE0F1', 'stroke="#fff" stroke-width="8"') for x in (172, 362))
 
 GRID = {}
 for w_ in WHO:

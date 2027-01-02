@@ -1,7 +1,8 @@
 """More pairs of opposites. Where it helps, both are in the picture, and the other one is faded."""
 import nouns
 from people import *
-from sentences import BOY, GIRL, house_art
+from sentences import BOY
+from nouns import house_art
 
 def balloons(n):
     pts = [(300, 210), (420, 300), (190, 320), (310, 380), (110, 190), (492, 170), (210, 130), (390, 110), (500, 420), (100, 440), (420, 470), (220, 490)][:n] if n > 3 else [(220, 260), (390, 330)]
@@ -39,10 +40,10 @@ def distance(close):
 def near(): return distance(True)
 def far(): return distance(False)
 
-def day(): return svg(GRASS(470) + icon('sun', 478, 112, 150) + icon('cloud', 128, 120, 130) + grp(house_art(), 'translate(66 88) scale(.78)') + icon('bird', 70, 300, 60))
+def day(): return svg(GRASS(486) + icon('sun', 486, 104, 150) + icon('cloud', 110, 110, 140) + grp(house_art(), 'translate(70 116) scale(.78)') + icon('bird', 62, 300, 64))
 def night():
-    h = tinted(house_art, {'#FBEBCB': '#6E78A3', '#BFE0F1': '#FFE08A', '#D9564B': '#5C3A5E', '#A0342C': '#3E2744', '#B23E36': '#4B3050', '#9A6B3C': '#4A3A4E'})
-    return svg(NIGHT() + p('M0 470Q300 450 600 470V600H0Z', '#2C4A43') + icon('crescent-moon', 478, 110, 120) + ''.join(icon('star', x, y, z) for x, y, z in ((90, 90, 44), (190, 50, 30), (350, 70, 34), (60, 230, 30), (540, 250, 32))) + grp(h, 'translate(66 88) scale(.78)'))
+    dark = {'#FFF4DC': '#7A84B0', '#EED9B2': '#5C6694', '#D3614A': '#6B4468', '#A9402E': '#4B3050', '#7E2C1E': '#2E1C36', '#A95B43': '#4B3050', '#8A4534': '#3A2440', '#9CC9E2': '#FFE08A', '#D4EAF3': '#FFF1B8', '#8A5A34': '#4A3A4E', '#9F6D43': '#5E4C66', '#D9C49A': '#8890B4', '#A98F62': '#2F3858'}
+    return svg(NIGHT() + p('M0 486Q300 466 600 486V600H0Z', '#2C4A43') + icon('crescent-moon', 486, 104, 124) + ''.join(icon('star', x, y, z) for x, y, z in ((84, 90, 44), (190, 44, 30), (352, 52, 34), (50, 250, 30), (552, 252, 32))) + grp(tinted(house_art, dark), 'translate(70 116) scale(.78)'))
 
 def tree_scene(high):
     """The bird sits on top of the tree, or stands under it."""

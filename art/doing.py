@@ -25,12 +25,13 @@ def air(x, y, c='#6FAFD6'):
     return ln(f'M{x + 7} {y - 7}C{x + 24} {y - 10} {x + 38} {y - 15} {x + 50} {y - 24}', c, 4.6) + ln(f'M{x + 9} {y}C{x + 26} {y - 2} {x + 40} {y + 2} {x + 58} {y - 3}', c, 4.6) + ln(f'M{x + 7} {y + 7}C{x + 24} {y + 10} {x + 36} {y + 13} {x + 47} {y + 20}', c, 4.6) + ln(f'M{x + 28} {y - 5.500}C{x + 38} {y - 7} {x + 44} {y - 9} {x + 52} {y - 13}', c, 3, .55) + ln(f'M{x + 28} {y + 5}C{x + 38} {y + 6} {x + 44} {y + 7} {x + 53} {y + 9}', c, 3, .55)
 
 def cake(x, y, blown=True):
-    """A birthday cake that stands on (x, y)."""
+    """A birthday cake that stands on (x, y). `blown`: the flames bend away from somebody on the left."""
     o = el(x, y + 3, 72, 9, '#fff', 'stroke="#C9D3DB" stroke-width="2"') + rc(x - 56, y - 58, 112, 60, 10, grad([(0, '#F7D9A8'), (1, '#E9B97A')])) + rc(x - 56, y - 30, 112, 7, 0, '#fff', 'opacity=".9"')
     top = spl([(x - 58, y - 62, 'c'), (x + 58, y - 62, 'c'), (x + 58, y - 42), (x + 47, y - 34), (x + 37, y - 44), (x + 25, y - 36), (x + 13, y - 45), (x, y - 35), (x - 14, y - 45), (x - 26, y - 35), (x - 38, y - 44), (x - 48, y - 34), (x - 58, y - 42)])
     o += p(top, grad([(0, '#F7A8C4'), (1, '#EE86AC')])) + el(x, y - 62, 58, 9, '#FBC4D7')
     for i, (c, d) in enumerate((('#5FA8DC', '#fff'), ('#F4C95D', '#fff'), ('#8E55C8', '#fff'))):
         u = x - 30 + i * 30; o += rc(u - 4, y - 98, 8, 36, 2, c) + ''.join(ln(f'M{u - 4} {y - 90 + k * 10}l8 -5', d, 2.4) for k in range(3)) + ln(f'M{u} {y - 98}q1 -4 4 -5', '#3A4048', 2)
+        if not blown: o += p(f'M{u} {y - 124}C{u + 9} {y - 113} {u + 7} {y - 100} {u} {y - 99}C{u - 7} {y - 100} {u - 9} {y - 113} {u} {y - 124}Z', '#F7941D') + p(f'M{u} {y - 116}C{u + 5} {y - 109} {u + 4} {y - 101} {u} {y - 100.500}C{u - 4} {y - 101} {u - 5} {y - 109} {u} {y - 116}Z', '#FFE27A'); continue
         o += p(f'M{u + 2} {y - 101}C{u + 4} {y - 112} {u + 16} {y - 118} {u + 30} {y - 117}C{u + 24} {y - 110} {u + 20} {y - 100} {u + 10} {y - 99}Q{u + 4} {y - 98} {u + 2} {y - 101}Z', '#F7941D') + p(f'M{u + 5} {y - 102}C{u + 8} {y - 109} {u + 14} {y - 112} {u + 22} {y - 112}C{u + 18} {y - 107} {u + 15} {y - 101} {u + 9} {y - 100.500}Z', '#FFE27A')
     return o
 
