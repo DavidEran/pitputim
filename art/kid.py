@@ -39,7 +39,7 @@ def bend(a,j,b,ra,rj,rb):
     return [(*a,ra),(m(a[0],j[0],.6),m(a[1],j[1],.6),m(ra,rj,.6)),(m(a[0],j[0],.94)*.9+b[0]*.1*.5+j[0]*.05,m(a[1],j[1],.94)*.9+b[1]*.1*.5+j[1]*.05,rj),(m(j[0],b[0],.4),m(j[1],b[1],.4),m(rj,rb,.35)),(*b,rb)]
 
 def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow=''):
-    hair=other['hair'] or hair; dx=yaw*13; g=grad([(0,HL),(.5,HR),(1,HD)]); o=''
+    hair=other['hair'] or hair; dx=yaw*13; g=grad([(0,HL),(.5,HR),(1,HD)]); o=behind=''; T=f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})'
     strand=lambda *q:ln(spl(list(q),False),HD,2,.4)
     if hair=='pigtails':
         for m in(-1,1):
@@ -48,7 +48,7 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow
     if hair=='bunches':
         for m in(-1,1):
             d=limb([(m*24,-58,9),(m*38,-84,15),(m*50,-106,12),(m*56,-122,3)]); o+=p(d,g)+strand((m*28,-64),(m*44,-92),(m*53,-114))+el(m*27,-62,9,7,'#D0483E')
-    if hair=='long': d=spl([(0,-70),(44,-56),(60,-10),(62,44),(50,78),(20,70),(-20,70),(-50,78),(-62,44),(-60,-10),(-44,-56)]); o+=p(d,HD)+inside(d,''.join(strand((m*q,-30),(m*(q+4),30),(m*(q-2),76)) for m in(-1,1) for q in(48,54)))
+    if hair=='long': d=spl([(0,-70),(44,-56),(60,-10),(62,44),(50,78),(20,70),(-20,70),(-50,78),(-62,44),(-60,-10),(-44,-56)]); behind=p(d,HD)+inside(d,''.join(strand((m*q,-30),(m*(q+4),30),(m*(q-2),76)) for m in(-1,1) for q in(48,54)))
     if hair=='pony':
         d=limb([(-38,-40,13),(-66,-46,19),(-94,-24,18),(-110,10,10),(-114,28,3)]); o+=grp(p(d,g)+strand((-46,-48),(-80,-42),(-108,14))+strand((-46,-36),(-76,-26),(-104,14))+el(-43,-42,8,11,'#D0483E'),f'rotate({swing} -40 -42)')
     if hair=='bun': o+=el(2,-86,29,25,g)+strand((-20,-84),(0,-102),(22,-92))+strand((-16,-76),(4,-88),(24,-78))
@@ -89,13 +89,13 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow
     if mouth=='straw': o+=el(k,36,5.5,5,'#A65B4C')
     if mouth=='teeth':
         d=spl([(k-19,28,'c'),(k,30),(k+19,28,'c'),(k+14,42),(k,46),(k-14,42)]); o+=p(d,'#fff')+inside(d,ln(f'M{k-20} 37H{k+20}','#B9C4CC',1.6)+''.join(ln(f'M{k+q} 27V47','#CBD4DA',1.1) for q in range(-15,18,6)))+ln(d,'#A65B4C',2.6)
-    if hair=='curl': return grp(o+ln('M-10 -60Q-16 -84 4 -84Q22 -82 16 -66Q10 -56 2 -66',HR,7)+ln('M14 -60Q30 -66 32 -76',HR,5),f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})')
-    if hair=='bald': return grp(o+''.join(p(spl([(m*44,16,'c'),(m*57,8),(m*62,-14),(m*55,-38),(m*44,-46,'c'),(m*42,-24),(m*46,-6)]),g) for m in(-1,1)),f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})')
+    if hair=='curl': return grp(o+ln('M-10 -60Q-16 -84 4 -84Q22 -82 16 -66Q10 -56 2 -66',HR,7)+ln('M14 -60Q30 -66 32 -76',HR,5),T)
+    if hair=='bald': return grp(o+''.join(p(spl([(m*44,16,'c'),(m*57,8),(m*62,-14),(m*55,-38),(m*44,-46,'c'),(m*42,-24),(m*46,-6)]),g) for m in(-1,1)),T)
     q=dx*.55
     if hair=='short': h=[(-48,8),(-55,-22),(-44,-56),(-10,-76),(30,-72),(52,-46),(55,-18),(48,8,'c'),(44,-14),(36+q,-32),(14+q,-30),(-6+q,-38),(-22+q,-28),(-38,-24),(-44,-10)]
     else: h=[(-49,12),(-55,-20),(-44,-56),(-10,-75),(28,-72),(51,-48),(55,-18),(49,12,'c'),(43,-12),(30+q,-32),(4+q,-48),(-20+q,-34),(-39,-20),(-44,-6)]
     d=spl(h); o+=p(d,g)+inside(d,''.join(strand((-2+i*2,-76),(-26+i*8,-52),(-46+i*13,-16)) for i in range(8)))
-    return grp(o,f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})')
+    return (HAIR+grp(behind,T)+END if behind else '')+grp(o,T)
 
 def hand(x,y,ang,kind='open',flip=1):
     if kind=='none': return ''  # it is drawn with what it holds
@@ -132,7 +132,7 @@ class Body:
     """A torso from the hips up. `at(h, x)` is a point h above the hips and x to the right, along the lean."""
     def __init__(b,P,lean=0,w=40,length=122): b.P,b.t,b.w,b.n=P,math.radians(lean),w,length
     def at(b,h,x=0): return b.P[0]+h*math.sin(b.t)+x*math.cos(b.t),b.P[1]-h*math.cos(b.t)+x*math.sin(b.t)
-    def neck(b): return p(limb([(*b.at(b.n-6),15),(*b.at(b.n+16),14)]),SD)
+    def neck(b): return NECK+p(limb([(*b.at(b.n-6),15),(*b.at(b.n+16),14)]),SD)
     def shirt(b,c):
         n,w,a=b.n,b.w,b.at
         d=spl([(*a(n,-15),'c'),a(n-6,-w*.8),a(n-22,-w-2),a(n*.5,-w*.88),(*a(-10,-w*.94),'c'),(*a(-10,w*.94),'c'),a(n*.5,w*.88),a(n-22,w+2),a(n-6,w*.8),(*a(n,15),'c'),a(n-9,0)])
@@ -182,8 +182,12 @@ def grip(x, y, ang=0, flip=1, s=1, n=4, thumb=True):
     front = ''.join(p(limb([(13, -9.8 + i * 6.7, 4.3), (1, -10.4 + i * 6.7, 4.5), (-9, -9.6 + i * 6.7, 4)]), SK) for i in range(n)) + ''.join(ln(f'M9 {-6.6 + i * 6.7:.1f}L-8 {-6.6 + i * 6.7:.1f}', SO, 1.3, .5) for i in range(n - 1)) + ln('M-12.500 -11Q-13.500 -8 -12 -6', SO, 1.1, .35)
     return grp(back, T), grp(front, T)
 
-def bare_arm(s, to, C, side=1, l1=58, l2=54, far=False, over=False, w=8.5):
-    """An arm without a hand, for a hand that is drawn with what it holds. `over`: the forearm lies in front of the sleeve."""
+def bare_arm(s, to, C, side=1, l1=58, l2=54, far=False, over=False, w=8.5, seam=False):
+    """An arm without a hand, for a hand that is drawn with what it holds. `over`: the forearm lies in front of the sleeve. `seam`: the sleeve lies on a shirt of the same color, and needs an edge."""
     a1, a2 = aim(s, to, side, l1, l2); e = step(s, l1, a1); q = step(e, l2, a2); c = C[1] if far else C[0]; sk = SD if far else SK; m = step(s, l1 * .72, a1)
-    o = p(bones(s, e, q, 14, 10.6, w), sk) + el(f'{s[0]:.1f}', f'{s[1]:.1f}', 19, 19, c) + p(tube([(*s, 19), (*step(s, l1 * .4, a1), 18), (*m, 17.5)]), c) + ln(p_edge(m, a1, 17.5), C[2], 2.4, .5)
+    # Where the forearm covers the sleeve, only the outer half of its hem is seen.
+    u = math.radians(a1); n = (math.sin(u), -math.cos(u)); k = -1 if math.cos(math.radians(a2)) * n[0] + math.sin(math.radians(a2)) * n[1] > 0 else 1
+    edge = f'M{m[0]:.1f} {m[1]:.1f}L{m[0] + k * 17.5 * n[0]:.1f} {m[1] + k * 17.5 * n[1]:.1f}' if over and not seam else p_edge(m, a1, 17.5)
+    if seam: z = step(s, l1 * .18, a1); edge += f'M{z[0] + k * 18.5 * n[0]:.1f} {z[1] + k * 18.5 * n[1]:.1f}L{m[0] + k * 17.5 * n[0]:.1f} {m[1] + k * 17.5 * n[1]:.1f}'
+    o = p(bones(s, e, q, 14, 10.6, w), sk) + el(f'{s[0]:.1f}', f'{s[1]:.1f}', 19, 19, c) + p(tube([(*s, 19), (*step(s, l1 * .4, a1), 18), (*m, 17.5)]), c) + ln(edge, C[2], 2.4, .5)
     return o + (p(bone(e, 10.6, q, w), sk) if over else '')

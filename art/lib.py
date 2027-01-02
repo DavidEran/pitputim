@@ -39,8 +39,15 @@ def clip(d):
 def p(d,f,extra=''): return f'<path d="{d}" fill="{f}" {extra}/>'
 def ln(d,c,w,o=1): return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" opacity="{o}"/>'
 def shadow(x,y,rx,ry=14): return f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="#3b2f25" opacity=".16" filter="url(#soft)"/>'
+NECK,HAIR,END='<!--neck-->','<!--hair-->','<!--end-->'
+def settle(s):
+    """Long hair falls behind the shoulders: it goes below the last neck that was drawn before it."""
+    while HAIR in s:
+        a,rest=s.split(HAIR,1); h,b=rest.split(END,1); i=a.rfind(NECK); s=a+h+b if i<0 else a[:i]+h+a[i:]+b
+    return s.replace(NECK,'')
 def svg(body,bg='#FCFAF5'):
     global defs,gid
+    body=settle(body)
     s=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="7"/></filter><filter id="sm" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>{defs}</defs><rect width="600" height="600" fill="{bg}"/>{body}</svg>'; defs=''; gid=0
     for a,b in recolor.items(): s=s.replace(a,b)
     recolor.clear(); return s

@@ -30,10 +30,15 @@ def eats(who, food):
 def holds(who, thing_):
     """From the knees up, so that what is in the hands is large."""
     w = WHO[who]; bg = rc(0, 0, 600, 600, 0, '#EAF2EC'); one = lambda x, **k: fig(x, 742, **w, s=1.5, **k)
-    if thing_ == 'balloon': return svg(bg + ln('M330 316Q410 304 458 238', '#5FA8DC', 5) + icon('balloon', 446, 146, 262, 8) + one(216, R=(72, -284), kinds=('open', 'fist'), hangs=(None, -70)))
-    if thing_ == 'flower': return svg(bg + one(246, R=(74, -262), kinds=('open', 'fist'), hangs=(None, -60), held=icon('tulip', 96, -336, 178, 12)))
-    if thing_ == 'ball': return svg(bg + one(300, L=(-66, -232), R=(66, -232), hangs=(30, 150), bend=(1, -1), held=grp(nouns.ball_art(), 'translate(-87 -343) scale(.29)')))
-    return svg(bg + one(300, L=(-62, -222), R=(62, -222), kinds=('fist', 'fist'), hangs=(14, 166), bend=(1, -1), held=icon('wrapped-gift', 0, -250, 156)))
+    # Both hands below it, at (u, v) and mirrored, with the fingers along its edge.
+    both = lambda it, u, v, a: dict(L=(-u, v), R=(u, v), kinds=('none', 'none'), bend=(1, -1), over=it + ''.join(grp(hand(0, 0, 0, 'rest', -m), f'translate({m * u} {v}) rotate({90 + m * (90 - a)}) scale(1.15)') for m in (-1, 1)))
+    if thing_ == 'balloon': 
+        back, front = grip(86, -276, 12, -1); string = ln('M86 -262Q84 -250 92 -242', '#5FA8DC', 3.4) + ln('M130 -344Q112 -318 86 -270', '#5FA8DC', 3.4)
+        return svg(bg + icon('balloon', 404, 136, 262, 8, colors={'#64b5f6': 'none'}) + one(216, R=(78, -268), kinds=('rest', 'none'), over=back + string + front))
+    if thing_ == 'flower': 
+        back, front = grip(98, -246, 8, -1); return svg(bg + one(230, R=(90, -237), kinds=('rest', 'none'), over=back + grp(art(nouns.flower), 'translate(98 -246) rotate(8) scale(.3) translate(-301 -518)') + front))
+    if thing_ == 'ball': return svg(bg + one(300, **both(grp(nouns.ball_art(), 'translate(-87 -343) scale(.29)'), 56, -222, 50)))
+    return svg(bg + one(300, **both(icon('wrapped-gift', 0, -250, 156), 60, -203, 24)))
 
 # ---------- where is the bear ----------
 def chair_(x, y):
@@ -48,11 +53,11 @@ def bear(x, y, s=.46): return teddy(x, y, s)
 def where(place, thing_):
     o = FLOOR_('#F1F3EA', 440)
     if thing_ == 'chair':
-        x = 218 if place == 'next' else 300; k = .84; back, front = (grp(part, f'translate({x * (1 - k):.1f} {548 * (1 - k):.1f}) scale({k})') for part in chair_(x, 548))
+        x = 218 if place == 'next' else 300; k = .72 if place == 'behind' else .84; back, front = (grp(part, f'translate({x * (1 - k):.1f} {548 * (1 - k):.1f}) scale({k})') for part in chair_(x, 548))
         if place == 'on': return svg(o + back + front + bear(300, 392, .52))
         if place == 'under': return svg(o + back + bear(300, 546, .31) + front)
         if place == 'next': return svg(o + back + front + bear(440, 554, .52))
-        return svg(o + bear(300, 452, .92) + back + front)
+        return svg(o + bear(300, 456, .96) + back + front)
     if place == 'on': return svg(o + shadow(300, 536, 150, 11) + box_() + bear(300, 366, .62))
     if place == 'next': return svg(o + shadow(220, 536, 150, 11) + grp(box_(), 'translate(-96 0)') + bear(466, 552, .6))
     if place == 'behind': return svg(o + bear(300, 470, .74) + shadow(300, 536, 150, 11) + box_())
@@ -85,4 +90,4 @@ for t_ in ('car', 'balloon', 'hat'):
     for c_ in TINTS: GRID[f's_{c_}_{t_}'] = lambda t_=t_, c_=c_: colored(t_, c_)
 for t_ in SIZES:
     for b_ in (1, 0): GRID[f's_{"big" if b_ else "small"}_{t_}'] = lambda t_=t_, b_=b_: sized(t_, b_)
-# noto: red-apple banana soft-ice-cream sandwich tulip balloon wrapped-gift
+# noto: red-apple banana soft-ice-cream sandwich balloon wrapped-gift

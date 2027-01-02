@@ -2,7 +2,7 @@ from lib import *
 from nouns import shirt_shape
 
 
-def teddy(x, y, s, faded=False):
+def teddy(x, y, s, faded=False, ground=True):
     """A teddy bear standing on (x, y), 400 high at s=1."""
     A,D='#B9824E','#7E5128'; f=lambda:grad([(0,'#CB9560'),(1,'#A06C3B')]); L='#E9CFA6'
     o=''.join(el(m*66,-46,50,44,f())+el(m*70,-38,28,26,L) for m in(-1,1))
@@ -11,7 +11,7 @@ def teddy(x, y, s, faded=False):
     o+=''.join(el(m*66,-362,31,31,f())+el(m*66,-360,17,17,L) for m in(-1,1))+el(0,-300,90,80,f())+el(0,-272,40,31,L)
     o+=el(0,-288,14,10,'#2B211D')+ln('M0 -278V-264M0 -264Q-14 -252 -24 -262M0 -264Q14 -252 24 -262','#5B3A20',4)+''.join(el(m*36,-312,8.5,9.5,'#2B211D')+el(m*36+3,-315,2.8,2.8,'#fff') for m in(-1,1))
     o+=p('M0 -222L-46 -246V-198ZM0 -222L46 -246V-198Z','#C4483E','stroke="#C4483E" stroke-width="8" stroke-linejoin="round"')+el(0,-222,12,13,'#96302A')
-    return f'<g opacity="{.25 if faded else 1}">'+grp(el(0,-2,120,9,'#3b2f25','opacity=".16" filter="url(#soft)"')+o,f'translate({x} {y}) scale({s})')+'</g>'
+    return f'<g opacity="{.25 if faded else 1}">'+grp((el(0,-2,120,9,'#3b2f25','opacity=".16" filter="url(#soft)"') if ground else '')+o,f'translate({x} {y}) scale({s})')+'</g>'
 def big(): return svg(teddy(216,560,1.3)+teddy(496,560,.42,True))
 def small(): return svg(teddy(216,560,1.3,True)+teddy(496,560,.42))
 
@@ -107,13 +107,13 @@ def low(): return heights(True)
 
 def weather(is_hot):
     """The same child in the sun and in the snow."""
-    from kid import BLUE, Body, RED, YELLOW, arm, head, look, reach
+    from kid import BLUE, Body, RED, YELLOW, arm, bare_arm, grip, head, look
     b=Body((112,232),0,41); H=b.at(b.n+58); random.seed(7)
     if is_hot:
         C=YELLOW; bg=rc(0,0,600,600,0,grad([(0,'#FFE08A'),(1,'#FFF4D6')]))+el(500,96,66,66,'#FDB52B')+''.join(ln(f'M{500+84*math.cos(t*.524):.0f} {96+84*math.sin(t*.524):.0f}L{500+116*math.cos(t*.524):.0f} {96+116*math.sin(t*.524):.0f}','#F79A1E',12) for t in range(12))
         drop=lambda x,y,r:p(f'M{x} {y-r*1.9}Q{x+r*1.25} {y-r*.2} {x+r} {y+r*.35}A{r} {r} 0 0 1 {x-r} {y+r*.35}Q{x-r*1.25} {y-r*.2} {x} {y-r*1.9}Z','#5DB0DC','stroke="#fff" stroke-width="1.2"')
-        red=''.join(el(H[0]+m*28,H[1]+24,14,10,'#EE6A4E','opacity=".5"') for m in(-1,1)); fan=grp(p(spl([(-34,-44),(0,-58),(34,-44),(38,-8),(20,16),(-20,16),(-38,-8)]),RED[0])+rc(-4,14,8,34,3,'#B98352')+ln('M-22 -36L-12 10M0 -46V12M22 -36L12 10','#fff',2.4,.7),'translate(192 92) rotate(16) scale(.8)')
-        body=b.neck()+b.shirt(C)+head(*H,1,4,0,'short','open')+red+arm(b.at(104,-34),100,94,C)[0]+''.join(drop(*q) for q in((82,28,4.6),(140,24,4.2),(70,70,4.4),(160,66,4),(96,14,3.6)))+fan+reach(b.at(104,34),(186,130),C,1,'fist',54,48,hang=-70)+ln('M224 50q8 8 6 20M150 96q-6 -8 -4 -18','#8FA9B8',3)
+        red=''.join(el(H[0]+m*28,H[1]+24,14,10,'#EE6A4E','opacity=".5"') for m in(-1,1)); fan=grp(p(spl([(-34,-44),(0,-58),(34,-44),(38,-8),(20,16),(-20,16),(-38,-8)]),RED[0])+rc(-4,14,8,34,3,'#B98352')+ln('M-22 -36L-12 10M0 -46V12M22 -36L12 10','#fff',2.4,.7),'translate(192 92) rotate(16) scale(.8)'); back,front=grip(183,123,16,1,.84)
+        body=b.neck()+b.shirt(C)+head(*H,1,4,0,'short','open')+red+arm(b.at(104,-34),100,94,C)[0]+''.join(drop(*q) for q in((82,28,4.6),(140,24,4.2),(70,70,4.4),(160,66,4),(96,14,3.6)))+bare_arm(b.at(104,34),(192,134),C,1,54,48)+back+fan+front+ln('M224 50q8 8 6 20M150 96q-6 -8 -4 -18','#8FA9B8',3)
     else:
         C=BLUE; flake=lambda x,y,r:grp(''.join(ln(f'M0 0L{r*math.cos(a):.1f} {r*math.sin(a):.1f}M{r*.6*math.cos(a):.1f} {r*.6*math.sin(a):.1f}L{r*.85*math.cos(a+.4):.1f} {r*.85*math.sin(a+.4):.1f}M{r*.6*math.cos(a):.1f} {r*.6*math.sin(a):.1f}L{r*.85*math.cos(a-.4):.1f} {r*.85*math.sin(a-.4):.1f}','#fff',max(2.4,r*.13)) for a in(i*1.0472 for i in range(6))),f'translate({x} {y})')
         bg=rc(0,0,600,600,0,grad([(0,'#7FA6C9'),(1,'#C9DDEB')]))+''.join(flake(*q) for q in((70,90,34),(170,40,20),(520,80,36),(430,40,20),(60,260,22),(545,240,26),(90,420,26),(540,400,22),(30,540,18),(566,540,20)))

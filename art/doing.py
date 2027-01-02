@@ -80,7 +80,7 @@ def phone_call():
     hd = (e[0] - 2, e[1] + 22)
     fingers = ''.join(p(limb([(hd[0] - 10, hd[1] - 12 + i * 8, 5), (hd[0] + 6, hd[1] - 15 + i * 8, 5), (hd[0] + 20 - i, hd[1] - 12 + i * 8, 4.6)]), SK) for i in range(4)) + ''.join(ln(f'M{hd[0] + 2} {hd[1] - 10 + i * 8}L{hd[0] + 19} {hd[1] - 7.500 + i * 8}', SO, 1.3, .5) for i in range(3))
     palm = p(limb([(hd[0] - 1, hd[1] + 20, 10.5), (hd[0] - 8, hd[1] + 2, 15), (hd[0] - 8, hd[1] - 6, 12)]), SK) + p(limb([(hd[0] - 14, hd[1] - 4, 5.4), (hd[0] - 19, hd[1] - 18, 5), (hd[0] - 18, hd[1] - 28, 4.2)]), SK)
-    near = bare_arm(b.at(b.n - 21, -1), (hd[0] + 1, hd[1] + 24), C, 1, 60, 78, over=True)
+    near = bare_arm(b.at(b.n - 21, -2), (hd[0] + 1, hd[1] + 24), C, 1, 58, 76, over=True, seam=True)
     m = (H[0] + 56, H[1] + 34); say = ''.join(ln(f'M{m[0] + 10 + i * 13} {m[1] - 9 - i * 6}Q{m[0] + 19 + i * 15} {m[1] + 1} {m[0] + 10 + i * 13} {m[1] + 11 + i * 6}', '#F08A3C', 5) for i in range(3))
     return svg(look('dark-hair', view(b.neck() + b.shirt(C) + profile(*H, 1, 0, 'pigtails', 'open', 'open') + ph + near + palm + fingers + say, '#EEF0F8', 1.9, 0, 64)))
 
@@ -183,10 +183,13 @@ def write():
     text = line('אמא', -.9, .9, .84) + line('אבא', -.89, .7, .8) + line('שלו', .1, .74, .8)
     tip = q(.52, .69); h = (tip[0] + 21, tip[1] - 22)
     pencil = ln(f'M{tip[0] + 5} {tip[1] - 7}L{tip[0] + 42} {tip[1] - 58}', '#E8A33A', 9) + ln(f'M{tip[0] + 3.5} {tip[1] - 8}L{tip[0] + 40} {tip[1] - 59}', '#F9C866', 3) + p(poly((tip[0], tip[1]), (tip[0] + 2, tip[1] - 10.5), (tip[0] + 9.5, tip[1] - 5)), '#F3D9B1') + p(poly((tip[0], tip[1]), (tip[0] + .8, tip[1] - 4), (tip[0] + 3.6, tip[1] - 2)), '#3A4048') + ln(f'M{tip[0] + 42} {tip[1] - 58}L{tip[0] + 45} {tip[1] - 62}', '#E58F9A', 9)
-    R = bare_arm(b.at(104, 36), (h[0] + 17, h[1] + 7), C, -1, 62, 58); palm = p(limb([(h[0] + 18, h[1] + 7, 9), (h[0] + 10, h[1] + 10, 12), (h[0] + 2, h[1] + 12, 8)]), SK)
-    grip_ = p(limb([(h[0] + 12, h[1] + 1, 6), (h[0] + 2, h[1] + 1, 5.4), (h[0] - 9, h[1] + 9, 4.4)]), SK) + p(limb([(h[0] + 12, h[1] + 12, 6), (h[0], h[1] + 13, 5.2), (h[0] - 9, h[1] + 14, 4)]), SK) + ln(f'M{h[0] + 8} {h[1] + 7}L{h[0] - 7} {h[1] + 11}', SO, 1.3, .5)
+    R = bare_arm(b.at(104, 36), (h[0] + 17, h[1] + 7), C, -1, 62, 58); palm = p(limb([(h[0] + 20, h[1] + 6, 9.5), (h[0] + 13, h[1] + 8, 13), (h[0] + 6, h[1] + 9, 9)]), SK)
+    # The forefinger lies on the pencil, and the others are curled under it.
+    at = lambda *Q: [(h[0] + x, h[1] + y, *r) for x, y, *r in Q]; hand_r = ''
+    for Q in (((23, 14, 5.6), (14, 20, 5), (6, 23, 4)), ((19, 8, 6), (8, 15, 5.4), (-1, 19.5, 4.2)), ((15, 1, 6), (2, 8, 5.4), (-8, 14, 4.2)), ((13, -7, 5.8), (0, -2, 5.2), (-11, 9, 4))): hand_r += p(limb(at(*Q)), SK)
+    hand_r += ''.join(ln('M{:.1f} {:.1f}Q{:.1f} {:.1f} {:.1f} {:.1f}'.format(*(v for x, y in at(*Q) for v in (x, y))), SO, 1.2, .5) for Q in (((13, -1.5), (1, 3), (-6, 10)), ((18, 5.5), (7, 11), (0, 15.5)), ((22, 12), (13, 17), (7, 19.5))))
     l = q(-1.02, .2); L = bare_arm(b.at(104, -36), (l[0] - 8, l[1] - 2), C, 1, 60, 56); hand_l = grp(hand(0, 0, 0, 'rest', -1), f'translate({l[0] - 6} {l[1] - 1}) rotate(14) scale(1.08)')
-    return svg(look('tan', view(wall + b.neck() + b.shirt(C) + head(*H, .96, 2, .1, 'short', 'smile', 'down') + desk_ + book + text + L + hand_l + R + palm + pencil + grip_, '#F4EFE4', 1.74, -2, 40)))
+    return svg(look('tan', view(wall + b.neck() + b.shirt(C) + head(*H, .96, 2, .1, 'short', 'smile', 'down') + desk_ + book + text + L + hand_l + R + palm + pencil + hand_r, '#F4EFE4', 1.74, -2, 40)))
 
 def around(b, C, wrists, l1=84, l2=78, x=38, k=1):
     """Two arms around something: what is behind it, and the forearms in front."""
@@ -261,7 +264,7 @@ def swing():
 
 def slide():
     """Sits on the slide, half way down."""
-    C = BLUE; b = Body((296, 334), -10, 37)
+    C = BLUE; b = Body((303, 327), -10, 37)
     bed = p(poly((96, 176), (190, 176), (476, 462), (600, 480), (600, 512), (466, 500), (176, 210), (96, 210)), grad([(0, '#F7B84A'), (1, '#E89A35')])); far = ln('M100 168H194L482 456L600 473', '#C4661B', 10)
     near = p(poly((90, 206), (176, 206), (462, 492), (600, 510), (600, 546), (454, 530), (164, 240), (90, 240)), grad([(0, '#F2A53A'), (1, '#D9771E')])) + ln('M90 206H176L462 492L600 510', '#FBD08A', 5)
     ladder = ''.join(ln(q_, '#3E6A9C', 13) for q_ in ('M102 226V562', 'M164 234V562')) + ''.join(ln(f'M102 {y}H164', '#5C93C8', 11) for y in range(284, 560, 54)) + ''.join(ln(q_, '#3E6A9C', 10) for q_ in ('M102 210V104Q102 90 116 90H126', 'M172 200V118Q172 104 160 104H152'))

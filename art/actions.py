@@ -1,6 +1,7 @@
 from kid import *
 from nouns import ball_art
 from noto import icon
+from adjectives import teddy
 
 def grass(y=500): return rc(0,0,600,600,0,grad([(0,'#CFE7F2'),(1,'#F4F8F5')]))+p(f'M0 {y}Q300 {y-20} 600 {y}V600H0Z',grad([(0,'#9CC46F'),(1,'#7BAA54')]))
 
@@ -19,10 +20,8 @@ def jump():
     up=ln('M216 456V414M384 456V414M300 462V434','#fff',7,.95); o=''
     for m in(-1,1):
         hip,knee,foot=b.at(-4,m*18),(300+m*43,336),(300+m*36,408); c=GREY[0 if m<0 else 1]
-        o+=reach(b.at(104,m*34),(300+m*92,82),C,m,'open',hang=-90+m*28,flip=m)+grp(front_shoe(0,0,'#C4483E'),f'translate({foot[0]+m*2} {foot[1]+20}) rotate({-m*12}) scale(1.06 1.2)')+p(tube([(hip[0],hip[1]-4,24),(*hip,24),(hip[0]+(knee[0]-hip[0])*.6,hip[1]+(knee[1]-hip[1])*.55,20.5),(*knee,18),(knee[0]+(foot[0]-knee[0])*.45,knee[1]+(foot[1]-knee[1])*.5,15.5),(*foot,12.6)]),c)
+        o+=reach(b.at(104,m*34),(300+m*106,76),C,m,'open',hang=-90+m*40,flip=m)+grp(front_shoe(0,0,'#C4483E'),f'translate({foot[0]+m*2} {foot[1]+20}) rotate({-m*12}) scale(1.06 1.2)')+p(tube([(hip[0],hip[1]-4,24),(*hip,24),(hip[0]+(knee[0]-hip[0])*.6,hip[1]+(knee[1]-hip[1])*.55,20.5),(*knee,18),(knee[0]+(foot[0]-knee[0])*.45,knee[1]+(foot[1]-knee[1])*.5,15.5),(*foot,12.6)]),c)
     return svg(look('tan',Y+t+up+o+b.neck()+b.hips(GREY)+b.shirt(C)+head(*b.at(b.n+58),.94,0,0,'short','laugh')))
-
-
 
 
 WALL='#F4EFE4'
@@ -42,8 +41,6 @@ def cry():
     C=BLUE; b=Body((112,232),0,41); H=b.at(b.n+58,2)
     drop=lambda x,y,r:p(f'M{x} {y-r*1.9}Q{x+r*1.25} {y-r*.2} {x+r} {y+r*.35}A{r} {r} 0 0 1 {x-r} {y+r*.35}Q{x-r*1.25} {y-r*.2} {x} {y-r*1.9}Z','#6FB7DE')
     return svg(look('dark-hair',closeup(b.neck()+b.shirt(C)+arm(b.at(104,-34),100,92,C)[0]+arm(b.at(104,34),80,88,C)[0]+head(*H,1,4,0,'long','cry','cry')+drop(74,122,5)+drop(150,120,5)+drop(66,142,4)+drop(158,142,4),'#E3EAF1')))
-
-
 
 
 # ---------- on the floor ----------
@@ -75,7 +72,6 @@ def walk():
     b=Body((296,322),3,35); C=YELLOW; o=grass(490)+p('M0 520Q300 500 600 520V566Q300 548 0 566Z','#E4D3B0')+shadow(300,536,120,9)
     o+=arm(b.at(104,22),64,36,C,back=True)[0]+leg(b.at(-6,10),64,82,NAVY,'#C4483E',-10,back=True)+b.neck()+leg(b.at(-6,-8),108,128,NAVY,'#C4483E',42)+b.hips(NAVY)+b.shirt(C)
     return svg(look('deep',o+head(*b.at(b.n+58,4),.95,0,.7,'short','smile')+arm(b.at(103,-20),114,98,C,'rest')[0]))
-
 
 
 def sweep():
@@ -113,7 +109,7 @@ def lines(*Q,c='#8FA9B8',w=6): return ''.join(ln(q,c,w,.85) for q in Q)
 def chest(lid,mood,lean,sweep):
     """A toy box whose lid is open by `lid` degrees. The arrow turns with the lid."""
     C=GREEN; b=Body((214,352),lean,36); h=(486,398); wood=grad([(0,'#D9A566'),(1,'#B07A3F')]); e=around(h,206,[lid])[0]
-    toys=grp(ball_art(),'translate(362 330) scale(.2)')+''.join(el(x,352,13,13,'#A06C3B') for x in(324,364))+el(344,376,34,32,'#B9824E')+el(344,386,15,11,'#E9CFA6')+el(344,381,5,4,'#2B211D')+''.join(el(x,369,3.4,3.8,'#2B211D') for x in(332,356)) if lid>40 else ''
+    toys=grp(ball_art(),'translate(366 330) scale(.2)')+teddy(340,488,.38) if lid>40 else ''
     top=grp(p(spl([(-214,0,'c'),(-208,-24),(-104,-34),(-8,-26),(4,0,'c')]),grad([(0,'#C98F55'),(1,'#9A6432')]))+ln('M-210 -3H2','#7E5128',5),f'translate({h[0]} {h[1]}) rotate({lid})')
     front=rc(278,398,212,132,8,wood)+''.join(ln(f'M282 {y}H486','#8A5F33',3,.5) for y in(442,486))+''.join(rc(x,398,20,132,5,'#C4483E') for x in(278,470))+el(384,462,27,27,'#F4C95D')+p(poly(*[(384+(19 if i%2==0 else 8)*math.sin(i*.628),462-(19 if i%2==0 else 8)*math.cos(i*.628)) for i in range(10)]),'#fff')
     far,near=((-6,-4),(14,8)) if lid>40 else ((86,-16),(74,-10)); u=[around(h,214-d,[lid+3])[0] for d,_ in(far,near)]
@@ -128,7 +124,7 @@ def closing(): return chest(17,('smile',),14,range(104,46,-6))
 def pull():
     C=RED; b=Body((436,366),18,36); H=b.at(b.n+56,8); X,Y=74,404
     o=room()+shadow(170,540,130,10)+shadow(440,540,110,9)+lines('M20 330H62','M8 372H52')
-    bear=''.join(el(x,Y-108,15,15,'#A06C3B')+el(x,Y-108,8,8,'#E9CFA6') for x in(X+62,X+114))+el(X+88,Y-22,46,48,'#B9824E')+el(X+88,Y-80,40,37,'#C08A54')+el(X+88,Y-66,18,14,'#E9CFA6')+el(X+88,Y-72,6,4.6,'#2B211D')+''.join(el(x,Y-88,4,4.6,'#2B211D') for x in(X+74,X+102))
+    bear=teddy(X+96,Y+50,.44)
     cart=rc(X,Y-10,196,76,10,grad([(0,'#4C8AC9'),(1,'#2A5F9B')]))+rc(X-6,Y-16,208,16,8,'#6FA9DE')+''.join(el(x,Y+94,31,31,'#3A4048')+el(x,Y+94,15,15,'#E6EBF0')+el(x,Y+94,5,5,'#79838D') for x in(X+40,X+156))
     r=(336,352)
     o+=bear+cart+leg(b.at(-6,12),62,84,NAVY,'#3E6A9C',-6,back=True)+b.neck()+leg(b.at(-6,-8),112,130,NAVY,'#3E6A9C',40)+b.hips(NAVY)+reach(b.at(104,18),(r[0]+18,r[1]-8),C,-1,'fist',back=True,l1=64,l2=62)+b.shirt(C)
@@ -156,7 +152,6 @@ def kick():
     o=grass(505)+shadow(218,546,100,9)+shadow(536,522,44,7)
     o+=arm(b.at(104,20),20,-20,C,back=True)[0]+leg(b.at(-6,-4),98,96,NAVY,'#3E6A9C',0,shorts=True,back=True)+b.neck()+leg(b.at(-6,10),22,10,NAVY,'#3E6A9C',-36,shorts=True)+b.hips(NAVY)+b.shirt(C)
     return svg(look('fair',o+head(*H,.95,-4,.7,'pony','open',swing=12)+arm(b.at(103,-18),150,120,C,flip=-1)[0]+lines('M456 366H488','M462 424H490')+soccer(538,394,44)))
-
 
 
 def ride(shorts=False):

@@ -3,11 +3,11 @@ from kid import *
 from noto import *
 from nouns import ball_art, pants, shirt_shape, trash_bin
 import nouns
+from adjectives import teddy as bear
 
 A = dict  # Only to keep the table short.
 air = A(ground=False)
 sea = A(back='sea', ground=False)
-road = A(back='road')
 NOTO = {
     # animals
     'horse': ('horse', A()), 'sheep': ('ewe', A(back='grass', y=306)), 'goat': ('goat', A()), 'pig': ('pig', A()), 'rooster': ('rooster', A()), 'chick': ('baby-chick', A(size=360)), 'duck': ('duck', A()),
@@ -83,7 +83,7 @@ def stairs():
 
 def pillow():
     d = spl([(112, 188), (300, 204), (488, 188), (508, 210), (490, 320), (508, 432), (486, 452), (300, 438), (114, 452), (92, 430), (110, 320), (92, 208)])
-    return svg(shadow(300, 462, 200, 14) + p(d, grad([(0, '#FFFFFF'), (1, '#CFE0EE')]), 'stroke="#B9CBDA" stroke-width="4"') + inside(d, ''.join(ln(q, '#9DB6CB', 5, .45) for q in ('M120 210Q160 240 170 290', 'M480 210Q440 240 430 290', 'M120 432Q160 404 172 356', 'M480 432Q440 404 428 356')) + blur(spl([(220, 270), (380, 270), (400, 360), (300, 390), (200, 360)]), '#fff', .9)), '#DCEBF5')
+    return svg(shadow(300, 462, 200, 14) + p(d, rad([(0, '#FFFFFF'), (.55, '#F4F8FB'), (1, '#C9DBEA')], .5, .42, .62), 'stroke="#B9CBDA" stroke-width="4"') + inside(d, ''.join(ln(q, '#9DB6CB', 5, .45) for q in ('M120 210Q160 240 170 290', 'M480 210Q440 240 430 290', 'M120 432Q160 404 172 356', 'M480 432Q440 404 428 356')) + ln('M232 402Q300 388 372 404', '#9DB6CB', 5, .3) + ln('M246 236Q300 246 352 236', '#9DB6CB', 5, .22)), '#DCEBF5')
 
 def blanket():
     """A soft checked blanket, folded, seen from above, with one corner turned over."""
@@ -120,9 +120,12 @@ def tv():
     from people import art
     return svg(FLOOR(470) + rc(70, 440, 460, 92, 10, WOOD()) + ln('M300 444V532', '#7E5128', 4, .5) + rc(240, 408, 120, 34, 4, '#3A4048') + rc(64, 104, 472, 312, 18, '#23282D') + rc(80, 120, 440, 276, 6, grad([(0, '#BFE0F1'), (1, '#E8F5E1')])) + p('M80 346Q300 320 520 346V396H80Z', '#8CC463') + grp(art(nouns.dog), 'translate(186 148) scale(.4)') + icon('sun', 454, 176, 72) + ln('M96 200L170 132', '#fff', 10, .5))
 
+def cushion(x, y, a, c):
+    d = spl([(-54, -50, 'c'), (0, -41), (54, -50, 'c'), (46, 0), (54, 50, 'c'), (0, 43), (-54, 50, 'c'), (-46, 0)])
+    return grp(p(d, grad([(0, c[0]), (1, c[1])]), f'stroke="{c[1]}" stroke-width="3" stroke-linejoin="round"') + ''.join(ln(f'M{m * 48} {n * 44}Q{m * 34} {n * 32} {m * 28} {n * 18}', c[2], 3.4, .4) for m in (-1, 1) for n in (-1, 1)), f'translate({x} {y}) rotate({a})')
 def sofa():
     g = lambda: grad([(0, '#6DB0A6'), (1, '#3E857A')])
-    return svg(FLOOR(470) + shadow(300, 524, 240, 13) + rc(96, 180, 408, 240, 46, g()) + rc(112, 200, 184, 170, 30, '#7FC0B6') + rc(304, 200, 184, 170, 30, '#7FC0B6') + rc(100, 340, 400, 120, 20, g()) + rc(118, 336, 178, 70, 18, '#8FCBC2') + rc(304, 336, 178, 70, 18, '#8FCBC2') + rc(56, 276, 76, 210, 34, g()) + rc(468, 276, 76, 210, 34, g()) + rc(90, 484, 26, 36, 6, '#7A5330') + rc(484, 484, 26, 36, 6, '#7A5330') + p(spl([(196, 250), (270, 244), (276, 322), (204, 330)]), '#F4C95D'))
+    return svg(FLOOR(470) + shadow(300, 524, 240, 13) + rc(96, 180, 408, 240, 46, g()) + rc(112, 200, 184, 170, 30, '#7FC0B6') + rc(304, 200, 184, 170, 30, '#7FC0B6') + rc(100, 340, 400, 120, 20, g()) + rc(118, 336, 178, 70, 18, '#8FCBC2') + rc(304, 336, 178, 70, 18, '#8FCBC2') + rc(56, 276, 76, 210, 34, g()) + rc(468, 276, 76, 210, 34, g()) + rc(90, 484, 26, 36, 6, '#7A5330') + rc(484, 484, 26, 36, 6, '#7A5330') + cushion(196, 292, -8, YELLOW) + cushion(410, 294, 7, RED))
 
 def trash():
     return svg(shadow(300, 540, 120, 12) + rc(190, 196, 220, 340, 20, grad([(0, '#8A98A3'), (1, '#55626C')])) + ''.join(ln(f'M{x} 240L{x + (300 - x) * .08:.0f} 500', '#39424A', 8, .5) for x in (236, 278, 322, 364)) + rc(166, 160, 268, 44, 18, '#6A7883') + rc(264, 132, 72, 34, 14, 'none', 'stroke="#6A7883" stroke-width="12"') + ln('M190 176H360', '#fff', 7, .5))
@@ -171,7 +174,7 @@ def blocks():
 def swingset():
     return svg(GRASS() + shadow(300, 540, 210, 10) + ln('M120 540L176 120L232 540M368 540L424 120L480 540', '#C4483E', 15) + ln('M160 120H440', '#8E2E28', 18) + ln('M252 124L262 420M348 124L338 420', '#8A949D', 7) + rc(246, 414, 108, 20, 8, '#3E6A9C'))
 def playground():
-    return svg(GRASS(450) + icon('playground-slide', 196, 330, 330) + grp(ln('M120 540L176 120L232 540M368 540L424 120L480 540', '#C4483E', 15) + ln('M160 120H440', '#8E2E28', 18) + ln('M222 124L230 420M290 124L282 420M330 124L338 440M392 124L384 440', '#8A949D', 7) + rc(218, 414, 76, 18, 8, '#3E6A9C') + rc(326, 434, 76, 18, 8, '#3E6A9C'), 'translate(258 206) scale(.58)') + p('M40 548Q150 500 262 548V576H40Z', '#E9D3A0') + grp(icon('bucket', 0, 0, 62), 'translate(196 548)') + icon('deciduous-tree', 540, 250, 150))
+    return svg(GRASS(450) + leafy(520, 470, 1.5, 3) + shadow(190, 486, 150, 9) + shadow(432, 520, 110, 8) + icon('playground-slide', 196, 330, 330) + grp(ln('M120 540L176 120L232 540M368 540L424 120L480 540', '#C4483E', 15) + ln('M160 120H440', '#8E2E28', 18) + ln('M222 124L230 420M290 124L282 420M330 124L338 440M392 124L384 440', '#8A949D', 7) + rc(218, 414, 76, 18, 8, '#3E6A9C') + rc(326, 434, 76, 18, 8, '#3E6A9C'), 'translate(258 206) scale(.58)') + p('M40 548Q150 500 262 548V576H40Z', '#E9D3A0') + icon('bucket', 196, 544, 62))
 def crayons():
     return svg(''.join(icon('crayon', x, 300 + d, 250, 8, colors={'#ef5350': c, '#f44336': c, '#c62828': e, '#ad1414': e}) for x, d, c, e in ((180, 20, '#4E9AD6', '#2F66A0'), (262, 0, '#ef5350', '#c62828'), (344, 14, '#F4C22E', '#C98F14'), (426, 0, '#63B365', '#3B8450'))))
 
@@ -223,7 +226,6 @@ def plaster():
     return svg(icon('adhesive-bandage', 300, 300, 450, colors=PLASTER))
 PLASTER = {'#e0e1e0': '#EBBB8E', '#bdbdbd': '#C48A5C', '#fff': '#FBE6CE'}
 def teddy():
-    from adjectives import teddy as bear
     return svg(bear(300, 556, 1.28))
 def puzzle():
     """A picture of four pieces, and the last one on its way."""
@@ -327,10 +329,10 @@ def kitchen():
     o = rc(0, 0, 600, 600, 0, '#F6EBD8') + ''.join(ln(f'M0 {y}H600', '#fff', 4, .9) for y in (190, 240, 290)) + ''.join(ln(f'M{x} 150V330', '#fff', 4, .9) for x in range(50, 600, 60)) + rc(0, 510, 600, 90, 0, '#D9BC95')
     o += rc(20, 20, 250, 130, 10, WOOD()) + ln('M145 24V146', '#7E5128', 4, .6) + rc(330, 20, 250, 130, 10, WOOD()) + ln('M455 24V146', '#7E5128', 4, .6) + ''.join(el(x, 126, 6, 6, '#F0D28A') for x in (132, 158, 442, 468))
     o += rc(0, 330, 600, 24, 0, '#8A949D') + rc(0, 354, 600, 170, 0, grad([(0, '#D9A566'), (1, '#B98352')])) + ''.join(ln(f'M{x} 358V520', '#7E5128', 4, .6) for x in (200, 400)) + rc(214, 372, 172, 140, 10, '#3A4048') + rc(234, 410, 132, 82, 8, '#20252A') + ''.join(el(x, 390, 7, 7, '#C9D0D6') for x in (246, 282, 318, 354))
-    return svg(o + icon('shallow-pan-of-food', 300, 282, 0.1) + icon('pot-of-food', 300, 272, 150) + icon('bread', 90, 282, 110) + icon('bell-pepper', 480, 290, 84) + icon('tomato', 540, 296, 76))
+    return svg(o + icon('pot-of-food', 300, 272, 150) + icon('bread', 90, 282, 110) + icon('bell-pepper', 480, 290, 84) + icon('tomato', 540, 296, 76))
 def bedroom():
     o = FLOOR(430, '#DDE6F2') + rc(330, 60, 190, 190, 8, '#fff') + rc(344, 74, 162, 162, 0, grad([(0, '#1D2B57'), (1, '#3A4C85')])) + icon('crescent-moon', 425, 150, 92)
     w = WOOD(); o += rc(40, 210, 26, 320, 8, w) + rc(470, 330, 26, 200, 8, w) + rc(56, 380, 424, 90, 8, '#EDF1F7') + p(spl([(74, 330), (150, 316), (210, 340), (206, 392), (78, 394)]), '#fff', 'stroke="#C9D6E4" stroke-width="3"') + p(spl([(190, 372, 'c'), (330, 356), (474, 366, 'c'), (478, 484, 'c'), (190, 484, 'c')]), grad([(0, '#E97F72'), (1, '#C4483E')])) + rc(56, 470, 424, 22, 6, w)
-    return svg(o + icon('teddy-bear', 246, 330, 110) + grp(lamp_small(), 'translate(520 300)'))
+    return svg(o + bear(262, 388, .28) + grp(lamp_small(), 'translate(520 300)'))
 def lamp_small(): return rc(-50, 130, 100, 110, 6, WOOD()) + el(0, 128, 28, 7, '#8A5F33') + ln('M0 124V70', '#8A5F33', 8) + p(poly((-22, 14), (22, 14), (40, 74), (-40, 74)), '#FFD778')
-# noto: strawberry red-heart sun droplet crescent-moon star thong-sandal crayon deciduous-tree mushroom shallow-pan-of-food basket bread bell-pepper tomato bucket adhesive-bandage red-apple banana cheese-wedge glass-of-milk tangerine
+# noto: strawberry red-heart sun droplet crescent-moon star thong-sandal crayon mushroom basket bread bell-pepper tomato bucket adhesive-bandage red-apple banana cheese-wedge glass-of-milk tangerine

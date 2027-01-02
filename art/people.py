@@ -87,10 +87,6 @@ def dance():
     return svg(o + person('dark-hair' if not other['hair'] else 'tan', lambda: leg(b.at(-6, 14), 40, 128, P, SHOE, 30, back=True) + b.neck() + leg(b.at(-6, -14), 96, 90, P, SHOE, 180, -1) + b.hips(P) + b.shirt(C) + head(*H, .95, 10, .2, 'long', 'laugh', 'happy') + arm(b.at(104, -32), 228, 262, C, flip=-1)[0] + arm(b.at(104, 32), -12, -66, C)[0]))
 def give():
     return svg(FLOOR_() + shadow(180, 542, 90, 9) + shadow(430, 542, 90, 9) + fig(430, 546, 'fair' if not other['hair'] else 'deep', YELLOW, TEAL, 'short', .96, -1, legs='step', yaw=.5, L=(92, -262), R=(84, -280), mouth='open', hangs=(-10, None)) + icon('wrapped-gift', 300, 266, 104) + fig(172, 546, 'dark-hair', RED, NAVY, 'pony', .96, legs='step', yaw=.55, L=(106, -252), R=(96, -272), hangs=(-8, None), long=(64, 60)))
-def seated(b, C, P, yaw=.55, hair='pigtails', up=8, down=70, mouth='smile', rot=0, hands=None, l1=60, l2=56):
-    """Sits with the legs to the right, on something that is drawn elsewhere."""
-    o = leg(b.at(0, 12), up, down, P, SHOE, down - 88, back=True) + (reach(b.at(104, 20), hands[1], C, 1, 'fist', l1, l2, back=True) if hands else '') + b.neck() + leg(b.at(0, 0), up + 6, down + 4, P, SHOE, down - 88) + b.shirt(C) + head(*b.at(b.n + 58, 4), .95, rot, yaw, hair, mouth)
-    return o + (reach(b.at(103, -18), hands[0], C, 1, 'fist', l1, l2) if hands else '')
 def wake():
     o = rc(0, 0, 600, 600, 0, '#FBF0D6') + rc(396, 40, 166, 166, 6, '#fff') + rc(408, 52, 142, 142, 0, grad([(0, '#BFE0F1'), (1, '#EEF7FB')])) + icon('sun', 480, 122, 104)
     w = WOOD_(); o += rc(60, 150, 330, 290, 26, w) + rc(40, 140, 30, 450, 12, w) + rc(380, 140, 30, 450, 12, w) + rc(70, 300, 310, 300, 20, '#EDF1F7') + p(spl([(92, 270), (226, 250), (358, 270), (364, 350), (226, 372), (88, 350)]), '#fff', 'stroke="#D3DCEB" stroke-width="3"')
@@ -114,7 +110,7 @@ def angry():
     return face(RED, '#FBDCD3', 'short', 'fair', 'grit', 'open', brow='angry', back=puff, L=(68, 194), R=(156, 194), hangs=(20, 160))
 def scared():
     """Both fists under the chin, and the shoulders drawn up."""
-    b = Body((112, 236), 0, 40); H = b.at(b.n + 56); C = GREEN; o = ''.join(ln(q, '#7F93AE', 4.5) for q in ('M8 34Q16 46 8 58Q0 70 8 82', 'M216 34Q208 46 216 58Q224 70 216 82'))
+    b = Body((112, 236), 0, 40); H = b.at(b.n + 56); C = GREEN; o = ''.join(ln(q, '#7F93AE', 4.5) for q in ('M20 124Q28 135 20 146Q12 157 20 168', 'M204 124Q196 135 204 146Q212 157 204 168'))
     o += b.neck() + b.shirt(C) + head(*H, 1, 0, 0, 'short', 'grit', 'wide', brow='sad')
     for m in (-1, 1): o += bare_arm(b.at(106, m * 34), (112 + m * 22, H[1] + 84), C, -m, 54, 48, over=True) + fist(112 + m * 14, H[1] + 76, m * 8, m, .92)
     return svg(look('deep', closeup(o, '#D8DEEC')))
@@ -144,8 +140,5 @@ PINK = ('#EE8FB2', '#CF6490', '#9A3F66')
 def FLOOR_(wall='#F4EFE4', y=490): return rc(0, 0, 600, 600, 0, wall) + rc(0, y, 600, 600 - y, 0, '#D9BC95') + rc(0, y - 2, 600, 4, 0, '#000', 'opacity=".12"')
 def WOOD_(): return grad([(0, '#C98F55'), (1, '#A06C3B')])
 def lines(*Q, c='#8FA9B8', w=6): return ''.join(ln(q, c, w, .85) for q in Q)
-def desk(body, front, s=1.42, y=372, ty=-120):
-    t = rc(-60, y, 760, 320, 0, grad([(0, '#E6BB85'), (1, '#CF9A60')])) + rc(-60, y - 2, 760, 5, 0, '#B98352')
-    return rc(0, 0, 600, 600, 0, '#F4EFE4') + grp(body + t + front, f'translate({300 - 300 * s} {ty}) scale({s})')
 def closeup(body, bg, s=2.1, y=95): return rc(0, 0, 600, 600, 0, bg) + grp(body, f'translate({300 - 112 * s:g} {y}) scale({s})')
 # noto: musical-note musical-notes birthday-cake teacup-without-handle

@@ -7,7 +7,7 @@ from noto import thing
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The hair of the second child of a verb or a feeling: a pony tail, unless it is here.
 GIRL_HAIR = {'opening': 'pigtails', 'closing': 'pigtails', 'fall': 'pigtails', 'catch': 'pigtails', 'sleep': 'long', 'laugh': 'long', 'dress': 'bunches', 'stand': 'pigtails', 'jump': 'pigtails', 'build': 'pigtails', 'shower': 'pigtails',
-             'write': 'long', 'slide': 'pigtails', 'pet': 'pigtails', 'hide': 'pigtails', 'play_music': 'long', 'wake': 'long', 'listen': 'long', 'carry': 'pigtails', 'angry': 'pigtails', 'tired': 'long', 'sick': 'long'}
+             'write': 'long', 'slide': 'long', 'pet': 'pigtails', 'hide': 'pigtails', 'play_music': 'long', 'wake': 'long', 'listen': 'long', 'carry': 'pigtails', 'angry': 'pigtails', 'tired': 'long', 'sick': 'long'}
 
 def find(name):
     """What draws the card `name`: a line of the table, a story, a sentence, or a function that may end in _."""

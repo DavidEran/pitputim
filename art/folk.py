@@ -4,7 +4,6 @@ from doing import WHITE_, grip, letters
 import nouns
 
 GOLD = ('#F6CF55', '#D9A02A', '#9C6E12')
-CREAM = lambda: '#FCFAF5'
 def star(x, y, r, c, rot=0): return p(poly(*[(x + (r if i % 2 == 0 else r * .45) * math.cos(math.radians(rot - 90 + i * 36)), y + (r if i % 2 == 0 else r * .45) * math.sin(math.radians(rot - 90 + i * 36))) for i in range(10)]), c)
 def glasses(x=0, c='#4A3A30'): return ''.join(f'<circle cx="{x + m * 19}" cy="4" r="14.5" fill="#EAF4F8" fill-opacity=".35" stroke="{c}" stroke-width="3.2"/>' for m in (-1, 1)) + ln(f'M{x - 4.5} 3Q{x} 0 {x + 4.5} 3M{x - 33} 1L{x - 46} -3M{x + 33} 1L{x + 46} -3', c, 3)
 
@@ -20,7 +19,9 @@ def baby():
         o += p(spl([(244, 340), (300, 330), (356, 340), (384, 420), (376, 500), (300, 520), (224, 500), (216, 420)]), C[0]) + inside(spl([(244, 340), (300, 330), (356, 340), (384, 420), (376, 500), (300, 520), (224, 500), (216, 420)]), blur(poly((200, 330), (246, 330), (240, 520), (200, 520)), C[2], .3)) + ''.join(el(300, y, 6, 6, '#fff') for y in (372, 404, 436))
         for m in (-1, 1): o += p(limb([(300 + m * 56, 366, 28), (300 + m * 98, 402, 24), (300 + m * 124, 428, 18)]), C[0 if m < 0 else 1]) + grp(hand(0, 0, 0, 'open', -m), f'translate({300 + m * 130} {436}) rotate({90 - m * 42}) scale(1.35)')
         return o + head(300, 218, 1.92, 0, 0, 'curl', 'open', 'open', brow='up')
-    return svg(shadow(300, 556, 190, 14) + el(300, 552, 236, 34, '#CFE0EE') + el(300, 548, 236, 34, '#E3EEF6') + person('brown', kid_))
+    Q = ('#F8D9A0', '#F3B9A8', '#BFD9EE', '#CDE3BE'); at = lambda u, v: (300 + (u - 3) * (62 + 16 * v), 506 + 36 * v + 3 * v * v)
+    mat = p(poly(at(0, 0), at(6, 0), at(6, 2), at(0, 2)), Q[0], f'stroke="{Q[0]}" stroke-width="18" stroke-linejoin="round"') + ''.join(p(poly(at(u, v), at(u + 1, v), at(u + 1, v + 1), at(u, v + 1)), Q[(u + v * 2) % 4]) for u in range(6) for v in range(2)) + p(poly(at(0, 0), at(6, 0), at(6, 2), at(0, 2)), 'none', 'stroke="#E9A79A" stroke-width="18" stroke-linejoin="round"')
+    return svg(shadow(300, 592, 250, 8) + mat + shadow(300, 550, 170, 10) + person('brown', kid_))
 def grandma():
     C = ('#A98BC9', '#7E5FA6', '#5B4180'); P = ('#5E6F8C', '#46566F', '#323F54')
     knit = ln('M0 -330V-212', C[2], 3, .5) + ''.join(el(0, y, 4, 4, GOLD[0]) for y in (-312, -288, -264, -240)) + ''.join(el(x, -331 + abs(x) * -.14, 4.4, 4.4, '#fff', 'stroke="#C9D3DB" stroke-width="1"') for x in range(-18, 19, 9))

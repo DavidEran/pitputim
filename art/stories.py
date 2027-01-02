@@ -2,6 +2,7 @@
 so what changes from one to the next is what happens."""
 import nouns
 from people import *
+from adjectives import teddy
 from sentences import BOY, GIRL, MOM, bear
 from doing import air, around, bare_arm, cake, grip, profile, side, sleeve_arm, watering_can
 from things import WOOD, leafy
@@ -137,7 +138,7 @@ def rain3():
     g = grip(*h, 12, -1, 1)
     return svg(rainy() + drops((170, 40, 570, 470)) + dome + puddle + el(300, 548, 70, 11, '#3E7FA3', 'opacity=".4"') + me(GIRL, lambda: legs_() + b.neck() + b.hips(TEAL) + b.shirt(C) + head(*b.at(b.n + 56), .92, 0, 0, 'pony', 'laugh', 'happy') + reach(b.at(104, -32), (192, 186), C, -1, 'open', 56, 54, hang=-122, flip=-1)) + me(GIRL, lambda: bare_arm(b.at(104, 32), (h[0] - 8, h[1] + 10), C, 1, 56, 54) + g[0]) + pole + me(GIRL, lambda: g[1]))
 # 6. a birthday
-def party(): return rc(0, 0, 600, 600, 0, '#FBEFDC') + ''.join(ln(f'M{x} {y}Q{x + 75} {y + 54} {x + 150} {y}', '#C9A58A', 4) + ''.join(p(poly((x + 18 + i * 42, y + 20 + (i == 1) * 8), (x + 46 + i * 42, y + 20 + (i == 1) * 8), (x + 32 + i * 42, y + 58 + (i == 1) * 8)), c) for i, c in enumerate(cs)) for x, y, cs in ((0, 20, ('#E0665A', '#4C93DB', '#F4C22E')), (150, 20, ('#63B365', '#A76BD6', '#E0665A')), (300, 20, ('#4C93DB', '#F4C22E', '#63B365')), (450, 20, ('#A76BD6', '#E0665A', '#4C93DB')))) + icon('balloon', 84, 190, 130) + icon('balloon', 524, 200, 130, colors={'#f44336': '#4C93DB', '#c62828': '#235C9C', '#ff847a': '#fff'})
+def party(): return rc(0, 0, 600, 600, 0, '#FBEFDC') + ''.join(ln(f'M{x} {y}Q{x + 75} {y + 54} {x + 150} {y}', '#C9A58A', 4) + ''.join(p(poly((x + 18 + i * 42, y + 20 + (i == 1) * 8), (x + 46 + i * 42, y + 20 + (i == 1) * 8), (x + 32 + i * 42, y + 58 + (i == 1) * 8)), c) for i, c in enumerate(cs)) for x, y, cs in ((0, 20, ('#E0665A', '#4C93DB', '#F4C22E')), (150, 20, ('#63B365', '#A76BD6', '#E0665A')), (300, 20, ('#4C93DB', '#F4C22E', '#63B365')), (450, 20, ('#A76BD6', '#E0665A', '#4C93DB')))) + icon('balloon', 424, 150, 124, -6) + icon('balloon', 528, 192, 130, 6, colors={'#f44336': '#4C93DB', '#c62828': '#235C9C', '#ff847a': '#fff'})
 def table_(front='', y=430): return rc(-10, y, 620, 200, 0, grad([(0, '#F7FAFC'), (1, '#DCE6EE')])) + ''.join(p(f'M{i * 62 - 10} {y}h62v16a31 22 0 0 1 -62 0Z', '#F48FB1' if i % 2 else '#F8C8D8') for i in range(11)) + front
 def hat_(H, s=1): return grp(p(poly((0, -148), (-40, -52), (40, -52)), '#4C93DB') + ''.join(ln(q, '#FFD34A', 7) for q in ('M-27 -84L30 -76', 'M-15 -112L18 -106')) + el(0, -150, 11, 11, '#FFD34A'), f'translate({H[0]:.0f} {H[1]:.0f}) scale({s})')
 def girl_up(x, y, s, mouth, eyes='open', rot=0, yaw=0, L=None, R=None, kinds=('open', 'open'), hangs=(None, None), bend_=(1, -1)):
@@ -146,22 +147,21 @@ def girl_up(x, y, s, mouth, eyes='open', rot=0, yaw=0, L=None, R=None, kinds=('o
         return b.neck() + b.shirt(RED) + head(*H, .98, rot, yaw, 'pony', mouth, eyes) + hat_((H[0] + rot * .6, H[1]), .8) + a(0, L) + a(1, R)
     return grp(person(GIRL['look'], draw), f'translate({x} {y}) scale({s})')
 def table_cake(x, blown): return table_(grp(cake(0, 0, blown), f'translate({x} 524) scale(1.5)'))
-def party1(): return svg(party() + girl_up(300, 440, 1.25, 'laugh', 'happy', L=(-94, -186), R=(94, -186), hangs=(-118, -62), bend_=(-1, 1)) + table_cake(300, False))
+def party1(): return svg(party() + girl_up(300, 440, 1.25, 'laugh', 'happy', L=(-122, -146), R=(122, -146), hangs=(-132, -48), bend_=(-1, 1)) + table_cake(300, False))
 def party2():
     def girl_():
         b, H = side(0, 0, RED, 9, more=90)
-        return b.neck() + b.shirt(RED) + sleeve_arm(b, (52, 4), RED, 1, 'rest', hang=20) + profile(*H, 1, 5, 'pony', 'blow', 'down') + grp(hat_((0, 0), .8), f'translate({H[0] - 8:.0f} {H[1]:.0f}) rotate(-4)') + grp(air(0, 0, '#7FA9C0'), f'translate({H[0] + 60:.0f} {H[1] + 32:.0f})')
+        return b.neck() + b.shirt(RED) + sleeve_arm(b, (44, 6), RED, 1, 'rest', hang=58) + profile(*H, 1, 5, 'pony', 'blow', 'down') + grp(hat_((0, 0), .8), f'translate({H[0] - 8:.0f} {H[1]:.0f}) rotate(-4)') + grp(air(0, 0, '#7FA9C0'), f'translate({H[0] + 60:.0f} {H[1] + 32:.0f})')
     return svg(party() + table_cake(428, True) + grp(me(GIRL, girl_), 'translate(128 520) scale(1.5)'))
 def party3():
     """The bear is out of its box, and she hugs it."""
     b = Body((0, 0), 0, 41, 150); C = RED; k = 1.36; x, y = 214, 470
     def girl_():
         H = b.at(b.n + 56, -6); back, front = around(b, C, ((-10, 78 - 150 + 22), (18, -62)), 64, 60, 36, .95)
-        return b.neck() + b.shirt(C) + head(*H, .98, 5, .1, 'pony', 'smile', 'happy') + hat_((H[0] + 2, H[1] + 2), .8) + back + teddy_(4, 24, .42) + front
+        return b.neck() + b.shirt(C) + head(*H, .98, 5, .1, 'pony', 'smile', 'happy') + hat_((H[0] + 2, H[1] + 2), .8) + back + teddy(4, 24, .42, ground=False) + front
     box = p(poly((392, 372), (562, 372), (548, 346), (406, 346)), '#7A4A1E') + rc(392, 372, 170, 104, 8, grad([(0, '#F7B84A'), (1, '#E0862A')])) + rc(464, 372, 26, 104, 0, '#D9473A') + rc(384, 366, 186, 18, 6, '#F9CB78') + rc(464, 366, 26, 18, 0, '#D9473A')
     lid = grp(rc(-92, -13, 184, 30, 8, '#F7B84A') + rc(-13, -13, 26, 30, 0, '#D9473A') + ln('M0 -14C-34 -50 -48 -14 0 -14C34 -50 48 -14 0 -14', '#D9473A', 10), 'translate(470 520) rotate(-7)')
     return svg(party() + grp(me(GIRL, girl_), f'translate({x} {y}) scale({k})') + table_('', 440) + box + lid)
-def teddy_(x, y, s): return bear(x, y, s)
 # 7. muddy hands
 def mud(x, y, a, b): return el(x, y, a, b, '#7A5230') + el(x - a * .1, y - b * .15, a * .72, b * .6, '#8F6540')
 def muddy1():
@@ -282,7 +282,7 @@ def lost2():
 def lost3():
     x, y, s = 190, 700, 1.34; b = Body((0, -217), 0, 41); put = lambda f: grp(f, f'translate({x} {y}) scale({s})')
     arms_ = lambda i: me(GIRL, lambda: around(b, RED, ((-12, -268), (20, -282)), 62, 58, 36, .95)[i])
-    return svg(nursery() + low_bed() + fig(x, y, **GIRL, s=s, mouth='smile', eyes='happy', rot=6, L=False, R=False) + put(arms_(0)) + put(bear(4, -196, .43)) + put(arms_(1)) + ''.join(icon('red-heart', u, v, z, a) for u, v, z, a in ((320, 140, 54, 10), (366, 84, 38, -8))))
+    return svg(nursery() + low_bed() + fig(x, y, **GIRL, s=s, mouth='smile', eyes='happy', rot=6, L=False, R=False) + put(arms_(0)) + put(teddy(4, -196, .43, ground=False)) + put(arms_(1)) + ''.join(icon('red-heart', u, v, z, a) for u, v, z, a in ((320, 140, 54, 10), (366, 84, 38, -8))))
 TALES = ('icecream', 'fell', 'seed', 'tower', 'rain', 'party', 'muddy', 'night', 'cat', 'bike', 'lost')
 GRID = {f't_{t}_{i}': globals()[f'{t}{i}'] for t in TALES for i in (1, 2, 3)}
 # noto: soft-ice-cream ice-cream bucket seedling sunflower sun cloud balloon crescent-moon adhesive-bandage red-heart
