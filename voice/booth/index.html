@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ההקלטות של פטפוטים</title>
+<meta name="claude:search" content="A private recording booth for the 523 picture cards of the Hebrew vocabulary app פטפוטים. Hold a big button and say what is under the picture; every recording is saved here, so that Claude can prepare the app's ready-made voice from it.">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#bfe3f5,#17354a);--bg:light-dark(#fff8ec,#14181d);--tile:light-dark(#fff,#20262d);--ink:light-dark(#2f3440,#eef1f4);--soft:light-dark(#5d6470,#b3bcc6);--line:light-dark(#e9dfce,#353d46);--green:light-dark(#3a7d44,#4f9e5b);--red:light-dark(#d8432f,#f0705e);--blue:light-dark(#2f73b8,#4c93db)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.5 ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15}
+h2{font-size:21px}
+.edge{padding-inline:max(18px,calc(50vw - 590px))}
+header{padding-block:26px 22px;background:var(--sky)}
+header p{margin-top:8px;max-width:60ch}
+.meter{height:12px;margin-top:16px;border-radius:6px;background:color-mix(in srgb,var(--tile) 70%,transparent);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:6px;background:var(--green);transition:width .3s}
+.total{margin-top:6px;font-weight:700}
+main{padding-block:24px 60px}
+main>*+*{margin-top:22px}
+.soft{color:var(--soft)}
+.tile{display:block;width:100%;padding:18px;border:0;border-radius:22px;background:var(--tile);box-shadow:0 1px 6px rgb(40 50 70/.14);text-align:start}
+.first{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center}
+.six{display:flex;flex-wrap:wrap;gap:10px;grid-column:1/-1}
+.pic{display:block;aspect-ratio:1;border-radius:14px;background-color:#fff;background-repeat:no-repeat}
+.six .pic{width:84px}
+.button{min-height:52px;padding:8px 24px;border:1px solid var(--line);border-radius:26px;background:var(--tile);font-weight:700}
+.button.go{border-color:var(--green);background:var(--green);color:#fff}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.groups .tile{display:grid;grid-template-columns:72px minmax(0,1fr);gap:2px 14px;align-items:center}
+.groups .pic{width:72px;grid-row:span 2}
+.groups b{align-self:end;font-size:19px}
+.groups small{align-self:start;color:var(--soft);font-size:16px}
+.groups .full small{color:var(--green);font-weight:700}
+.tips{margin:12px 0 0;padding:0 22px 0 0;display:grid;gap:6px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding-block:10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.top b{font-size:20px}
+.top .kept{margin-inline-start:auto;color:var(--soft);font-size:16px}
+.kept.wait{color:var(--red);font-weight:700}
+.round{width:50px;height:50px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--tile);font-size:21px;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.grid button{position:relative;padding:7px;border:2px solid transparent;border-radius:18px;background:var(--tile);box-shadow:0 1px 5px rgb(40 50 70/.14);font-weight:700;font-size:16px;line-height:1.25}
+.grid .pic{margin-bottom:6px}
+.grid .done{border-color:var(--green)}
+.grid .done::after{content:'✓';position:absolute;top:-8px;inset-inline-start:-8px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--green);color:#fff}
+#say{display:flex;flex-direction:column;min-height:100dvh}
+.studio{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px 40px;align-items:center;padding-block:18px}
+.card{display:grid;justify-items:center;gap:12px;text-align:center}
+.card .pic{width:min(100%,52dvh);border-radius:24px;box-shadow:0 1px 8px rgb(40 50 70/.18);overflow:hidden}
+.card img{display:block;width:100%;height:100%}
+.card strong{font-size:clamp(30px,4.6vw,46px);line-height:1.15}
+.rec{display:grid;justify-items:center;gap:14px;text-align:center}
+.rec p{min-height:3em;display:grid;place-items:center;font-size:18px;font-weight:700;max-width:30ch}
+.rec p.bad{color:var(--red)}
+#mic{width:min(210px,46vw);aspect-ratio:1;display:grid;place-items:center;padding:0;border:12px solid color-mix(in srgb,var(--blue) 22%,transparent);background-clip:padding-box;border-radius:50%;background-color:var(--blue);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#mic svg{width:42%;pointer-events:none}
+#mic.on{background-color:var(--red);border-color:color-mix(in srgb,var(--red) 30%,transparent)}
+#mic.wait{opacity:.6}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.bottom{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:12px;background:var(--tile);border-top:1px solid var(--line)}
+.bottom .soft{margin-inline-start:auto}
+.keys{display:none;color:var(--soft);font-size:16px}
+@media(hover:hover) and (pointer:fine) and (min-width:900px){.keys{display:inline}}
+.switch{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
+.switch input{width:24px;height:24px;accent-color:var(--green)}
+.note{padding:16px 18px;border-radius:18px;background:var(--tile);border:2px solid var(--red);display:grid;gap:10px;justify-items:start}
+.note.good{border-color:var(--green)}
+@media(max-width:760px){.studio{grid-template-columns:1fr;gap:10px;padding-block:12px}.card .pic{width:min(100%,32dvh)}.first{grid-template-columns:1fr}.six .pic{width:64px}#mic{width:150px}.rec p{min-height:2.6em;font-size:17px}.bottom .soft{display:none}}
+@media(max-height:560px){.card .pic{width:min(100%,50dvh)}#mic{width:130px}.studio{padding-block:8px}}
+</style>
+</head>
+<body>
+<section id="home" hidden>
+  <header class="edge">
+    <h1>ההקלטות של פטפוטים</h1>
+    <p>הקול הזה יישמע אצל כל מי שלא מקליט בעצמו. הכול נשמר מיד, ואפשר לעצור ולהמשיך בכל זמן.</p>
+    <div class="meter"><i id="bar"></i></div>
+    <p class="total" id="total"></p>
+  </header>
+  <main class="edge">
+    <div class="note" id="trouble" role="status" hidden></div>
+    <div class="tile first" id="first"></div>
+    <div class="tile">
+      <h2>לפני שמתחילים</h2>
+      <ul class="tips">
+        <li><b>חדר שקט</b> עם ספה או וילון, בלי מזגן ומאוורר.</li>
+        <li><b>20 ס"מ מהמיקרופון,</b> ואותו מרחק כל הזמן. לא נוגעים במכשיר בזמן שמדברים.</li>
+        <li><b>ברור ורגוע,</b> כמו שמדברים אל ילד, ובלי להגזים.</li>
+        <li><b>מחכים ל"עכשיו!"</b> ואז אומרים בדיוק את מה שכתוב.</li>
+      </ul>
+    </div>
+    <h2>כל הכרטיסיות</h2>
+    <p class="soft" id="advice"></p>
+    <div class="groups" id="groups"></div>
+  </main>
+</section>
+
+<section id="list" hidden>
+  <div class="top edge"><button type="button" class="round" id="list-back" aria-label="חזרה">→</button><b id="list-name"></b><button type="button" class="button go" id="list-go" style="margin-inline-start:auto"></button></div>
+  <main class="edge"><div class="grid" id="grid"></div></main>
+</section>
+
+<section id="say" hidden>
+  <div class="top edge"><button type="button" class="round" id="say-back" aria-label="חזרה לרשימה">→</button><b id="say-name"></b><span class="kept" id="kept" role="status"></span></div>
+  <div class="studio edge">
+    <div class="card"><div class="pic" id="art"></div><strong id="label"></strong></div>
+    <div class="rec">
+      <p id="word" role="status"></p>
+      <div class="note" id="help" hidden><span>בתוך האפליקציה של Claude המיקרופון לא עובד. פותחים את הדף ב-Safari או ב-Chrome, מתחברים לאותו חשבון, ומאשרים את המיקרופון.</span><button type="button" class="button" id="copy">להעתיק את הקישור</button></div>
+      <button type="button" id="mic" aria-label="הקלטה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg></button>
+      <div class="row"><button type="button" class="button" id="hear">השמעה</button><button type="button" class="button" id="prev">הקודמת</button><button type="button" class="button" id="next">לבאה</button></div>
+    </div>
+  </div>
+  <div class="bottom edge"><label class="switch"><input type="checkbox" id="auto" checked> להשמיע, ולעבור לבד לבאה</label><span class="keys">במחשב: <b>רווח</b> במקום הכפתור, <b>חצים</b> כדי לעבור</span><span class="soft" id="soon"></span></div>
+</section>
+<script type="module" src="booth.js"></script>
+</body>
+</html>
