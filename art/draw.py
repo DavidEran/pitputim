@@ -35,6 +35,9 @@ if __name__ == '__main__':
         draw = find(base)
         noto.used = people._n = 0  # The names inside a picture don't depend on what was drawn before it.
         if not draw: print('not drawn yet:', name); continue
+        kid.drawn.clear()
         save('cards', name, draw())
+        # The name says "ילד" or "ילדה", so the picture has to show one.
+        if 'form' in card and ({'short'} == set(kid.drawn)) != (card['form'] == 'm'): sys.exit(f'{name} shows the wrong child: {kid.drawn}')
     for place in places.ALL:
         if not only or place.__name__ in only: save('places', place.__name__, place())

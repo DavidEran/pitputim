@@ -11,6 +11,8 @@ LOOKS = {  # what replaces the default skin, shadow, outline, hair, dark hair, l
 }
 # The other form of a verb is drawn with another child: other hair, skin and hair color.
 other = {'hair': None}
+# The hair of everybody in the picture, so that draw.py can tell a boy from a girl.
+drawn = []
 NEXT_LOOK = {'brown': 'tan', 'tan': 'fair', 'fair': 'dark-hair', 'dark-hair': 'deep', 'deep': 'brown'}
 def look(name, body):
     """Gives the child in `body` other skin and hair colors."""
@@ -39,7 +41,7 @@ def bend(a,j,b,ra,rj,rb):
     return [(*a,ra),(m(a[0],j[0],.6),m(a[1],j[1],.6),m(ra,rj,.6)),(m(a[0],j[0],.94)*.9+b[0]*.1*.5+j[0]*.05,m(a[1],j[1],.94)*.9+b[1]*.1*.5+j[1]*.05,rj),(m(j[0],b[0],.4),m(j[1],b[1],.4),m(rj,rb,.35)),(*b,rb)]
 
 def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow=''):
-    hair=other['hair'] or hair; dx=yaw*13; g=grad([(0,HL),(.5,HR),(1,HD)]); o=behind=''; T=f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})'
+    hair=other['hair'] or hair; drawn.append(hair); dx=yaw*13; g=grad([(0,HL),(.5,HR),(1,HD)]); o=behind=''; T=f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})'
     strand=lambda *q:ln(spl(list(q),False),HD,2,.4)
     if hair=='pigtails':
         for m in(-1,1):
@@ -142,7 +144,7 @@ class Body:
 # ---------- Seen from the side, and hands that hold something ----------
 def profile(x, y, s=1, rot=0, hair='short', mouth='smile', eyes='open', swing=0, brow=''):
     """A head from the side, facing right. For what goes in or out of the mouth."""
-    hair = other['hair'] or hair; g = grad([(0, HL), (.5, HR), (1, HD)]); o = ''
+    hair = other['hair'] or hair; drawn.append(hair); g = grad([(0, HL), (.5, HR), (1, HD)]); o = ''
     strand = lambda *q: ln(spl(list(q), False), HD, 2, .4)
     if hair == 'pony':
         d = limb([(-44, -36, 14), (-72, -38, 19), (-96, -12, 18), (-106, 24, 10), (-106, 42, 3)])

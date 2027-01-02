@@ -46,7 +46,7 @@ def eat():
     spoon = ln(f'M{m[0] + 9} {m[1] + 1}L{hand_at[0] + 16} {hand_at[1] + 7}', '#8F979D', 5) + el(m[0] + 1, m[1] - 2, 12, 6, '#C6CCD2', f'transform="rotate(16 {m[0] + 1} {m[1] - 2})" stroke="#8F979D" stroke-width="1.5"') + el(m[0], m[1] - 4, 9, 4.2, '#F0A445')
     far = sleeve_arm(b, (bx - 47, by + 18), C, 1, 'open', True, hang=-30, l1=56, l2=62)
     near = bare_arm(b.at(b.n - 19, -3), (hand_at[0] - 8, hand_at[1] + 9), C, 1, 60, 58)
-    body = chair + lap + b.neck() + b.shirt(C) + profile(*H, 1, 4, 'short', 'open', 'open') + table + far + bowl + steam(bx, by - 16) + near + back + spoon + front
+    body = chair + lap + table + far + b.neck() + b.shirt(C) + profile(*H, 1, 4, 'pony', 'open', 'open') + bowl + steam(bx, by - 16) + near + back + spoon + front
     return svg(look('deep', view(body, '#F4EFE4', 1.78, 22, 66)))
 
 def drink():

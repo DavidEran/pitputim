@@ -29,7 +29,7 @@ The stickers in `stickers/` are drawings from Noto as they are. The same script 
 
 ## Drawing
 
-`python3 art/draw.py` writes every picture to `art/cards/` and the places of the album to `art/places/`. `python3 art/draw.py cat dog city` writes only the ones named.
+`python3 art/draw.py` writes every picture to `art/cards/` and the places of the album to `art/places/`. `python3 art/draw.py cat dog city` writes only the ones named. It stops if a card that says "ילד" shows a girl, or the other way around.
 
 - `lib.py`: shapes and shading. `noto.py`: a drawing from Noto, whole or in part, in other colors.
 - `things.py`: a table with one line per thing, and the things that are drawn here. `nouns.py`, `body.py`: older ones.
