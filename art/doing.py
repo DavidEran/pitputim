@@ -305,7 +305,7 @@ def comb():
     C = PURPLE; b = Body((158, 430), 0, 41, 200); H = b.at(b.n + 60); short = other['hair'] == 'short'; c = (H[0] + 47, H[1] - 50) if short else (H[0] + 57, H[1] - 24); r = -30 if short else -9
     cm = grp(rc(-4, -40, 11, 80, 4.5, '#E0665A') + ''.join(rc(-20, -38 + i * 7, 18, 3.2, 1.6, '#E0665A') for i in range(9)) + rc(-2, -37, 3, 72, 1.5, '#fff', 'opacity=".4"'), f'translate({c[0]} {c[1]}) rotate({r})')
     h = (c[0] - 52 * math.sin(math.radians(r)) + 2, c[1] + 52 * math.cos(math.radians(r))); back, front = grip(*h, r, 1, 1)
-    return svg(look('tan', view(b.neck() + b.shirt(C) + head(*H, 1.04, -5, 0, 'long', 'smile') + arm(b.at(b.n - 18, -34), 100, 96, C)[0] + bare_arm(b.at(b.n - 19, 35), (h[0] + 9, h[1] + 12), C, 1, 62, 66) + back + cm + front, '#F6EDE3', 1.86, 0, 84)))
+    return svg(look('tan', view(b.neck() + b.shirt(C) + head(*H, 1.04, -5, 0, 'long', 'smile') + arm(b.at(b.n - 18, -34), 100, 96, C)[0] + bare_arm(b.at(b.n - 19, 35), (h[0] + 9, h[1] + 12), C, 1, 62, 66) + back + cm + front, '#F6EDE3', 1.86, 0, 66 if short else 84)))
 
 def laugh():
     C = RED; b = Body((160, 430), 0, 42, 200); H = b.at(b.n + 58, -4); back, front = around(b, C, ((140, 334), (180, 322)), 66, 62, 36, .98)
@@ -313,7 +313,7 @@ def laugh():
     return svg(look('fair', view(ha + b.neck() + b.shirt(C) + head(*H, 1.04, -8, 0, 'short', 'laugh', 'happy') + back + front, '#FCF3DC', 1.86, 0, 84)))
 
 def pet():
-    return svg(GRASS(500) + shadow(176, 550, 90, 9) + shadow(410, 556, 120, 9) + grp(art(nouns.dog), 'translate(226 218) scale(.58)') + fig(178, 554, 'deep', RED, NAVY, 'short', 1.04, legs='step', yaw=.6, lean=14, rot=8, L=(146, -254), R=(120, -246), hangs=(16, 20), long=(78, 72), kinds=('rest', 'rest')) + icon('red-heart', 380, 206, 50, -12) + icon('red-heart', 440, 176, 34, 10))
+    return svg(GRASS(500) + shadow(176, 550, 90, 9) + grp(art(nouns.dog), 'translate(226 218) scale(.58)') + fig(178, 554, 'deep', RED, NAVY, 'short', 1.04, legs='step', yaw=.6, lean=14, rot=8, L=(146, -254), R=(120, -246), hangs=(16, 20), long=(78, 72), kinds=('rest', 'rest')) + icon('red-heart', 380, 206, 50, -12) + icon('red-heart', 440, 176, 34, 10))
 
 def push():
     C = PURPLE; b = Body((190, 372), 32, 36); H = b.at(b.n + 56, 8); X = 352; w = grad([(0, '#D2A46C'), (1, '#B98850')])
