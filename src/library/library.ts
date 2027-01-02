@@ -5,6 +5,8 @@ import type { Category, VerbForm, WordKind } from '../db/types'
 export interface LibraryCard {
   id: string
   label: string
+  /** Verbs and feelings: the word without who it is about. It was the whole label until 1.10. */
+  word?: string
   category: Category
   /** The id of the opposite adjective. */
   opposite?: string

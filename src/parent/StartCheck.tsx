@@ -21,7 +21,7 @@ import {
 import { loadClips } from '../game/media'
 import { paintsOf } from '../game/players'
 import { PAINT } from '../theme/paint'
-import { askAbout, thing } from '../ui/ask'
+import { askAbout, thing, wordItself } from '../ui/ask'
 import { ChildRacer } from '../ui/ChildRacer'
 import { Confetti } from '../game/Confetti'
 import { EarIcon } from '../ui/icons'
@@ -265,7 +265,7 @@ export function AgainPage({ data, nav }: PageProps) {
           </span>
           <div className="start-say-side">
             <p className="note">
-              {thing(word.info.word)}: {word.info.word.label}. גם אם זה יצא קצת אחרת, זה נחשב.
+              {thing(word.info.word)}: {wordItself(word.info.word)}. גם אם זה יצא קצת אחרת, זה נחשב.
             </p>
             {SAID.map(({ value, text }) => (
               <button key={value} type="button" className="button wide" onClick={() => setSaid([...said, { key: word.key, how: value }])}>

@@ -2,6 +2,7 @@ import type { GoalId, Settings, SignId, Start, StartAnswers } from '../db/types'
 import { isSentence } from '../engine/shown'
 import { findings, formOf, goalOf, inScene, stateOf, type Book, type Lesson, type StartWord } from '../engine/start'
 import { SCENES, type Scene } from '../library/scenes'
+import { wordItself } from '../ui/ask'
 
 /** The words of "where do we start?" (spec §10.6). Nothing here says "he" or "she": the app doesn't ask. */
 
@@ -66,7 +67,7 @@ export const sceneName = (answers: Pick<StartAnswers, 'scenes'>): string =>
 export function atHome(goal: GoalId, answers: Pick<StartAnswers, 'scenes'>, fresh: StartWord[], forms: Settings['verbForms']): string {
   const scenes = scenesOf(answers)
   const names = fresh.map(inScene)
-  const label = (w: StartWord) => w.info.word.label
+  const label = (w: StartWord) => wordItself(w.info.word)
   const of = (category: string) => fresh.filter((w) => w.info.word.category === category)
   if (goal === 'understand') {
     const word = of('noun')[0] ?? fresh[0]

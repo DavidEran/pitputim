@@ -1,15 +1,15 @@
 import { tooClose } from './label'
 import { pickBoard } from './pick'
 import { sortByKeys, type Rng } from './random'
-import { inPicture } from './shown'
+import { inPicture, isAlone } from './shown'
 import type { Snapshot, WordInfo } from './snapshot'
 
 /** Bubbles (spec §9, G8): the pictures that float at once. */
 export const IN_THE_AIR = 4
 
-/** The next word to say: one that was not asked yet if possible, and not the bubble that has only just come up. */
+/** The next word to say: one that was not asked yet if possible, not the bubble that has only just come up, and not the only boy. */
 export function nextTarget(air: WordInfo[], newcomer: WordInfo | undefined, asked: Set<string>, rng: Rng): WordInfo {
-  return sortByKeys(air, (w) => [w === newcomer ? 1 : 0, asked.has(w.word.id) ? 1 : 0], rng)[0]
+  return sortByKeys(air, (w) => [w === newcomer ? 1 : 0, asked.has(w.word.id) ? 1 : 0, isAlone(w, air) ? 1 : 0], rng)[0]
 }
 
 /** The word that comes up instead of a popped one. `others` stay in the air. */

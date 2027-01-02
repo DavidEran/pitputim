@@ -4,7 +4,7 @@ import { SCENES } from '../library/scenes'
 import { besideSentence, layOut, nextPosition } from './cards'
 import { apart, sameLabel, tooClose } from './label'
 import { shuffle, sortByKeys, type Rng } from './random'
-import { inPicture, isSentence } from './shown'
+import { inPicture, isCompany, isSentence } from './shown'
 import { fitsForm, type Snapshot, type WordInfo } from './snapshot'
 import type { StoryInfo } from './stories'
 
@@ -62,7 +62,7 @@ export function wordBook(s: Snapshot): Book {
   const book: Book = new Map()
   for (const card of LIBRARY) {
     // A photo with the same name will be one word with the drawing, so what is known about it holds.
-    const info = drawn.get(card.id) ?? there.find((w) => !used.has(w) && sameLabel(w.word, card) && (!card.form || !w.word.form || w.word.form === card.form))
+    const info = drawn.get(card.id) ?? there.find((w) => !used.has(w) && (sameLabel(w.word, card) || (card.word !== undefined && sameLabel(w.word, { label: card.word }))) && (!card.form || !w.word.form || w.word.form === card.form))
     if (info) used.add(info)
     book.set(card.id, { key: card.id, info: info ?? made(card), card })
   }
@@ -362,9 +362,10 @@ export function picturesFor(target: StartWord, words: StartWord[], book: Book, f
   const others = [...new Set([...words, ...[...book.values()].filter((w) => w.card && fitsForm(w.info.word, formOf(forms)))])].filter(
     (w) => w.key !== target.key && isSentence(w.info.word) === sentence && !tooClose(w.info.word, target.info.word),
   )
+  const company = new Set(others.filter((w) => isCompany(target.info, w.info)))
   const order = sortByKeys(
     others,
-    (w) => [inPicture(w.info, target.info) ? 1 : 0, w.info.word.category === target.info.word.category ? 0 : 1, near.has(w) ? 0 : 1],
+    (w) => [inPicture(w.info, target.info) ? 1 : 0, company.size && !company.has(w) ? 1 : 0, w.info.word.category === target.info.word.category ? 0 : 1, near.has(w) ? 0 : 1],
     rng,
   )
   const beside = new Set(sentence ? besideSentence(target.info, order.map((w) => w.info), CHECK.pictures - 1, true) : [])

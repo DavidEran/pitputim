@@ -3,7 +3,7 @@ import { CardImage, ChoiceRow, EarButton } from '../game/Choices'
 import type { Game } from '../game/GameScreen'
 import type { Run } from '../game/run'
 import { useStore } from '../game/store'
-import { thing } from '../ui/ask'
+import { thing, wordItself } from '../ui/ask'
 import { Listener } from '../ui/Listener'
 import { createMissing } from './missingScript'
 
@@ -53,7 +53,7 @@ export function missingGame(run: Run): Game {
                   ) : (
                     <>
                       <b>רמז:</b> אומרים רק את תחילת {covered && thing(covered)}
-                      {covered?.label && <b> "{covered.label}"</b>}
+                      {covered?.label && <b> "{wordItself(covered)}"</b>}
                     </>
                   )}
                 </p>

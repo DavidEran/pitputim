@@ -1,6 +1,6 @@
 import type { Word } from '../db/types'
 import { baseOf, LIBRARY, libraryCard } from '../library/library'
-import { normalizeLabel, saysToo, tooClose } from './label'
+import { normalizeLabel, saysToo, tooClose, whoIn } from './label'
 import type { WordInfo } from './snapshot'
 
 /** What the library knows, by the name of the word. It holds for a photo with the same name too: whoever "kicks", kicks a ball. */
@@ -24,18 +24,20 @@ const SCALES = [COLOR, 'איך מרגישים פה?']
 
 const library = new Map<string, Known>()
 for (const card of LIBRARY) {
-  const { label, category, kind, parts, ask, shows = [] } = card
-  const before = library.get(normalizeLabel(label))
+  const { label, word = label, category, kind, parts, ask, shows = [] } = card
   const there = shows.map((id) => libraryCard(id)!)
-  library.set(normalizeLabel(label), {
-    category,
-    kind,
-    parts,
-    scale: ask && SCALES.includes(ask) ? ask : undefined,
-    cards: [...(before?.cards ?? []), baseOf(card)],
-    facts: new Set([...(before?.facts ?? []), baseOf(card), ...(parts ?? []), ...there.map(baseOf)]),
-    names: [...(before?.names ?? []), ...there.map((c) => c.label)],
-  })
+  for (const name of new Set([label, word].map(normalizeLabel))) {
+    const before = library.get(name)
+    library.set(name, {
+      category,
+      kind,
+      parts,
+      scale: ask && SCALES.includes(ask) ? ask : undefined,
+      cards: [...(before?.cards ?? []), baseOf(card)],
+      facts: new Set([...(before?.facts ?? []), baseOf(card), ...(parts ?? []), ...there.map(baseOf)]),
+      names: [...(before?.names ?? []), ...there.map((c) => c.word ?? c.label)],
+    })
+  }
 }
 const known = ({ label }: Pick<Word, 'label'>): Known | undefined => library.get(normalizeLabel(label))
 
@@ -82,6 +84,27 @@ function shows(a: WordInfo, b: WordInfo): boolean {
  * in "לובש מעיל", and "לובש" is in "לובשת".
  */
 export const inPicture = (a: WordInfo, b: WordInfo): boolean => shows(a, b) || shows(b, a)
+
+// ---------- Who is in the picture? ----------
+
+const SOMEBODY = { m: 'boy', f: 'girl' } as const
+
+/**
+ * Whether the name of `target` gives it away among these pictures: "a boy sleeps" can be
+ * found by "a boy" alone, if there is no other boy. Then nobody has to know what sleeping is.
+ */
+export const isAlone = (target: WordInfo, others: WordInfo[]): boolean => {
+  const who = whoIn(target.word.label)
+  return who !== undefined && !others.some((w) => isCompany(target, w, who))
+}
+
+/** Somebody else of the same kind, who does something else. */
+export const isCompany = (target: WordInfo, w: WordInfo, who = whoIn(target.word.label)): boolean =>
+  who !== undefined &&
+  w.word.id !== target.word.id &&
+  !tooClose(w.word, target.word) &&
+  (whoIn(w.word.label) === who || !!known(w.word)?.facts.has(SOMEBODY[who])) &&
+  !inPicture(w, target)
 
 /** The first `count` words, without two of which one is in the picture of the other, as long as there are others. */
 export function withoutDoubles(words: WordInfo[], count: number): WordInfo[] {

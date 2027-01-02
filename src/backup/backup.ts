@@ -1,8 +1,8 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { db, SCHEMA_VERSION } from '../db/db'
 import { addReadyStories } from '../db/store'
-import { migrateV1, type TablesV1 } from '../db/migrate'
-import type { StoredBlob } from '../db/types'
+import { migrateV1, renameWho, type TablesV1 } from '../db/migrate'
+import type { StoredBlob, Word, WordImage } from '../db/types'
 import { dayKey } from '../engine/days'
 
 /**
@@ -126,6 +126,10 @@ export function readBackup(bytes: Uint8Array): { ok: true; backup: Backup } | { 
     data.schemaVersion === 1
       ? (migrateV1(data.tables as unknown as TablesV1) as unknown as BackupData['tables'])
       : data.tables
+  if (data.schemaVersion < 3) {
+    const renamed = new Map(renameWho(tables.words as unknown as Word[], tables.images as unknown as WordImage[]).map((w) => [w.id, w]))
+    tables.words = tables.words.map((w) => (renamed.get(w.id as string) as unknown as typeof w) ?? w)
+  }
   return { ok: true, backup: { createdAt: data.createdAt, counts: count(tables, blobs), tables, blobs } }
 }
 

@@ -45,7 +45,7 @@ describe('cards', () => {
     const ids = await store.addPhotos(set.id, [{ photo: new Blob(['x']) }, { photo: new Blob(['y']) }])
     expect((await db.sets.get(set.id))!.wordIds).toEqual(ids)
     expect((await db.words.bulkGet(ids)).map((w) => w!.label)).toEqual(['', ''])
-    expect(await store.findByLabel('')).toBeUndefined()
+    expect(await store.findByLabel({ label: '' })).toBeUndefined()
   })
 
   test('a photo joins a word that is already there, with its recording', async () => {
@@ -161,7 +161,7 @@ describe('cards', () => {
     const set = await store.createSet('a')
     const [he, she] = await store.addLibraryCards(set.id, [card('drink'), card('drink_f')])
     expect(he).not.toBe(she)
-    expect(await db.words.get(she)).toMatchObject({ label: 'שותה', form: 'f', verb: 'drink' })
+    expect(await db.words.get(she)).toMatchObject({ label: 'ילדה שותה', form: 'f', verb: 'drink' })
   })
 
   test('a drawing of a verb makes the photo it joins a verb', async () => {
@@ -169,7 +169,12 @@ describe('cards', () => {
     const [id] = await store.addPhotos(set.id, [{ photo: new Blob(['x']) }])
     await store.updateWord(id, { label: 'שותה' })
     expect(await store.addLibraryCards(set.id, [card('drink')])).toEqual([id])
-    expect(await db.words.get(id)).toMatchObject({ category: 'verb', form: 'm', verb: 'drink' })
+    // The family calls it "drinks", and so it stays.
+    expect(await db.words.get(id)).toMatchObject({ label: 'שותה', category: 'verb', form: 'm', verb: 'drink' })
+    // "A boy rides a bicycle" was only "rides" before.
+    await store.updateWord(id, { label: 'רוכב' })
+    expect(await store.findByLabel(card('ride'))).toMatchObject({ id })
+    expect(await store.findByLabel(card('ride_f'))).toBeUndefined()
   })
 
   test('a word has one opposite, linked both ways', async () => {

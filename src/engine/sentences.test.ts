@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import { LIBRARY, libraryCard } from '../library/library'
+import { nextTarget } from './bubbles'
 import { pickDistractors } from './cards'
-import { differsIn, distance, inPicture, wrongAbout } from './shown'
+import { apart, sameLabel, tooClose, whoIn, withoutWho } from './label'
+import { darkWall } from './light'
+import { differsIn, distance, inPicture, isAlone, wrongAbout } from './shown'
 import { child, ids, seeded, snapshot, trial, word, type TestWord } from './testData'
 import { trueFalseTrials } from './trueFalse'
 
@@ -126,6 +129,73 @@ test('a wrong sentence in True or False is almost right', () => {
     expect(wrong.length).toBe(4)
     for (const t of wrong) expect(distance(t.card.word, t.spoken.word)).toBe(1)
   }
+})
+
+describe('"a boy sleeps" is not found by "a boy" alone', () => {
+  const who = (id: string) => (libraryCard(id)!.form ?? 'nobody')
+  const things = ['cup', 'key', 'car', 'tree']
+  const mix = [...things, 'run_m', 'jump', 'cry_m', 'run', 'jump_f', 'cry']
+
+  test('other boys stand next to him first', () => {
+    for (const known of [{}, { knownSince: 1 }]) {
+      const s = snapshot({ words: [drawn('stand', known), ...mix.map((id) => drawn(id, { knownSince: 1 }))] }, both)
+      for (const rng of rngs) {
+        expect(pickDistractors(s.info.get('stand')!, s.inPlay, 3, rng).map((w) => who(w.word.id))).toEqual(['m', 'm', 'm'])
+        expect(pickDistractors(s.info.get('stand')!, s.inPlay, 1, rng).map((w) => who(w.word.id))).toEqual(['m'])
+      }
+    }
+    // With nobody like him in play there are still pictures enough.
+    const alone = of(['stand', ...things, 'run'])
+    for (const rng of rngs) expect(pickDistractors(alone.info.get('stand')!, alone.inPlay, 3, rng)).toHaveLength(3)
+  })
+
+  test('a new word may stand next to him too, and one place is left for a boy', () => {
+    const s = snapshot({ words: [drawn('stand'), drawn('cup'), drawn('run_m', { knownSince: 1 }), drawn('key', { knownSince: 1 })] }, both)
+    for (const rng of rngs) {
+      expect(ids(pickDistractors(s.info.get('stand')!, s.inPlay, 2, rng))).toEqual(['cup', 'run_m'])
+      expect(ids(pickDistractors(s.info.get('stand')!, s.inPlay, 1, rng))).toEqual(['run_m'])
+    }
+  })
+
+  test('a feeling needs company too, and a thing does not', () => {
+    const s = of(['angry', 'run_m', 'big', 'full', 'cup'], { knownSince: 1 })
+    for (const rng of rngs) expect(ids(pickDistractors(s.info.get('angry')!, s.inPlay, 1, rng))).toEqual(['run_m'])
+    expect(isAlone(s.info.get('cup')!, [])).toBe(false)
+    expect(isAlone(s.info.get('angry')!, [s.info.get('big')!, s.info.get('cup')!])).toBe(true)
+  })
+
+  test('on a dark wall, and among bubbles', () => {
+    const s = of([...things, 'hat', 'dog', 'stand', 'run_m'], { knownSince: 1 })
+    for (const rng of rngs) {
+      const { words, ask } = darkWall(s, new Set(['run_m', ...things.slice(0, 2)]), rng)
+      expect(new Set(words).size).toBe(6)
+      for (const w of words.slice(0, ask)) expect(isAlone(w, words), w.word.id).toBe(false)
+      const air = ['cup', 'key', 'stand'].map((id) => s.info.get(id)!)
+      expect(nextTarget(air, undefined, new Set(), rng).word.id).not.toBe('stand')
+      // When all the others were asked, he is asked after all.
+      expect(nextTarget(air, undefined, new Set(['cup', 'key']), rng).word.id).toBe('stand')
+    }
+  })
+
+  test('a wrong "a boy sleeps" is said about a boy, as long as there are enough of them', () => {
+    const s = of(['stand', 'run_m', 'cry_m', 'jump', 'cup', 'key', 'car'], { knownSince: 1 })
+    const wrong = rngs.flatMap((rng) => trueFalseTrials(s.inPlay, 8, rng)).filter((t) => !t.expected)
+    const easy = wrong.filter((t) => t.spoken.word.verb && !t.card.word.verb)
+    expect(easy.length).toBeLessThan(wrong.length / 8)
+  })
+
+  test('the word by itself is still the same word', () => {
+    expect([whoIn('ילד ישן'), whoIn('ילדה ישנה'), whoIn('ילד'), whoIn('הילד ישן'), whoIn('ישן')]).toEqual(['m', 'f', undefined, undefined, undefined])
+    expect([withoutWho('ילדה רוכבת על אופניים'), withoutWho('ילד'), withoutWho('כלב')]).toEqual(['רוכבת על אופניים', 'ילד', 'כלב'])
+    const s = snapshot({ words: [drawn('sleep'), word('photo', { label: 'ישן' }), word('ride', { label: 'רוכב' }), drawn('bicycle')] }, both)
+    const [sleep, photo, rides, bicycle] = ['sleep', 'photo', 'ride', 'bicycle'].map((id) => s.info.get(id)!)
+    expect(tooClose(sleep.word, photo.word)).toBe(true)
+    expect(apart([sleep, photo])).toHaveLength(1)
+    // What the library knows about "rides" holds for the old name too: there is a bicycle.
+    expect(inPicture(rides, bicycle)).toBe(true)
+    // "A boy" and "a girl" who drink are two words, and two sentences about them are two sentences.
+    expect(sameLabel({ label: 'הילד בונה מגדל' }, { label: 'הילדה בונה מגדל' })).toBe(false)
+  })
 })
 
 test('feelings come in the form that is practiced, like verbs', () => {

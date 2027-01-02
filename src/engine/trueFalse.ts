@@ -1,5 +1,5 @@
 import { shuffle, sortByKeys, type Rng } from './random'
-import { distance, isSentence, wrongAbout } from './shown'
+import { distance, isAlone, isSentence, wrongAbout } from './shown'
 import type { WordInfo } from './snapshot'
 
 export interface TrueFalseTrial {
@@ -36,7 +36,9 @@ export function trueFalseTrials(known: WordInfo[], count: number, rng: Rng): Tru
     const others = wanted ? [] : known.filter((w) => wrongAbout(card, w) !== null)
     // A wrong sentence is one that is almost right.
     const far = (w: WordInfo) => (isSentence(card.word) && isSentence(w.word) ? distance(card.word, w.word) : 9)
-    const [spoken] = sortByKeys(others, (w) => [wrongAbout(card, w)!, far(w), used.get(w) ?? 0], rng)
+    // "A boy sleeps" about a picture without a boy is too easy. It may come when the better ones were used.
+    const easy = (w: WordInfo) => (isAlone(w, [card]) ? 1 : 0)
+    const [spoken] = sortByKeys(others, (w) => [wrongAbout(card, w)!, far(w), (used.get(w) ?? 0) + easy(w), easy(w)], rng)
     // Without a word that is wrong here, the answer is yes.
     if (!spoken) return { card, expected: true, spoken: card }
     used.set(spoken, (used.get(spoken) ?? 0) + 1)

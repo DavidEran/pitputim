@@ -1,4 +1,5 @@
 import { dayKey } from '../engine/days'
+import { normalizeLabel } from '../engine/label'
 import { LENGTHS } from '../engine/length'
 import { LIBRARY } from '../library/library'
 import {
@@ -34,6 +35,20 @@ export function settingsOf({ findWordsPerRun = 0, raceSquares: _, racer, ...stor
     racers: racer === 'surprise' ? [...WORLD_IDS] : racer ? [racer] : [],
     ...stored,
   }
+}
+
+/**
+ * Version 3: a verb and a feeling say who it is about, "ילד ישן" and not only "ישן". A word that
+ * somebody recorded keeps its name, since that is what is heard, and so does one with a name of its own.
+ * Returns only the words that change. Used by the database upgrade and for older backups.
+ */
+export function renameWho(words: Word[], images: WordImage[]): Word[] {
+  const cards = new Map(LIBRARY.map((c) => [c.id, c]))
+  const cardOf = new Map(images.flatMap((i) => (i.libraryId ? [[i.wordId, cards.get(i.libraryId)] as const] : [])))
+  return words.flatMap((w) => {
+    const card = cardOf.get(w.id)
+    return card?.word && !w.audioClipId && normalizeLabel(w.label) === card.word ? [{ ...w, label: card.label }] : []
+  })
 }
 
 /**

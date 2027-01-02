@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 /** What a family does, step by step. */
 
 /** The six words of "start now", and the name of each drawing. */
-export const WORDS: Record<string, string> = { כלב: 'dog', אוכל: 'eat_m', אוטו: 'car', קופץ: 'jump', כדור: 'ball', ישן: 'sleep' }
+export const WORDS: Record<string, string> = { כלב: 'dog', 'ילד אוכל': 'eat_m', אוטו: 'car', 'ילד קופץ': 'jump', כדור: 'ball', 'ילד ישן': 'sleep' }
 
 /** The games ignore a tap that comes right after a change, since children tap twice. */
 const SETTLE_MS = 500

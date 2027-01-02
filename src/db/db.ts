@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import { DB_NAME } from '../platform/address'
-import { migrateV1, type TablesV1 } from './migrate'
+import { migrateV1, renameWho, type TablesV1 } from './migrate'
 import type {
   CardSet,
   Child,
@@ -16,7 +16,7 @@ import type {
 } from './types'
 
 /** Also written into backups. A change to the stored data adds a Dexie version and a step in migrate.ts. */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 export class PitputimDb extends Dexie {
   children!: EntityTable<Child, 'id'>
@@ -67,6 +67,11 @@ export class PitputimDb extends Dexie {
           await tx.table(name).clear()
           await tx.table(name).bulkAdd(rows)
         }
+      })
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('words').bulkPut(renameWho(await tx.table('words').toArray(), await tx.table('images').toArray()))
       })
   }
 }

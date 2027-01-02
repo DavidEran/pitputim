@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import { readBackup, restoreBackup } from '../backup/backup'
 import { buildSnapshot } from '../engine/snapshot'
 import { PitputimDb } from './db'
-import { settingsOf, type TablesV1 } from './migrate'
+import { renameWho, settingsOf, type TablesV1 } from './migrate'
 import * as store from './store'
 import { WORLD_IDS } from './types'
 
@@ -87,7 +87,7 @@ async function check(db: PitputimDb) {
       puzzleGhost: true,
     },
   })
-  expect(await db.words.get('eat')).toMatchObject({ label: 'אוכלת', form: 'f', verb: 'eat' })
+  expect(await db.words.get('eat')).toMatchObject({ label: 'ילדה אוכלת', form: 'f', verb: 'eat' })
   expect(await db.words.get('dog')).toMatchObject({ audioClipId: 'clip' })
   expect(await db.marks.toArray()).toEqual([{ childId: 'c', wordId: 'dog2', knownSince: 5 }])
   expect(await db.trials.toArray()).toEqual([{ ...V1.trials[0], childId: 'c' }])
@@ -148,6 +148,23 @@ test('a backup of version 1 is restored in the new shape', async () => {
   const child = (await store.getChild())!
   const s = buildSnapshot(await store.loadGameData(child.id), child, DAY1)
   expect(s.inPlay.map((w) => w.word.id)).toEqual(['dog2', 'eat', 'photo'])
+})
+
+test('since version 3 a verb says who it is about, unless the family recorded it or named it', () => {
+  const words = [
+    { id: 'plain', label: 'ישן' },
+    { id: 'recorded', label: 'ישנה', audioClipId: 'clip' },
+    { id: 'named', label: 'הולך לישון' },
+    { id: 'ride', label: 'רוכב' },
+    { id: 'dog', label: 'כלב' },
+    { id: 'photo', label: 'ישן' },
+  ].map((w) => ({ category: 'verb' as const, hidden: false, createdAt: 1, ...w }))
+  const cards = { plain: 'sleep', recorded: 'sleep_f', named: 'sleep', ride: 'ride', dog: 'dog' }
+  const images = Object.entries(cards).map(([wordId, libraryId]) => ({ id: wordId, wordId, libraryId, source: 'library' as const, role: 'practice' as const, createdAt: 1 }))
+  expect(renameWho(words, images).map((w) => [w.id, w.label])).toEqual([
+    ['plain', 'ילד ישן'],
+    ['ride', 'ילד רוכב על אופניים'],
+  ])
 })
 
 test('the racer of version 1.4 becomes a list', () => {

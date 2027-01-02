@@ -1,7 +1,7 @@
 import type { WordImage } from '../db/types'
 import { apart, tooClose } from './label'
 import { pickOne, sortByKeys, type Rng } from './random'
-import { differsIn, distance, inPicture, isSentence } from './shown'
+import { differsIn, distance, inPicture, isCompany, isSentence } from './shown'
 import type { WordInfo } from './snapshot'
 import { isSelection, THRESHOLDS } from './stages'
 
@@ -21,8 +21,9 @@ export function cardFor(w: WordInfo, rng: Rng): Card {
  * it was never confused with, known ones, or another category. But one of them is
  * another new word, or the answer would be the only card the child can't name. A known
  * word gets the word it's most often confused with, since that is what's left to learn.
- * A card that shows the target too comes last (see `inPicture`). A sentence stands
- * next to sentences (see `besideSentence`).
+ * A card that shows the target too comes last (see `inPicture`). Next to "a boy sleeps"
+ * stand other boys first: if he were the only one, "a boy" would be enough to find him.
+ * A sentence stands next to sentences (see `besideSentence`).
  */
 export function pickDistractors(target: WordInfo, pool: WordInfo[], count: number, rng: Rng): WordInfo[] {
   const others = pool.filter((w) => w.word.id !== target.word.id && !tooClose(w.word, target.word))
@@ -30,6 +31,8 @@ export function pickDistractors(target: WordInfo, pool: WordInfo[], count: numbe
   if (isSentence(target.word)) {
     return besideSentence(target, sortByKeys(apart(others), (w) => [alsoShown(w), isSentence(w.word) ? 0 : 1], rng), count, wasRight(target))
   }
+  const company = new Set(others.filter((w) => isCompany(target, w)))
+  const elsewhere = (w: WordInfo) => (company.size && !company.has(w) ? 1 : 0)
   let order: WordInfo[]
   if (target.stage === 0) {
     order = sortByKeys(
@@ -38,6 +41,7 @@ export function pickDistractors(target: WordInfo, pool: WordInfo[], count: numbe
         alsoShown(w),
         target.confusedWith.has(w.word.id) ? 1 : 0,
         target.word.oppositeWordId === w.word.id ? 1 : 0,
+        elsewhere(w),
         w.stage >= 1 || w.word.category !== target.word.category ? 0 : 1,
       ],
       rng,
@@ -46,9 +50,10 @@ export function pickDistractors(target: WordInfo, pool: WordInfo[], count: numbe
     const [partner] = [...target.confusedWith]
       .filter(([id, n]) => n >= THRESHOLDS.confusionMin && others.some((w) => w.word.id === id))
       .sort((a, b) => b[1] - a[1])
-    order = sortByKeys(others, (w) => [alsoShown(w), partner && w.word.id === partner[0] ? 0 : 1], rng)
+    order = sortByKeys(others, (w) => [alsoShown(w), partner && w.word.id === partner[0] ? 0 : 1, elsewhere(w)], rng)
   }
-  const alsoNew = target.stage === 0 && order.find((w) => w.stage === 0 && w.word.id !== target.word.oppositeWordId && !alsoShown(w))
+  const alsoNew =
+    target.stage === 0 && order.find((w) => w.stage === 0 && w.word.id !== target.word.oppositeWordId && !alsoShown(w) && (count > 1 || !elsewhere(w)))
   if (alsoNew) order = [alsoNew, ...order.filter((w) => w !== alsoNew)]
   // The wrong cards must not be too close to each other either.
   return apart(order).slice(0, count)

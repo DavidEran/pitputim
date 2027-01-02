@@ -1,3 +1,5 @@
+import type { VerbForm } from '../db/types'
+
 /** Labels are compared without vowel points and without extra spaces. */
 export const normalizeLabel = (label: string): string =>
   label
@@ -5,10 +7,30 @@ export const normalizeLabel = (label: string): string =>
     .replace(/\s+/g, ' ')
     .trim()
 
-export const sameLabel = (a: { label: string }, b: { label: string }): boolean => {
-  const label = normalizeLabel(a.label)
+/** A drawing of a verb or a feeling says who it is about: "ילד ישן". */
+const WHO = /^(ילדה?) (?=.)/
+
+export const whoIn = (label: string): VerbForm | undefined => {
+  const who = WHO.exec(normalizeLabel(label))?.[1]
+  return who ? (who === 'ילד' ? 'm' : 'f') : undefined
+}
+
+/** The word by itself: "ישן" of "ילד ישן". */
+export const withoutWho = (label: string): string => normalizeLabel(label).replace(WHO, '')
+
+type Named = { label: string; verb?: string }
+
+/** Everything a card is called. Next to the drawing "ילד ישן", a photo named "ישן" is the same word. */
+function namesOf({ label, verb }: Named): string[] {
+  const name = normalizeLabel(label)
   // Photos that nobody named yet are not the same word.
-  return label !== '' && label === normalizeLabel(b.label)
+  if (!name) return []
+  return verb ? [...new Set([name, withoutWho(name)])] : [name]
+}
+
+export const sameLabel = (a: Named, b: Named): boolean => {
+  const names = namesOf(b)
+  return namesOf(a).some((name) => names.includes(name))
 }
 
 const FINALS: Record<string, string> = { ם: 'מ', ן: 'נ', ץ: 'צ', ף: 'פ', ך: 'כ' }
@@ -35,7 +57,7 @@ export function saysToo(a: string, b: string): boolean {
  * Two words that sound the same can't be told apart by ear, and "he sleeps" next to
  * "she sleeps" asks about more than the word. They never compete in one question.
  */
-export const tooClose = (a: { label: string; verb?: string }, b: { label: string; verb?: string }): boolean =>
+export const tooClose = (a: Named, b: Named): boolean =>
   sameLabel(a, b) || (a.verb !== undefined && a.verb === b.verb)
 
 /**
@@ -43,19 +65,18 @@ export const tooClose = (a: { label: string; verb?: string }, b: { label: string
  * drawings of that verb, so all three are one group. The number of groups is the same
  * in any order: a game that opens for enough words always finds them.
  */
-export function apart<T extends { word: { label: string; verb?: string } }>(words: T[]): T[] {
-  const keysOf = ({ word }: T): string[] => {
-    const label = normalizeLabel(word.label)
-    return [...(label ? [`label ${label}`] : []), ...(word.verb ? [`verb ${word.verb}`] : [])]
-  }
+export function apart<T extends { word: Named }>(words: T[]): T[] {
+  const keysOf = ({ word }: T): string[] => [...namesOf(word).map((name) => `label ${name}`), ...(word.verb ? [`verb ${word.verb}`] : [])]
   const link = new Map<string, string>()
   const group = (key: string): string => {
     const next = link.get(key)
     return next === undefined ? key : group(next)
   }
   for (const w of words) {
-    const [a, b] = keysOf(w).map(group)
-    if (b !== undefined && a !== b) link.set(a, b)
+    for (const key of keysOf(w).slice(1)) {
+      const [a, b] = [group(keysOf(w)[0]), group(key)]
+      if (a !== b) link.set(a, b)
+    }
   }
   const seen = new Set<string>()
   return [...new Set(words)].filter((w) => {

@@ -20,7 +20,6 @@ import {
   type StartCheck,
   type StartPlan,
   type StickerAward,
-  type VerbForm,
   type Word,
   type WordImage,
   type WordMark,
@@ -184,7 +183,7 @@ export async function addLibraryCards(setId: string, cards: LibraryCard[]): Prom
       if (wordId) {
         await db.words.update(wordId, { hidden: false })
       } else {
-        wordId = (await findByLabel(card.label, card.form))?.id
+        wordId = (await findByLabel(card))?.id
         const verb = card.form && { form: card.form, verb: card.verb }
         if (wordId) {
           // A photo starts as a noun, and only a verb has a form.
@@ -224,13 +223,12 @@ export async function addLibraryCards(setId: string, cards: LibraryCard[]): Prom
 }
 
 /**
- * A word with this label, so a new picture can join it. "He drinks" and "she drinks"
- * are spelled alike in Hebrew, so a verb of the other form is another word.
+ * A word with the name of this card, so a new picture can join it. Most families call "a boy drinks"
+ * only "drinks". "He drinks" and "she drinks" are spelled alike in Hebrew, so a verb of the other form is another word.
  */
-export async function findByLabel(label: string, form?: VerbForm): Promise<Word | undefined> {
-  return (await db.words.toArray()).find(
-    (w) => !w.hidden && sameLabel(w, { label }) && (!form || !w.form || w.form === form),
-  )
+export async function findByLabel({ label, word, form, verb }: Pick<LibraryCard, 'label' | 'word' | 'form' | 'verb'>): Promise<Word | undefined> {
+  const named = (w: Word) => sameLabel(w, { label, verb }) || (word !== undefined && sameLabel(w, { label: word }))
+  return (await db.words.toArray()).find((w) => !w.hidden && named(w) && (!form || !w.form || w.form === form))
 }
 
 export interface NewPhoto {
