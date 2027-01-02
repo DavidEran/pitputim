@@ -122,7 +122,7 @@ def weather(is_hot):
         teeth=rc(H[0]-14,H[1]+30,28,11,5,'#fff','stroke="#A65B4C" stroke-width="2.4"')+ln(f'M{H[0]-7} {H[1]+31}v9M{H[0]} {H[1]+31}v9M{H[0]+7} {H[1]+31}v9M{H[0]-13} {H[1]+35.5}h26','#A65B4C',1.4,.7)
         def sleeve(P,c,m):
             (x,y)=P[2]; return p(limb([(*P[0],19),(*P[1],17),(x,y,14)]),c)+p(limb([(x+m*14,y,11),(x+m*30,y-3,11)]),RED[0])+p(limb([(x+m*16,y-8,5),(x+m*22,y-17,5)]),RED[0])+rc(x-6,y-16,13,32,6,'#fff')
-        arms=ln('M112 128V244',C[2],4,.7)+sleeve(((148,130),(164,190),(106,214)),C[1],-1)+sleeve(((76,130),(60,180),(118,184)),C[0],1)
+        arms=ln('M112 128V244',C[2],4,.7)+sleeve(((148,130),(166,186),(104,204)),C[1],-1)+sleeve(((76,130),(58,182),(124,176)),C[0],1)
         shake=ln('M30 58q-8 10 0 20q8 10 0 20M194 58q8 10 0 20q-8 10 0 20','#fff',4.4); body=shake+b.neck()+b.shirt(C)+head(*H,1,-3,0,'short','')+el(H[0],H[1]+18,7,5,'#E2604E','opacity=".55"')+grp(cap,f'translate({H[0]} {H[1]}) rotate(-3)')+teeth+arms+scarf
     return svg(look('tan',bg+grp(body,'translate(64.8 95) scale(2.1)' if is_hot else 'translate(76 118) scale(2)')))
 def hot(): return weather(True)

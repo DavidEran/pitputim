@@ -3,10 +3,10 @@ The ones for the cards go into noto.json, and every sticker of the album into a 
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 names = set()
-for f in ('things.py', 'people.py', 'stories.py', 'sentences.py', 'feelings.py', 'contrasts.py', 'actions.py', 'places.py'):
-    if os.path.exists(os.path.join(HERE, f)):
+for f in sorted(os.listdir(HERE)):
+    if f.endswith('.py') and f not in ('pick.py', 'noto.py'):
         s = open(os.path.join(HERE, f), encoding='utf8').read()
-        names |= set(re.findall(r"(?:icon|thing)\('([a-z0-9-]+)'", s)) | set(re.findall(r"': \('([a-z0-9-]+)', ", s)) | set(re.findall(r"# noto: (.*)", s) and ' '.join(re.findall(r"# noto: (.*)", s)).split())
+        names |= set(re.findall(r"(?:icon|thing)\('([a-z0-9-]+)'", s)) | set(re.findall(r"': \('([a-z0-9-]+)', ", s)) | set(' '.join(re.findall(r"# noto: (.*)", s)).split())
 icons = json.load(open(sys.argv[1]))['icons']
 lost = sorted(n for n in names if n not in icons)
 if lost: print('not in Noto:', *lost)

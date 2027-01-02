@@ -25,15 +25,17 @@ def books(thick):
         o = shadow(X + W / 2 + 22, Y + h + 8, 220, 12) + p(poly((X + W, Y + 8), (X + W + dx, Y - dy + 8), (X + W + dx, Y - dy + h - 6), (X + W, Y + h - 8)), '#EADFC4') + rc(X + 10, Y + 6, W - 14, h - 12, 2, '#FBF6E8')
         o += ''.join(ln(f'M{X + 16} {Y + 14 + i * 9:.0f}H{X + W - 4}L{X + W + dx - 4} {Y + 14 + i * 9 - dy:.0f}', '#D2C4A0', 1.8, .8) for i in range(max(0, int((h - 22) / 9) + 1)) if h > 26)
         o += p(poly((X, Y + h - 9), (X + W, Y + h - 9), (X + W + dx, Y + h - 9 - dy), (X + W + dx, Y + h - dy), (X + W, Y + h), (X, Y + h)), '#235C9C') + rc(X - 6, Y, 20, h, 6, '#235C9C')
-        o += p(cover, grad([(0, '#5FA4E6'), (1, '#3A7CC4')])) + p(poly((X, Y), (X + W, Y), (X + W + dx, Y - dy), (X + W + dx, Y - dy + 8), (X + W, Y + 8), (X, Y + 8)), '#235C9C') + grp(icon('star', 0, 0, 104), f'translate({X + W / 2 + dx / 2} {Y - dy / 2}) scale(1 .52) skewX(-34)')
+        o += p(cover, grad([(0, '#5FA4E6'), (1, '#3A7CC4')])) + p(poly((X, Y), (X + W, Y), (X + W + dx, Y - dy), (X + W + dx, Y - dy + 8), (X + W, Y + 8), (X, Y + 8)), '#235C9C') + grp(icon('star', 0, 0, 120), f'matrix(1 0 {-dx / dy * .5:.2f} .5 {X + W / 2 + dx / 2} {Y - dy / 2})')
         return faded(o, off)
     return svg(one(176, 176, not thick) + one(498, 22, thick))
 def thick(): return books(True)
 def thin(): return books(False)
 
 def distance(close):
-    x = 262 if close else 520
-    return svg(GRASS(470) + shadow(170, 546, 80, 9) + shadow(x + (40 if close else 0), 548, 44, 8) + fig(166, 550, **BOY, s=.94, yaw=.5, legs='step', L=(84, -250), kinds=('point', 'open'), hangs=(24, None)) + grp(nouns.ball_art(), f'translate({x - 14 if close else x - 54} {442}) scale(.18)') + ('' if close else ln('M236 520H452', '#F08A3C', 7, .8).replace('stroke-linecap="round"', 'stroke-dasharray="2 22" stroke-linecap="round"')))
+    """The same ball next to the feet and at the other end of the field, and an arrow that is as long as the way."""
+    ball = lambda x: shadow(x, 546, 46, 8) + grp(nouns.ball_art(), f'translate({x - 54} 438) scale(.18)')
+    way = lambda x: ln(f'M214 572H{x}M228 560L214 572L228 584M{x - 14} 560L{x} 572L{x - 14} 584', '#F08A3C', 8)
+    return svg(GRASS(450) + shadow(130, 546, 84, 9) + fig(128, 550, **BOY, s=.98, yaw=.5, legs='step', rot=6) + faded(ball(240), not close) + faded(ball(534), close) + (way(262) if close else way(556)).replace('M214', 'M186').replace('L214', 'L186').replace('M228', 'M200').replace('L228', 'L200'))
 def near(): return distance(True)
 def far(): return distance(False)
 
@@ -43,16 +45,20 @@ def night():
     return svg(NIGHT() + p('M0 470Q300 450 600 470V600H0Z', '#2C4A43') + icon('crescent-moon', 478, 110, 120) + ''.join(icon('star', x, y, z) for x, y, z in ((90, 90, 44), (190, 50, 30), (350, 70, 34), (60, 230, 30), (540, 250, 32))) + grp(h, 'translate(66 88) scale(.78)'))
 
 def tree_scene(high):
-    t = rc(268, 300, 64, 240, 14, grad([(0, '#9A6E45'), (1, '#68452A')], 0, 0, 1, 0)) + el(300, 210, 190, 150, grad([(0, '#77B255'), (1, '#4C8E3E')])) + ''.join(el(x, y, 46, 34, '#8CC463', 'opacity=".6"') for x, y in ((220, 160), (350, 140), (400, 230), (250, 260)))
-    return svg(GRASS(500) + shadow(300, 540, 120, 10) + t + faded(icon('bird', 300, 66, 124), not high) + faded(icon('bird', 470, 494, 124), high))
+    """The bird sits on top of the tree, or stands under it."""
+    trunk = p(spl([(262, 548, 'c'), (276, 470), (272, 330), (328, 330), (324, 470), (340, 548, 'c'), (300, 540)]), grad([(0, '#9A6E45'), (1, '#68452A')], 0, 0, 1, 0))
+    t = trunk + crown([(196, 318, 74), (404, 318, 74), (300, 340, 80), (160, 250, 66), (440, 250, 66), (232, 200, 74), (368, 200, 74), (300, 252, 96), (300, 172, 66)], 3, 60)
+    return svg(GRASS(500) + shadow(300, 548, 130, 10) + t + faded(icon('bird', 300, 62, 130), not high) + faded(icon('bird', 498, 490, 130), high))
 def up(): return tree_scene(True)
 def down(): return tree_scene(False)
 
 def cage(in_):
+    """Our cat, in the box and next to it."""
     from sentences import box_
-    o = FLOOR_('#F1F3EA', 440) + shadow(240, 536, 150, 11)
-    inner = grp(p(poly((176, 356), (424, 356), (452, 300), (148, 300)), '#6B4A28') + p(poly((176, 356), (148, 300), (84, 340), (104, 392)), '#C2935B') + p(poly((424, 356), (452, 300), (516, 340), (496, 392)), '#C2935B'), 'translate(-66 0)')
-    return svg(o + inner + (icon('cat', 234, 320, 230) if in_ else '') + grp(box_(), 'translate(-66 0)') + ('' if in_ else shadow(486, 552, 70, 8) + icon('cat', 486, 458, 200)))
+    inner = grp(p(poly((176, 356), (424, 356), (452, 300), (148, 300)), '#6B4A28') + p(poly((176, 356), (148, 300), (84, 340), (104, 392)), '#C2935B') + p(poly((424, 356), (452, 300), (516, 340), (496, 392)), '#C2935B'), 'translate(-100 0)')
+    sits = lambda x, y, s: grp(art(nouns.cat), f'translate({x} {y}) scale({s})')
+    o = shadow(210, 536, 170, 11) + inner + (inside('M0 0H298V362H0Z', sits(50, 120, .56)) if in_ else '') + grp(box_(), 'translate(-100 0)') + ('' if in_ else shadow(476, 552, 90, 9) + sits(312, 240, .55))
+    return svg(FLOOR_('#F1F3EA', 450) + grp(o, 'translate(30 70) scale(.9)'))
 def inside_(): return cage(True)
 def outside(): return cage(False)
 
@@ -60,12 +66,15 @@ def noisy():
     w = ''.join(ln(f'M{300 + m * (176 + i * 44)} {236 - i * 26}Q{300 + m * (206 + i * 50)} 300 {300 + m * (176 + i * 44)} {364 + i * 26}', '#E0665A', 11, .9) for m in (-1, 1) for i in (0, 1, 2)[:2])
     return svg(shadow(300, 500, 130, 12) + w + icon('drum', 300, 312, 310), '#FDF0E4')
 def quiet():
-    finger = el(116, 126, 13, 12.5, SK) + ''.join(ln(f'M{106 + i * 7} 131q3 6 7 1', SO, 1.4, .55) for i in range(3)) + p(limb([(112, 122, 6.4), (112, 102, 5.6), (112, 79, 4.8)]), SK) + ln('M106.500 118V80Q112 72 117.500 80V118', SO, 1.3, .5)
-    return face(TEAL, '#E3EAF1', 'long', 'fair', 'o', 'open', R=(126, 138), kinds=('fist', 'fist'), hangs=(None, -130), bend=(1, 1), extra=finger, brow='up')
-def socks(same):
-    a = lambda: art(nouns.sock)
-    return svg(grp(a(), 'translate(-40 66) scale(.78)') + grp(a() if same else tinted(a, SOCK2), 'translate(196 66) scale(.78)') + (ln('M262 540H338M262 566H338', '#3A7D44', 12) if same else ln('M262 540H338M262 566H338', '#B93C2B', 12) + ln('M324 522L276 584', '#B93C2B', 10)))
-SOCK2 = {'#D0483E': '#3E9C5A', '#3E6A9C': '#8E55C8', '#2C4F78': '#5B3391'}
-def same(): return socks(True)
-def different(): return socks(False)
-# noto: balloon sun cloud bird star crescent-moon cat drum
+    """A finger on the lips."""
+    b = Body((112, 232), 0, 40); H = b.at(b.n + 60); C = TEAL; x, y = H[0], H[1] + 46
+    o = b.neck() + b.shirt(C) + arm(b.at(104, -34), 100, 94, C)[0] + head(*H, 1, 0, 0, 'long', 'smile', 'open', brow='up') + bare_arm(b.at(103, 34), (x + 18, y + 46), C, -1, 54, 56, over=True)
+    finger = lambda c, w: p(limb([(x + 5, y + 22, 6 + w), (x + 1, y + 2, 5.6 + w), (x, y - 19, 4.9 + w)]), c)
+    return svg(look('fair', closeup(o + finger(SD, 1.5) + fist(x + 9, y + 31, 8, 1, .86) + finger(SK, 0) + ln(f'M{x - 2.4} {y - 15}Q{x} {y - 20} {x + 2.4} {y - 15}', SO, 1.1, .5), '#E3EAF1')))
+def tiles(a, b):
+    """Two cards on a table, as in the memory game."""
+    one = lambda name, x, r: grp(rc(-122, -150, 244, 300, 26, '#3b2f25', 'opacity=".14" transform="translate(6 10)"') + rc(-122, -150, 244, 300, 26, '#fff', 'stroke="#D8DEE4" stroke-width="5"') + icon(name, 0, 0, 190), f'translate({x} 300) rotate({r})')
+    return svg(rc(0, 0, 600, 600, 0, '#CFE3DF') + one(a, 160, -3) + one(b, 440, 3))
+def same(): return tiles('red-apple', 'red-apple')
+def different(): return tiles('red-apple', 'banana')
+# noto: balloon sun cloud bird star crescent-moon drum red-apple banana

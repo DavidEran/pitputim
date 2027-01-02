@@ -27,9 +27,9 @@ def faded(b, on=True): return f'<g opacity=".25">{b}</g>' if on else b
 # ---------- a figure ----------
 SHOE = '#C4483E'
 WHITE = ('#FFFFFF', '#E6EBF0', '#B4BECA')
-def fig(x, y, look='brown', C=BLUE, P=NAVY, hair='short', s=1, face=1, L=None, R=None, legs='stand', mouth='smile', eyes='open', brow='', yaw=0, rot=0, lean=0, shoe=SHOE, held='', over='', grown=False, kinds=('open', 'open'), hangs=(None, None), bend=(1, 1), long=(58, 54), skirt=None, shorts=False, swing=0):
+def fig(x, y, look='brown', C=BLUE, P=NAVY, hair='short', s=1, face=1, L=None, R=None, legs='stand', mouth='smile', eyes='open', brow='', yaw=0, rot=0, lean=0, shoe=SHOE, held='', over='', grown=False, kinds=('open', 'open'), hangs=(None, None), bend=(1, 1), long=(58, 54), skirt=None, shorts=False, swing=0, wear='', hat=''):
     """Somebody who stands on (x, y), 470 high at s=1 and facing right unless `face` is -1. L and R are where the wrists
-    go, measured from the feet, and an arm without a place hangs down. `held` is in the hands, and `over` in front of them."""
+    go, measured from the feet, and an arm without a place hangs down. `held` is in the hands, and `over` in front of them. `wear` lies on the shirt, and `hat` is measured from the middle of the head."""
     def draw():
         w = 40 - 5 * abs(yaw); b = Body((0, -217), lean, w); h = other['hair']
         if grown: other['hair'] = None
@@ -46,7 +46,8 @@ def fig(x, y, look='brown', C=BLUE, P=NAVY, hair='short', s=1, face=1, L=None, R
         if yaw > .3: o = one(1) + o
         o += b.hips(P) + b.neck() + b.shirt(C)
         if skirt: d = spl([(*b.at(14, -w * .96), 'c'), (*b.at(14, w * .96), 'c'), (w + 22, -128, 'c'), (0, -120), (-w - 22, -128, 'c')]); o += p(d, grad([(0, skirt[0]), (1, skirt[1])]))
-        o += head(*b.at(b.n + 58, 4 * yaw), .95 * (.88 if grown else 1), rot, yaw, hair, mouth, eyes, swing, brow) + held + one(0) + ('' if yaw > .3 else one(1)) + over
+        H, z = b.at(b.n + 58, 4 * yaw), .95 * (.88 if grown else 1)
+        o += wear + head(*H, z, rot, yaw, hair, mouth, eyes, swing, brow) + (grp(hat, f'translate({H[0]:.1f} {H[1]:.1f}) rotate({rot}) scale({z:.3f})') if hat else '') + held + one(0) + ('' if yaw > .3 else one(1)) + over
         other['hair'] = h; return o
     return grp(person(NEXT_LOOK[look] if other['hair'] and not grown else look, draw), f'translate({x} {y}) scale({s * face} {s})')
 
@@ -91,25 +92,43 @@ def play_music():
     return svg(o + fig(300, 552, 'brown', GREEN, NAVY, 'short', 1.08, mouth='open', eyes='happy', held=icon('guitar', 6, -226, 236, 8), L=(-62, -236), R=(74, -286), kinds=('open', 'fist'), hangs=(20, -60)))
 
 # ---------- feelings ----------
-def happy(): return face(YELLOW, '#FDF3D3', 'short', 'brown', 'open', 'happy', back=icon('sun', 206, 18, 54))
+def fist(x, y, ang=0, flip=1, s=1):
+    """A closed hand in front of a face or a shirt. Its edge keeps it from melting into the skin behind it."""
+    k = ''.join(grip(0, 0, 0, flip, 1, 4, False)); edge = re.sub(r'(fill|stroke)="[^"]*"', lambda m: m[0] if m[1] == 'fill' and 'none' in m[0] else f'{m[1]}="{SD}"', k)
+    return grp(''.join(grp(edge, f'translate({u} {v})') for u, v in ((-1.8, 0), (1.8, 0), (0, -1.8), (0, 1.8))) + k, f'translate({x} {y}) rotate({ang}) scale({s})')
+def happy(): return face(YELLOW, '#FDF3D3', 'short', 'brown', 'laugh', 'happy', back=''.join(ln(q, '#F4BE2E', 5) for q in ('M10 20L-4 10', 'M4 46L-12 43', 'M214 20L228 10', 'M220 46L236 43')))
 def sad():
-    return face(BLUE, '#DCE5EE', 'long', 'dark-hair', 'sad', 'open', brow='sad', rot=6, extra=p('M88 76Q82 86 88 91Q95 86 88 76Z', '#6FB7DE') + p('M90 98Q83 110 90 116Q98 110 90 98Z', '#6FB7DE'))
+    return face(BLUE, '#DCE5EE', 'long', 'dark-hair', 'sad', 'open', brow='sad', rot=6, extra=p('M89 74Q80 88 89 95Q99 88 89 74Z', '#6FB7DE', 'stroke="#fff" stroke-width="1.6"'))
 def angry():
-    puff = ''.join(ln(q, '#C4483E', 5) for q in ('M30 22L16 10', 'M22 42L4 38', 'M196 22L210 10', 'M204 42L222 38'))
+    puff = ''.join(ln(q, '#C4483E', 5) for q in ('M12 20L-4 8', 'M4 44L-16 40', 'M212 20L228 8', 'M220 44L240 40'))
     return face(RED, '#FBDCD3', 'short', 'fair', 'grit', 'open', brow='angry', back=puff, L=(68, 194), R=(156, 194), hangs=(20, 160))
 def scared():
-    return face(GREEN, '#D8DEEC', 'short', 'deep', 'grit', 'wide', brow='sad', L=(95, 146), R=(129, 146), kinds=('fist', 'fist'), hangs=(-64, -116), lens=(56, 66), back=''.join(ln(q, '#7F93AE', 4.5) for q in ('M28 30Q36 42 28 54Q20 66 28 78', 'M198 30Q190 42 198 54Q206 66 198 78')))
+    """Both fists under the chin, and the shoulders drawn up."""
+    b = Body((112, 236), 0, 40); H = b.at(b.n + 56); C = GREEN; o = ''.join(ln(q, '#7F93AE', 4.5) for q in ('M8 34Q16 46 8 58Q0 70 8 82', 'M216 34Q208 46 216 58Q224 70 216 82'))
+    o += b.neck() + b.shirt(C) + head(*H, 1, 0, 0, 'short', 'grit', 'wide', brow='sad')
+    for m in (-1, 1): o += bare_arm(b.at(106, m * 34), (112 + m * 22, H[1] + 84), C, -m, 54, 48, over=True) + fist(112 + m * 14, H[1] + 76, m * 8, m, .92)
+    return svg(look('deep', closeup(o, '#D8DEEC')))
 def surprised():
-    return face(PURPLE, '#FCEFD9', 'pigtails', 'tan', 'o', 'wide', brow='up', L=(70, 98), R=(154, 98), kinds=('open', 'open'), hangs=(-80, -100), lens=(54, 80), back=''.join(ln(q, '#F4BE2E', 5) for q in ('M112 -34V-50', 'M58 -18L46 -32', 'M166 -18L178 -32')))
+    """The hands fly up next to the face."""
+    b = Body((112, 232), 0, 40); H = b.at(b.n + 60); C = PURPLE; o = ''.join(ln(q, '#F4BE2E', 5) for q in ('M112 -24V-37', 'M66 -14L58 -26', 'M158 -14L166 -26')) + b.neck() + b.shirt(C)
+    for m in (-1, 1): o += bare_arm(b.at(103, m * 34), (112 + m * 78, H[1] + 64), C, m, 56, 54, over=True) + grp(hand(0, 0, 0, 'open', m), f'translate({112 + m * 79} {H[1] + 60}) rotate({-90 + m * 14}) scale(1.2)')
+    return svg(look('tan', closeup(o + head(*H, 1, 0, 0, 'long', 'o', 'wide', brow='up'), '#FCEFD9')))
 def tired():
-    return face(TEAL, '#D9DFF0', 'short', 'dark-hair', 'yawn', 'tired', rot=8, R=(154, 100), kinds=('fist', 'open'), hangs=(None, -112), lens=(54, 78), back=icon('zzz', 200, 20, 60))
+    """A yawn, a fist that rubs an eye, and a teddy bear for the night."""
+    from adjectives import teddy
+    b = Body((112, 232), 0, 40); H = b.at(b.n + 60); C = TEAL; x, y = H[0] + 22, H[1] + 4; w = (100, 222)
+    o = b.neck() + b.shirt(C) + head(*H, 1, 5, 0, 'short', 'yawn', 'tired') + teddy(118, 274, .29) + bare_arm(b.at(104, -34), w, C, 1, 54, 52, over=True) + grp(hand(0, 0, 0, 'open', -1), f'translate({w[0]} {w[1]}) rotate(18) scale(1.05)')
+    return svg(look('dark-hair', closeup(o + bare_arm(b.at(103, 34), (x + 15, y + 8), C, 1, 56, 56, over=True) + fist(x, y, 24, 1, .92), '#D9DFF0')))
 def sick():
-    b = Body((225, 470), 0, 44); C = ('#9CCBE8', '#6FA3C4', '#4A7A99')
-    o = rc(0, 0, 600, 600, 0, '#E4EDF2') + rc(70, 250, 310, 350, 20, '#EDF1F7') + p(spl([(72, 236), (226, 206), (378, 236), (390, 330), (226, 372), (62, 330)]), '#fff', 'stroke="#D3DCEB" stroke-width="3"')
-    o += person('fair' if not other['hair'] else 'brown', lambda: b.neck() + b.shirt(C) + head(*b.at(b.n + 56, 2), 1.16, 6, 0, 'short', 'flat', 'tired', 0, 'sad') + el(190, 322, 22, 15, '#E0665A', 'opacity=".45"') + el(262, 328, 22, 15, '#E0665A', 'opacity=".45"'))
-    o += grp(rc(-5, -4, 84, 10, 5, '#fff', 'stroke="#AEBBC4" stroke-width="2"') + rc(40, -1, 36, 4, 2, '#D9473A'), 'translate(238 346) rotate(18)') + grp(rc(-66, -14, 132, 30, 10, '#BFE3F2') + ln('M-56 -4H40', '#fff', 5, .7), 'translate(228 240) rotate(6)')
-    bl = spl([(40, 460, 'c'), (225, 446), (410, 460, 'c'), (420, 610, 'c'), (30, 610, 'c')]); return svg(o + p(bl, grad([(0, '#A98BC9'), (1, '#7E5FA6')])) + p(spl([(40, 444, 'c'), (225, 432), (410, 444, 'c'), (412, 486, 'c'), (225, 476), (38, 486, 'c')]), '#fff', 'stroke="#DCE3EE" stroke-width="2"') + rc(440, 410, 150, 190, 8, WOOD_()) + icon('teacup-without-handle', 480, 372, 84) + icon('pill', 552, 388, 54) + icon('thermometer', 520, 280, 0.1))
-
+    b = Body((250, 560), 0, 56, 160); H = (250, 322); C = ('#9CCBE8', '#6FA3C4', '#4A7A99')
+    o = rc(0, 0, 600, 600, 0, '#E4EDF2') + rc(36, 120, 428, 420, 30, WOOD_()) + rc(14, 96, 34, 520, 14, WOOD_()) + rc(452, 96, 34, 520, 14, WOOD_()) + p(spl([(72, 250), (100, 196), (250, 176), (400, 196), (430, 250), (428, 400), (250, 430), (74, 400)]), '#fff', 'stroke="#D3DCEB" stroke-width="3"')
+    def kid_():
+        cheeks = ''.join(el(H[0] + m * 42, H[1] + 34, 25, 17, '#E0665A', 'opacity=".45"') for m in (-1, 1))
+        return b.neck() + b.shirt(C) + head(*H, 1.5, 5, 0, 'short', 'flat', 'tired', 0, 'sad') + cheeks
+    o += person('fair' if not other['hair'] else 'brown', kid_)
+    o += grp(rc(-6, -5, 104, 13, 6.5, '#fff', 'stroke="#8FA3B0" stroke-width="2.4"') + rc(48, -1.5, 46, 6, 3, '#D9473A'), f'translate({H[0] + 8} {H[1] + 52}) rotate(20)') + grp(rc(-82, -18, 164, 40, 13, '#BFE3F2', 'stroke="#8FC0D6" stroke-width="2"') + ln('M-68 -5H44', '#fff', 7, .7), f'translate({H[0] + 4} {H[1] - 54}) rotate(5)')
+    bl = spl([(4, 500, 'c'), (250, 484), (496, 500, 'c'), (504, 620, 'c'), (-4, 620, 'c')])
+    return svg(o + p(bl, grad([(0, '#A98BC9'), (1, '#7E5FA6')])) + p(spl([(4, 474, 'c'), (250, 460), (496, 474, 'c'), (498, 524, 'c'), (250, 512), (2, 524, 'c')]), '#fff', 'stroke="#DCE3EE" stroke-width="2"') + rc(506, 440, 130, 190, 8, WOOD_()) + icon('teacup-without-handle', 552, 396, 92))
 ORANGE = ('#F2A04E', '#D97F2A', '#9E571A')
 PINK = ('#EE8FB2', '#CF6490', '#9A3F66')
 def FLOOR_(wall='#F4EFE4', y=490): return rc(0, 0, 600, 600, 0, wall) + rc(0, y, 600, 600 - y, 0, '#D9BC95') + rc(0, y - 2, 600, 4, 0, '#000', 'opacity=".12"')
@@ -119,4 +138,4 @@ def desk(body, front, s=1.42, y=372, ty=-120):
     t = rc(-60, y, 760, 320, 0, grad([(0, '#E6BB85'), (1, '#CF9A60')])) + rc(-60, y - 2, 760, 5, 0, '#B98352')
     return rc(0, 0, 600, 600, 0, '#F4EFE4') + grp(body + t + front, f'translate({300 - 300 * s} {ty}) scale({s})')
 def closeup(body, bg, s=2.1, y=95): return rc(0, 0, 600, 600, 0, bg) + grp(body, f'translate({300 - 112 * s:g} {y}) scale({s})')
-# noto: musical-note musical-notes birthday-cake zzz teacup-without-handle pill thermometer
+# noto: musical-note musical-notes birthday-cake teacup-without-handle

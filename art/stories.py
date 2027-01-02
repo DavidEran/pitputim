@@ -108,7 +108,7 @@ def muddy2():
     return svg(park(470) + grp(person('brown', draw) + muddy_hand(212, 284, -106, -1) + muddy_hand(388, 284, -74, 1), 'translate(-180 -66) scale(1.6)'))
 def muddy_hand(x, y, a, f): return tinted(lambda: hand(x + 3 * math.cos(math.radians(a)), y + 3 * math.sin(math.radians(a)), a, 'open', f), {'#F0C3A0': '#7A5230'})
 def muddy3():
-    from actions import wash_hands
+    from doing import wash_hands
     h = other['hair']; other['hair'] = 'short'; k = actions_look('brown', wash_hands); other['hair'] = h; return k
 def actions_look(name, draw):
     """One of the old pictures, with the boy of the stories in it."""

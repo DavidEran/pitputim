@@ -6,6 +6,7 @@ LOOKS = {  # what replaces the default skin, shadow, outline, hair, dark hair, l
     'dark-hair': {'#5A3A25': '#3A2A22', '#3F2717': '#241813', '#80573A': '#5C4536'},
     'tan': {'#F0C3A0': '#CE9468', '#DDA07A': '#B27850', '#B9775A': '#845336', '#5A3A25': '#2A2220', '#3F2717': '#161110', '#80573A': '#4A3E3A', '#E58F78': '#BC6A50', '#CF8673': '#A8604E', '#D9937F': '#B26C58', '#A65B4C': '#7A3E32', '#F9DDC8': '#E2B794'},
     'deep': {'#F0C3A0': '#97633F', '#DDA07A': '#7B4C2E', '#B9775A': '#4F2E1C', '#5A3A25': '#2A2321', '#3F2717': '#120E0D', '#80573A': '#463B37', '#E58F78': '#8A4630', '#CF8673': '#7C4436', '#D9937F': '#87503F', '#A65B4C': '#4F2420', '#F9DDC8': '#BF8C69'},
+    'old': {'#5A3A25': '#B4BAC0', '#3F2717': '#868E95', '#80573A': '#DADEE1'},
     'fair': {'#F0C3A0': '#F6D3B6', '#DDA07A': '#E5B08C', '#B9775A': '#C48A68', '#5A3A25': '#C08335', '#3F2717': '#94601F', '#80573A': '#E3B463'},
 }
 # The other form of a verb is drawn with another child: other hair, skin and hair color.
@@ -42,6 +43,7 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow
     if hair=='long': d=spl([(0,-70),(44,-56),(60,-10),(62,44),(50,78),(20,70),(-20,70),(-50,78),(-62,44),(-60,-10),(-44,-56)]); o+=p(d,HD)+inside(d,''.join(strand((m*q,-30),(m*(q+4),30),(m*(q-2),76)) for m in(-1,1) for q in(48,54)))
     if hair=='pony':
         d=limb([(-38,-40,13),(-66,-46,19),(-94,-24,18),(-110,10,10),(-114,28,3)]); o+=grp(p(d,g)+strand((-46,-48),(-80,-42),(-108,14))+strand((-46,-36),(-76,-26),(-104,14))+el(-43,-42,8,11,'#D0483E'),f'rotate({swing} -40 -42)')
+    if hair=='bun': o+=el(2,-86,29,25,g)+strand((-20,-84),(0,-102),(22,-92))+strand((-16,-76),(4,-88),(24,-78))
     for m in(-1,1):
         if m*yaw>.35: continue
         o+=el(m*48-dx*.35,6,8.5,13,SK)+ln(f'M{m*50-dx*.35-2:.1f} 0q{m*3} 6 {-m*2} 12',SO,2,.6)
@@ -79,6 +81,8 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow
     if mouth=='straw': o+=el(k,36,5.5,5,'#A65B4C')
     if mouth=='teeth':
         d=spl([(k-19,28,'c'),(k,30),(k+19,28,'c'),(k+14,42),(k,46),(k-14,42)]); o+=p(d,'#fff')+inside(d,ln(f'M{k-20} 37H{k+20}','#B9C4CC',1.6)+''.join(ln(f'M{k+q} 27V47','#CBD4DA',1.1) for q in range(-15,18,6)))+ln(d,'#A65B4C',2.6)
+    if hair=='curl': return grp(o+ln('M-10 -60Q-16 -84 4 -84Q22 -82 16 -66Q10 -56 2 -66',HR,7)+ln('M14 -60Q30 -66 32 -76',HR,5),f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})')
+    if hair=='bald': return grp(o+''.join(p(spl([(m*44,16,'c'),(m*57,8),(m*62,-14),(m*55,-38),(m*44,-46,'c'),(m*42,-24),(m*46,-6)]),g) for m in(-1,1)),f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})')
     q=dx*.55
     if hair=='short': h=[(-48,8),(-55,-22),(-44,-56),(-10,-76),(30,-72),(52,-46),(55,-18),(48,8,'c'),(44,-14),(36+q,-32),(14+q,-30),(-6+q,-38),(-22+q,-28),(-38,-24),(-44,-10)]
     else: h=[(-49,12),(-55,-20),(-44,-56),(-10,-75),(28,-72),(51,-48),(55,-18),(49,12,'c'),(43,-12),(30+q,-32),(4+q,-48),(-20+q,-34),(-39,-20),(-44,-6)]
