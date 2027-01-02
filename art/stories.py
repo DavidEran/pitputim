@@ -3,8 +3,8 @@ so what changes from one to the next is what happens."""
 import nouns
 from people import *
 from sentences import BOY, GIRL, MOM, bear
-from doing import air, bare_arm, cake, grip, profile, side, sleeve_arm
-from things import PLASTER, WOOD, leafy
+from doing import air, around, bare_arm, cake, grip, profile, side, sleeve_arm, watering_can
+from things import WOOD, leafy
 
 def truck(x, y, s=1):
     """An ice cream truck, facing left."""
@@ -17,53 +17,84 @@ def park(y=480): return GRASS(y) + leafy(70, y - 8, 1.16, 2) + leafy(540, y - 14
 def small(y=540): return lambda x, r=70: shadow(x, y, r, 8)
 sh = small()
 
-def seller(x, y): return person('deep', lambda: (lambda b: b.neck() + b.shirt(WHITE) + head(*b.at(b.n + 58), .95, 0, 0, 'short', 'open') + p(spl([(-44, -44, 'c'), (-40, -78), (40, -78), (44, -44, 'c')]), '#fff', f'stroke="#CBD4DA" stroke-width="3" transform="translate({b.at(b.n + 58)[0]:.0f} {b.at(b.n + 58)[1] + 4:.0f})"'))(Body((x, y), 0, 40)))
+def seller(x, y): return person('deep', lambda: (lambda b: b.neck() + b.shirt(WHITE) + head(*b.at(b.n + 58), .95, 0, 0, 'short', 'open'))(Body((x, y), 0, 40)))
+
+# ---------- poses ----------
+def me(w, draw):
+    """Draws with the skin and the hair of somebody of the stories."""
+    return person(w['look'], draw)
+def on_knees(w, near, far=None, lean=34, mouth='smile', eyes='down', rot=16, hands=('rest', 'rest'), hangs=(70, 78), long=(62, 62)):
+    """Kneels, seen from the side. Everything is measured from the floor under the hips, and wrists are where the hands begin."""
+    C, P = w['C'], w['P']; b = Body((0, -80), lean, 34); H = b.at(b.n + 58, 7)
+    o = (reach(b.at(103, 10), far, C, 1, hands[1], *long, back=True, hang=hangs[1]) if far else '') + leg(b.at(-4, 8), 44, 196, P, SHOE, 100, l1=84, l2=78, back=True) + b.neck()
+    o += leg(b.at(-4, -2), 48, 198, P, SHOE, 100, l1=84, l2=78) + b.hips(P) + b.shirt(C) + profile(*H, .95, rot, w['hair'], mouth, eyes)
+    return o + reach(b.at(103, -4), near, C, 1, hands[0], *long, hang=hangs[0])
+def licks(w, x=300, y=560, s=1.5, face=1):
+    """An ice cream at the mouth, from the side, since that is where one sees the tongue at work."""
+    C = w['C']; b, H = side(0, -130, C, 3, more=170); m = (H[0] + 47, H[1] + 36); c, h = (m[0] + 30, m[1] + 6), (m[0] + 44, m[1] + 42); back, front = grip(*h, -20, -1, .98)
+    def draw():
+        return b.neck() + b.shirt(C) + profile(*H, 1, -4, w['hair'], 'open', 'happy') + bare_arm(b.at(b.n - 19, -3), (h[0] - 10, h[1] + 10), C, 1, 58, 56) + back
+    return grp(me(w, draw) + icon('soft-ice-cream', *c, 118, -20) + me(w, lambda: front), f'translate({x} {y}) scale({s * face} {s})')
 
 # 1. ice cream: one thing after another
-def icecream1(): return svg(street() + truck(312, 214, .8) + sh(92, 56) + sh(228, 56) + fig(228, 548, **BOY, s=.74, legs='walk', yaw=.6, mouth='open', L=(92, -318), kinds=('point', 'open'), hangs=(-16, None)) + fig(92, 548, **GIRL, s=.74, legs='walk', yaw=.6, mouth='laugh', eyes='happy'))
+def icecream1(): return svg(street() + truck(338, 196, .9) + sh(106, 60) + sh(240, 60) + fig(240, 550, **BOY, s=.8, legs='walk', yaw=.6, mouth='open', R=(84, -322), kinds=('rest', 'point'), hangs=(None, -6), long=(62, 60)) + fig(104, 550, **GIRL, s=.78, legs='walk', yaw=.6, mouth='laugh', eyes='happy'))
+FLAVORS = ({'#ffebca': '#FFD0DC', '#eac084': '#F093AF'}, {}, {'#ffebca': '#B57A50', '#eac084': '#7E4E2C', '#fff': '#E8C9AE'})
 def icecream2():
-    t = grp(truck(0, 0), 'translate(36 74) scale(1.4)')
-    s = inside('M260 214H498V312H260Z', rc(256, 208, 250, 120, 0, '#8FC3DE') + grp(seller(0, 0), 'translate(380 414) scale(.94)'))
-    return svg(street() + t + s + icon('ice-cream', 298, 276, 62) + icon('soft-ice-cream', 466, 272, 72) + rc(228, 314, 300, 22, 7, '#E98FAE') + fig(176, 640, **BOY, s=.8, yaw=.6, legs='step', L=(104, -392), kinds=('point', 'open'), hangs=(-34, None), mouth='open', rot=-8) + fig(508, 640, **GIRL, s=.8, face=-1, yaw=.5, legs='step', rot=-8, mouth='laugh'))
+    """At the window: three kinds to choose from."""
+    van = rc(228, 84, 440, 440, 34, grad([(0, '#FDF3E3'), (1, '#F3D9BE')])) + rc(228, 400, 440, 124, 18, '#F48FB1') + el(446, 524, 62, 62, '#2B2B2D') + el(446, 524, 35, 35, '#C9CED2') + el(446, 524, 10, 10, '#6A7278')
+    van += rc(286, 150, 330, 186, 10, '#5A6B78') + rc(298, 162, 318, 176, 4, '#8FC3DE') + inside('M298 162H600V338H298Z', grp(seller(0, 0), 'translate(476 430) scale(1.06)')) + rc(264, 330, 360, 24, 8, '#E98FAE')
+    van += ''.join(p(f'M{258 + i * 46} 112h46v44a23 23 0 0 1 -46 0Z', '#E0665A' if i % 2 == 0 else '#fff') for i in range(8)) + rc(252, 104, 360, 14, 6, '#C9473F')
+    return svg(street() + van + ''.join(icon('soft-ice-cream', x, 284, 100, colors=c) for x, c in zip((324, 394, 560), FLAVORS)) + sh(84, 56) + sh(192, 56) + fig(84, 556, **GIRL, s=.82, yaw=.55, legs='step', rot=-4, mouth='laugh') + fig(192, 556, **BOY, s=.84, yaw=.55, legs='step', rot=-4, mouth='open', R=(92, -322), kinds=('rest', 'point'), hangs=(None, 0)))
 def cone(x, y, z=92, a=0): return icon('soft-ice-cream', x, y, z, a)
-def icecream3(): return svg(park() + sh(196) + sh(404) + fig(196, 548, **BOY, s=.94, R=(70, -326), kinds=('open', 'fist'), hangs=(None, -84), mouth='laugh', eyes='happy', held=cone(70, -368, 120, 6)) + fig(404, 548, **GIRL, s=.94, R=(70, -326), kinds=('open', 'fist'), hangs=(None, -84), mouth='laugh', eyes='happy', held=cone(70, -368, 120, 6)))
-
+def icecream3(): return svg(park(540) + licks(BOY, 92, 640, 1.34) + licks(GIRL, 508, 640, 1.34, -1))
 # 2. the ice cream fell
-def fell1(): return svg(park() + sh(300, 90) + fig(300, 550, **BOY, s=1.06, R=(70, -326), kinds=('open', 'fist'), hangs=(None, -84), mouth='laugh', eyes='happy', held=cone(70, -370, 126, 6)))
+def fell1(): return svg(park(540) + licks(BOY, 206, 656, 1.56))
 def fell2():
     splat = el(414, 548, 62, 15, '#F7E6C8', 'stroke="#E3C998" stroke-width="3"') + icon('soft-ice-cream', 414, 498, 110, 172) + lines('M372 400V446', 'M414 386V430', 'M456 400V446')
     return svg(park() + sh(250, 90) + splat + fig(250, 550, **BOY, s=1.06, mouth='cry', eyes='cry'))
-def fell3(): return svg(park() + sh(180) + sh(412) + fig(412, 548, **BOY, s=.96, face=-1, yaw=.5, legs='step', mouth='laugh', eyes='happy', L=(88, -290), hangs=(-50, None)) + fig(180, 548, **GIRL, s=.96, yaw=.5, legs='step', mouth='smile', L=(96, -284), kinds=('fist', 'open'), hangs=(-70, None)) + cone(292, 222, 124, 4))
-
+def fell3():
+    """She gives hers away."""
+    c = (300, 232); h = (300, 274); g = lambda i: me(GIRL, lambda: grip(*h, 0, -1, .95)[i].replace(SK, SD))
+    return svg(park() + sh(170) + sh(430) + fig(170, 548, **GIRL, s=.98, yaw=.5, legs='step', R=(122, -270), kinds=('rest', 'none'), long=(66, 64)) + g(0) + cone(*c, 118) + g(1) + fig(430, 548, **BOY, s=.98, face=-1, yaw=.5, legs='step', mouth='laugh', eyes='happy', R=(92, -268), kinds=('rest', 'rest'), hangs=(None, -10), long=(62, 58)))
 # 3. a seed
-def bed_(): return GRASS(440) + p('M210 540Q216 470 400 466Q584 470 590 540Q400 566 210 540Z', grad([(0, '#8A5F3C'), (1, '#5E3E24')])) + ''.join(el(x, y, 9, 5, '#4A2F1A', 'opacity=".6"') for x, y in ((280, 510), (340, 530), (420, 500), (480, 534), (540, 512), (386, 548)))
+def bed_(x=400, y=540, w=196): return GRASS(440) + p(spl([(x - w, y, 'c'), (x - w * .9, y - 42), (x, y - 72), (x + w * .9, y - 42), (x + w, y, 'c'), (x, y + 18)]), grad([(0, '#8A5F3C'), (1, '#5E3E24')])) + ''.join(el(x + u * w, y + v, 9, 5, '#4A2F1A', 'opacity=".6"') for u, v in ((-.62, -28), (-.3, -10), (.1, 2), (.42, -8), (.74, -28)))
+def seed(x, y, r, k=1): return grp(p('M0 -17C11 -10 12 8 0 17C-12 8 -11 -10 0 -17Z', '#4A3626') + ln('M-3 -10Q-6 0 -3 10M3 -10Q6 0 3 10', '#EFE3CB', 2.6), f'translate({x} {y}) rotate({r}) scale({k})')
 def seed1():
-    seed = lambda x, y, r: grp(p('M0 -17C11 -10 12 8 0 17C-12 8 -11 -10 0 -17Z', '#4A3626') + ln('M-3 -10Q-6 0 -3 10M3 -10Q6 0 3 10', '#EFE3CB', 2.6), f'translate({x} {y}) rotate({r})')
-    return svg(bed_() + sh(180, 80) + el(404, 486, 34, 11, '#3A2414') + seed(398, 404, 14) + seed(420, 440, -20) + seed(396, 470, 30) + lines('M372 366V392', 'M436 388V414', c='#8FA9B8') + fig(186, 552, **GIRL, s=.96, legs='step', yaw=.6, lean=18, rot=12, mouth='smile', L=(190, -206), R=(176, -192), kinds=('open', 'open'), hangs=(58, 74), long=(82, 80)))
+    """On the knees, a seed over the hole."""
+    return svg(bed_(424, 552, 176) + sh(190, 90) + el(424, 500, 44, 13, '#33200F') + seed(430, 466, 14, 1.15) + lines('M450 430V450', 'M408 446V460', c='#8FA9B8') + grp(me(GIRL, lambda: on_knees(GIRL, (154, -106), hangs=(66, 0))), 'translate(176 552) scale(1.42)'))
 def seed2():
-    can = grp(p(poly((-40, -34), (40, -34), (34, 40), (-34, 40)), grad([(0, '#5FA8DC'), (1, '#2F6FAE')])) + ln('M34 20L92 -26', '#2F6FAE', 14) + el(96, -30, 10, 17, '#235C9C', 'transform="rotate(40 96 -30)"') + ln('M-36 -20Q-78 0 -36 30', '#235C9C', 9) + el(0, -34, 40, 9, '#235C9C'), 'translate(330 282) rotate(26)')
-    return svg(bed_() + sh(170, 80) + icon('seedling', 436, 446, 96) + can + ''.join(el(x, y, 5, 8, '#4F9CC4') for x, y in ((424, 334), (440, 356), (416, 372), (434, 392), (450, 376))) + fig(172, 552, **GIRL, s=.96, legs='step', yaw=.55, L=(116, -272), R=(116, -294), kinds=('fist', 'fist'), long=(64, 62)))
-def seed3(): return svg(bed_() + sh(170, 80) + icon('sunflower', 420, 300, 390) + fig(172, 552, **GIRL, s=.96, legs='step', yaw=.5, mouth='laugh', eyes='happy', L=(66, -330), R=(84, -310), hangs=(-50, -40), long=(58, 54)))
-
+    h = (292, 250); can = watering_can(h, ('#5FA8DC', '#2F6FAE', '#235C9C'))
+    g = lambda i: me(GIRL, lambda: grip(*h, 14, -1, 1)[i])
+    return svg(bed_() + sh(168, 80) + icon('seedling', 462, 446, 96) + ''.join(el(x, y, 5, 8, '#4F9CC4') for x, y in ((452, 338), (470, 356), (444, 372), (462, 388), (480, 376))) + fig(168, 552, **GIRL, s=1, legs='step', yaw=.55, L=False, mouth='smile') + me(GIRL, lambda: bare_arm((168 - 17, 552 - 321), (h[0] - 11, h[1] + 7), GIRL['C'], 1, 72, 70)) + g(0) + can + g(1))
+def seed3(): return svg(bed_(410) + sh(130, 80) + icon('sunflower', 430, 286, 404) + fig(128, 552, **GIRL, s=1, yaw=.5, legs='step', rot=-8, mouth='laugh', eyes='open', R=(92, -360), kinds=('rest', 'point'), hangs=(None, -32)))
 # 4. the tower
 def block(x, y, c): return rc(x, y, 58, 58, 7, grad([(0, c[0]), (1, c[1])])) + rc(x + 11, y + 11, 36, 36, 5, 'none', f'stroke="{c[2]}" stroke-width="4" opacity=".55"')
 def play(): return FLOOR_('#F4EFE4', 430) + rc(40, 60, 150, 120, 6, '#fff') + rc(50, 70, 130, 100, 0, '#BFE0F1') + icon('sun', 146, 104, 54) + p('M30 470H570L600 600H0Z', '#F3D9BE')
 CUBES = (BLUE, RED, GREEN, YELLOW, PURPLE, BLUE)
 def tower(x, y, n): return ''.join(block(x + (i % 2) * 3, y - 58 * (i + 1), CUBES[i % 6]) for i in range(n))
-def on_floor(x, y, w, s=1, face=1, mouth='smile', eyes='open', L=None, R=None, brow='', kinds=('open', 'open'), hangs=(None, None), yaw=.4, rot=0):
+def on_floor(x, y, w, s=1, face=1, mouth='smile', eyes='open', L=None, R=None, brow='', kinds=('open', 'open'), hangs=(None, None), yaw=.4, rot=0, long=(76, 74)):
     """Sits on the floor with crossed legs. Wrists are measured from the middle of the seat."""
     from actions import crossed
     def draw():
         b = Body((0, -62), 2, 38); C = w['C']
-        a = lambda i, t: arm(b.at(104, (-32, 32)[i]), (112, 68)[i], (66, 114)[i], C, flip=(-1, 1)[i])[0] if t is None else reach(b.at(104, (-32, 32)[i]), t, C, -1 if i == 0 and t[1] < -170 else 1, kinds[i], 76, 74, hang=hangs[i])
+        a = lambda i, t: arm(b.at(104, (-32, 32)[i]), (112, 68)[i], (66, 114)[i], C, flip=(-1, 1)[i])[0] if t is None else reach(b.at(104, (-32, 32)[i]), t, C, -1 if i == 0 and t[1] < -170 else 1, kinds[i], *long, hang=hangs[i])
         return crossed(b, w['P'], SHOE) + b.neck() + b.shirt(C) + head(*b.at(b.n + 58), .95, rot, yaw, w['hair'], mouth, eyes, 0, brow) + a(0, L) + a(1, R)
     return grp(person(w['look'], draw), f'translate({x} {y}) scale({s * face} {s})')
-def tower1(): return svg(play() + shadow(190, 556, 150, 12) + shadow(426, 552, 60, 9) + tower(398, 552, 4) + on_floor(190, 544, BOY, 1.06, R=(186, -270), hangs=(None, -10)) + block(394, 552 - 58 * 5 - 6, PURPLE))
+def tower1():
+    """The hand holds the block from above."""
+    x, y = 352, 552 - 58 * 5 - 8
+    return svg(play() + shadow(190, 556, 150, 12) + shadow(382, 552, 60, 9) + tower(356, 552, 4) + block(x, y, PURPLE) + on_floor(190, 544, BOY, 1.06, R=(154, -280), kinds=('rest', 'rest'), hangs=(None, 38)))
 def tower2():
-    f = ''.join(grp(block(-29, -29, c), f'translate({x} {y}) rotate({a})') for x, y, a, c in ((352, 522, 8, BLUE), (430, 540, -20, RED), (516, 520, 30, GREEN), (466, 458, 50, YELLOW), (392, 420, -34, PURPLE), (548, 430, 14, BLUE)))
-    return svg(play() + shadow(190, 556, 150, 12) + f + lines('M420 300Q440 340 436 372', 'M500 310Q520 346 518 376') + on_floor(190, 544, BOY, 1.06, mouth='sad', brow='sad', rot=6))
-def tower3(): return svg(play() + shadow(190, 556, 150, 12) + shadow(426, 552, 60, 9) + tower(398, 552, 7) + on_floor(190, 544, BOY, 1.06, mouth='laugh', eyes='happy', L=(-96, -258), R=(104, -258), hangs=(-110, -70)))
-
+    f = ''.join(grp(block(-29, -29, c), f'translate({x} {y}) rotate({a})') for x, y, a, c in ((358, 522, 8, BLUE), (436, 540, -20, RED), (520, 520, 30, GREEN), (470, 458, 50, YELLOW), (396, 420, -34, PURPLE), (550, 430, 14, BLUE)))
+    def sad_():
+        b = Body((0, -62), 2, 38); C = BOY['C']; H = b.at(b.n + 56); o = b.neck() + crossed_(b) + b.shirt(C) + head(*H, .95, 0, .15, 'short', 'sad', 'open', 0, 'sad')
+        for m in (-1, 1): o += bare_arm(b.at(103, m * 33), (H[0] + m * 47, H[1] + 50), C, m, 56, 56, over=True) + grp(hand(0, 0, 0, 'rest', m), f'translate({H[0] + m * 46} {H[1] + 47}) rotate({-90 - m * 10}) scale(1.1)')
+        return o
+    return svg(play() + shadow(190, 556, 150, 12) + f + lines('M424 300Q444 340 440 372', 'M504 310Q524 346 522 376') + grp(me(BOY, sad_), 'translate(190 544) scale(1.06)'))
+def crossed_(b, P=NAVY):
+    from actions import crossed
+    return crossed(b, P, SHOE)
+def tower3(): return svg(play() + shadow(190, 556, 150, 12) + shadow(426, 552, 60, 9) + tower(398, 552, 7) + on_floor(190, 544, BOY, 1.06, mouth='laugh', eyes='happy', L=(-86, -256), R=(94, -256), kinds=('open', 'open'), hangs=(-118, -62), long=(58, 56)))
 # 5. rain
 def rainy(): return rc(0, 0, 600, 600, 0, grad([(0, '#8FA9BD'), (1, '#D5E0E6')])) + p('M0 470Q300 454 600 470V600H0Z', grad([(0, '#8DB56C'), (1, '#6E9A4C')])) + icon('cloud', 120, 74, 210) + icon('cloud', 420, 66, 240)
 def drops(*holes):
@@ -72,8 +103,15 @@ def drops(*holes):
         x, y = random.uniform(0, 600), random.uniform(110, 480)
         if not any(a < x < c and b < y < d for a, b, c, d in holes): o += ln(f'M{x:.0f} {y:.0f}l-5 22', '#4F86AE', 4.5, .75)
     return o
-BOOT = '#F0B429'
-def rain1(): return svg(rainy() + drops() + sh(300, 90) + fig(300, 550, **GIRL, s=1.02, shoe=BOOT, mouth='o', eyes='open', brow='up', L=(-84, -312), R=(84, -312), hangs=(-130, -50), bend=(-1, 1), rot=-6))
+BOOTS = ('#F0B429', '#C98F14')
+def rain1():
+    """It starts: the hands feel the drops."""
+    b = Body((0, -217), 0, 40); C = GIRL['C']
+    def arms_():
+        o = ''
+        for m in (-1, 1): o += bare_arm(b.at(104, m * 34), (m * 92, -262), C, m, 56, 54) + grp(hand(0, 0, 0, 'rest', m), f'translate({m * 95} -263) rotate({-16 if m > 0 else 196}) scale(1.05)')
+        return o
+    return svg(rainy() + drops((196, 60, 404, 480)) + sh(300, 90) + fig(300, 550, **GIRL, s=1.02, boots=BOOTS, mouth='o', eyes='open', brow='up', L=False, R=False, rot=-6) + grp(me(GIRL, arms_), 'translate(300 550) scale(1.02)'))
 def umbrella(x, y, n=212, a=0, w=150):
     """Open, and held at (x, y): what is behind somebody, and the pole in front."""
     c = ('#8E7BFF', '#6A55E8', '#4A38B8'); top = -n; d = f'M{-w} {top}C{-w} {top - 74} {-w * .55:.0f} {top - 122} 0 {top - 124}C{w * .55:.0f} {top - 122} {w} {top - 74} {w} {top}' + ''.join(f'Q{w - w * 2 * (i + .5) / 4:.0f} {top - 30} {w - w * 2 * (i + 1) / 4:.0f} {top}' for i in range(4)) + 'Z'
@@ -81,18 +119,23 @@ def umbrella(x, y, n=212, a=0, w=150):
     pole = ln(f'M0 {top - 16}V26Q0 46 -15 46Q-29 46 -29 32', '#5B6670', 7)
     return grp(dome, f'translate({x} {y}) rotate({a})'), grp(pole, f'translate({x} {y}) rotate({a})')
 def rain2():
-    dome, pole = umbrella(352, 330, 158, 4, 176)
-    return svg(rainy() + drops((170, 60, 536, 480)) + sh(290, 90) + dome + fig(290, 552, **GIRL, s=.92, shoe=BOOT, mouth='open', R=(67, -240), kinds=('open', 'none'), bend=(1, -1), held=grp(pole, 'scale(1.087) translate(-290 -552)'), over=person(GIRL['look'], lambda: ''.join(grip(68, -243, 4, -1, 1)))))
+    """The handle is in the hand, and the umbrella has just sprung open."""
+    x, y, s = 268, 552, .94; b = Body((0, -217), 0, 40); C = GIRL['C']; h = (80, -322); q = (x + h[0] * s, y + h[1] * s); dome, pole = umbrella(*q, 112, 6, 180); g = grip(*h, 6, -1, .98)
+    put = lambda f: grp(me(GIRL, f), f'translate({x} {y}) scale({s})')
+    spring = lines('M118 176Q104 200 104 226', 'M566 190Q578 214 576 240', c='#fff', w=7)
+    return svg(rainy() + drops((130, 40, 560, 480)) + sh(x, 90) + dome + spring + fig(x, y, **GIRL, s=s, boots=BOOTS, mouth='open', R=False) + put(lambda: bare_arm(b.at(103, 34), (h[0] - 8, h[1] + 9), C, 1, 52, 50) + g[0]) + pole + put(lambda: g[1]))
 def rain3():
-    puddle = el(300, 552, 196, 30, '#7FB4D0') + el(300, 548, 166, 21, '#A9D3E6') + ''.join(ln(q, '#5B9BC0', 8) for q in ('M140 534Q110 504 102 474', 'M180 524Q162 494 162 466', 'M460 534Q490 504 498 474', 'M420 524Q438 494 438 466')) + ''.join(el(x, y, 7, 9, '#5B9BC0') for x, y in ((88, 456), (166, 444), (436, 442), (512, 456), (120, 490), (478, 488)))
-    h = (376, 250); dome, pole = umbrella(*h, 100, 10, 160)
-    def girl_():
-        b = Body((296, 380), 0, 37); C = RED
-        o = leg(b.at(-6, -18), 124, 72, TEAL, BOOT, 128, -1, l1=84, l2=78) + leg(b.at(-6, 18), 56, 108, TEAL, BOOT, 52, l1=84, l2=78) + b.neck() + b.hips(TEAL) + b.shirt(C) + head(*b.at(b.n + 56), .92, 0, 0, 'pony', 'laugh', 'happy') + arm(b.at(104, -32), 204, 236, C, flip=-1)[0]
-        return o, bare_arm(b.at(104, 32), (h[0] - 8, h[1] + 8), C, 1, 56, 54)
-    g = grip(*h, 10, -1, 1)
-    return svg(rainy() + drops((170, 40, 560, 470)) + dome + puddle + person(GIRL['look'], lambda: girl_()[0]) + person(GIRL['look'], lambda: girl_()[1] + g[0]) + pole + person(GIRL['look'], lambda: g[1]))
-
+    """In the air over the puddle."""
+    puddle = el(300, 552, 200, 30, '#7FB4D0') + el(300, 548, 168, 21, '#A9D3E6') + ''.join(ln(q, '#5B9BC0', 8) for q in ('M140 534Q110 504 102 474', 'M180 524Q162 494 162 466', 'M460 534Q490 504 498 474', 'M420 524Q438 494 438 466')) + ''.join(el(x, y, 7, 9, '#5B9BC0') for x, y in ((88, 456), (166, 444), (436, 442), (512, 456), (120, 490), (478, 488)))
+    h = (382, 236); dome, pole = umbrella(*h, 92, 12, 158); b = Body((296, 366), 0, 37); C = RED
+    def legs_():
+        o = ''
+        for m in (-1, 1):
+            hip, knee, foot = b.at(-4, m * 17), (296 + m * 46, 432), (296 + m * 50, 484)
+            o += p(bone(hip, 23, knee, 18.5) + bone(knee, 18.5, foot, 13), TEAL[0 if m < 0 else 1]) + grp(boot(0, 0, BOOTS), f'translate({foot[0] + m * 3} {foot[1] + 42}) rotate({-m * 8}) scale(.96)')
+        return o
+    g = grip(*h, 12, -1, 1)
+    return svg(rainy() + drops((170, 40, 570, 470)) + dome + puddle + el(300, 548, 70, 11, '#3E7FA3', 'opacity=".4"') + me(GIRL, lambda: legs_() + b.neck() + b.hips(TEAL) + b.shirt(C) + head(*b.at(b.n + 56), .92, 0, 0, 'pony', 'laugh', 'happy') + reach(b.at(104, -32), (192, 186), C, -1, 'open', 56, 54, hang=-122, flip=-1)) + me(GIRL, lambda: bare_arm(b.at(104, 32), (h[0] - 8, h[1] + 10), C, 1, 56, 54) + g[0]) + pole + me(GIRL, lambda: g[1]))
 # 6. a birthday
 def party(): return rc(0, 0, 600, 600, 0, '#FBEFDC') + ''.join(ln(f'M{x} {y}Q{x + 75} {y + 54} {x + 150} {y}', '#C9A58A', 4) + ''.join(p(poly((x + 18 + i * 42, y + 20 + (i == 1) * 8), (x + 46 + i * 42, y + 20 + (i == 1) * 8), (x + 32 + i * 42, y + 58 + (i == 1) * 8)), c) for i, c in enumerate(cs)) for x, y, cs in ((0, 20, ('#E0665A', '#4C93DB', '#F4C22E')), (150, 20, ('#63B365', '#A76BD6', '#E0665A')), (300, 20, ('#4C93DB', '#F4C22E', '#63B365')), (450, 20, ('#A76BD6', '#E0665A', '#4C93DB')))) + icon('balloon', 84, 190, 130) + icon('balloon', 524, 200, 130, colors={'#f44336': '#4C93DB', '#c62828': '#235C9C', '#ff847a': '#fff'})
 def table_(front='', y=430): return rc(-10, y, 620, 200, 0, grad([(0, '#F7FAFC'), (1, '#DCE6EE')])) + ''.join(p(f'M{i * 62 - 10} {y}h62v16a31 22 0 0 1 -62 0Z', '#F48FB1' if i % 2 else '#F8C8D8') for i in range(11)) + front
@@ -102,17 +145,29 @@ def girl_up(x, y, s, mouth, eyes='open', rot=0, yaw=0, L=None, R=None, kinds=('o
         b = Body((0, 0), 0, 41); H = b.at(b.n + 58); a = lambda i, t: arm(b.at(104, (-35, 35)[i]), (100, 80)[i], (94, 86)[i], RED, flip=(-1, 1)[i])[0] if t is None else reach(b.at(104, (-35, 35)[i]), t, RED, bend_[i], kinds[i], 60, 58, hang=hangs[i])
         return b.neck() + b.shirt(RED) + head(*H, .98, rot, yaw, 'pony', mouth, eyes) + hat_((H[0] + rot * .6, H[1]), .8) + a(0, L) + a(1, R)
     return grp(person(GIRL['look'], draw), f'translate({x} {y}) scale({s})')
-def party1(): return svg(party() + girl_up(300, 440, 1.25, 'laugh', 'happy', L=(-82, -170), R=(82, -170), hangs=(-110, -70), bend_=(-1, 1)) + table_(grp(cake(0, 0, False), 'translate(300 522) scale(1.5)')))
+def table_cake(x, blown): return table_(grp(cake(0, 0, blown), f'translate({x} 524) scale(1.5)'))
+def party1(): return svg(party() + girl_up(300, 440, 1.25, 'laugh', 'happy', L=(-94, -186), R=(94, -186), hangs=(-118, -62), bend_=(-1, 1)) + table_cake(300, False))
 def party2():
     def girl_():
-        b, H = side(0, 0, RED, 9, more=60)
-        return b.neck() + b.shirt(RED) + sleeve_arm(b, (26, 30), RED, 1, 'open', hang=70) + profile(*H, 1, 5, 'pony', 'blow', 'down') + grp(hat_((0, 0), .8), f'translate({H[0] - 8:.0f} {H[1]:.0f}) rotate(-4)') + grp(air(0, 0, '#7FA9C0'), f'translate({H[0] + 60:.0f} {H[1] + 32:.0f})')
-    return svg(party() + grp(person(GIRL['look'], girl_), 'translate(128 540) scale(1.5)') + table_(grp(cake(0, 0), 'translate(420 524) scale(1.5)')))
-def party3(): return svg(party() + girl_up(300, 440, 1.25, 'laugh', 'open', L=(-72, -40), R=(72, -40), hangs=(-30, -150), bend_=(1, -1)) + table_(rc(210, 350, 180, 110, 8, grad([(0, '#F7B84A'), (1, '#E0862A')])) + rc(286, 350, 28, 110, 0, '#D9473A') + p(poly((200, 350), (400, 350), (388, 322), (212, 322)), '#7A4A1E') + inside('M120 120H480V352H120Z', bear(300, 404, .52)) + rc(200, 346, 200, 18, 6, '#F9CB78') + grp(rc(-70, -14, 150, 28, 8, '#F7B84A') + rc(-8, -14, 26, 28, 0, '#D9473A'), 'translate(470 458) rotate(-14)')))
-
+        b, H = side(0, 0, RED, 9, more=90)
+        return b.neck() + b.shirt(RED) + sleeve_arm(b, (52, 4), RED, 1, 'rest', hang=20) + profile(*H, 1, 5, 'pony', 'blow', 'down') + grp(hat_((0, 0), .8), f'translate({H[0] - 8:.0f} {H[1]:.0f}) rotate(-4)') + grp(air(0, 0, '#7FA9C0'), f'translate({H[0] + 60:.0f} {H[1] + 32:.0f})')
+    return svg(party() + table_cake(428, True) + grp(me(GIRL, girl_), 'translate(128 520) scale(1.5)'))
+def party3():
+    """The bear is out of its box, and she hugs it."""
+    b = Body((0, 0), 0, 41, 150); C = RED; k = 1.36; x, y = 214, 470
+    def girl_():
+        H = b.at(b.n + 56, -6); back, front = around(b, C, ((-10, 78 - 150 + 22), (18, -62)), 64, 60, 36, .95)
+        return b.neck() + b.shirt(C) + head(*H, .98, 5, .1, 'pony', 'smile', 'happy') + hat_((H[0] + 2, H[1] + 2), .8) + back + teddy_(4, 24, .42) + front
+    box = p(poly((392, 372), (562, 372), (548, 346), (406, 346)), '#7A4A1E') + rc(392, 372, 170, 104, 8, grad([(0, '#F7B84A'), (1, '#E0862A')])) + rc(464, 372, 26, 104, 0, '#D9473A') + rc(384, 366, 186, 18, 6, '#F9CB78') + rc(464, 366, 26, 18, 0, '#D9473A')
+    lid = grp(rc(-92, -13, 184, 30, 8, '#F7B84A') + rc(-13, -13, 26, 30, 0, '#D9473A') + ln('M0 -14C-34 -50 -48 -14 0 -14C34 -50 48 -14 0 -14', '#D9473A', 10), 'translate(470 520) rotate(-7)')
+    return svg(party() + grp(me(GIRL, girl_), f'translate({x} {y}) scale({k})') + table_('', 440) + box + lid)
+def teddy_(x, y, s): return bear(x, y, s)
 # 7. muddy hands
 def mud(x, y, a, b): return el(x, y, a, b, '#7A5230') + el(x - a * .1, y - b * .15, a * .72, b * .6, '#8F6540')
-def muddy1(): return svg(park(430) + mud(360, 540, 200, 44) + on_floor(210, 540, BOY, 1.02, mouth='laugh', eyes='happy', L=(64, -34), R=(122, -36), hangs=(40, 30)) + p(spl([(360, 540), (372, 500), (420, 482), (470, 500), (486, 540)]), '#6B4526') + el(420, 500, 26, 10, '#8F6540') + icon('bucket', 534, 500, 90))
+def muddy1():
+    """Both hands in it."""
+    M = '#6B4526'; pie = p(spl([(330, 520), (346, 470), (400, 448), (462, 466), (486, 520)]), M) + el(404, 466, 40, 10, '#8F6540') + ''.join(el(x, y, r, r * .7, M) for x, y, r in ((322, 452, 8), (500, 446, 7), (350, 430, 6), (474, 424, 5)))
+    return svg(park(430) + mud(400, 536, 196, 44) + sh(150, 90) + grp(me(BOY, lambda: on_knees(BOY, (150, -74), (140, -84), 36, 'open', 'open', 10, hangs=(62, 60), long=(60, 58))), 'translate(160 552) scale(1.36)') + pie + el(322, 300, 9, 6, M) + icon('bucket', 536, 486, 96))
 def muddy2():
     M = '#7A5230'
     def draw():
@@ -140,13 +195,16 @@ def night1():
     finally: actions.PURPLE = keep; other['hair'] = other_
 def room_(): return FLOOR_('#CBD5EA', 470) + rc(406, 50, 150, 150, 6, '#fff') + rc(416, 60, 130, 130, 0, grad([(0, '#1D2B57'), (1, '#3A4C85')])) + icon('crescent-moon', 484, 124, 74) + ''.join(el(x, y, 3, 3, '#FFE9A8') for x, y in ((434, 84), (530, 88), (438, 168)))
 def night2():
-    w = WOOD(); bed = rc(30, 190, 26, 350, 10, w) + rc(50, 380, 500, 120, 10, w) + rc(56, 346, 490, 60, 16, '#EDF1F7') + p(spl([(66, 300), (120, 250), (190, 262), (196, 350), (80, 366)]), '#fff', 'stroke="#D3DCEB" stroke-width="3"') + rc(540, 330, 26, 210, 10, w)
-    boy = person('brown', lambda: (lambda b: b.neck() + b.shirt(PJ) + head(*b.at(b.n + 58, 4), .95, 4, .6, 'short', 'smile'))(Body((166, 404), 4, 38)))
-    cover = p(spl([(110, 380, 'c'), (230, 362), (320, 380), (440, 372), (548, 384, 'c'), (548, 480, 'c'), (104, 480, 'c')]), grad([(0, '#5C9C8C'), (1, '#33705F')]))
-    mom = person('brown', lambda: (lambda b: b.neck() + b.shirt(PURPLE) + head(*b.at(b.n + 58, -4), .86, -4, -.6, 'long', 'open', 'down'))(Body((372, 396), -4, 40)))
-    book = grp(p(poly((-70, -44), (0, -30), (70, -44), (70, 40), (0, 54), (-70, 40)), '#D9564B') + p(poly((-62, -44), (0, -32), (62, -44), (62, 32), (0, 44), (-62, 32)), '#FBF6E8') + ln('M0 -32V44', '#C9BFA6', 3) + grp(art(nouns.dog), 'translate(-59 -31) scale(.088)') + icon('sun', 32, -8, 36), 'translate(280 356) rotate(-4)')
-    arms = person('brown', lambda: reach((340, 296), (342, 372), PURPLE, 1, 'fist', 50, 46) + reach((404, 296), (352, 392), PURPLE, 1, 'fist', 58, 54))
-    return svg(room_() + bed + boy + cover + mom + book + arms)
+    """Side by side in bed, and the book in front of both."""
+    w = WOOD(); o = room_() + rc(40, 232, 400, 300, 22, w) + rc(24, 212, 30, 380, 12, w) + rc(426, 212, 30, 380, 12, w)
+    o += ''.join(p(spl([(x - 92, 300), (x - 70, 276), (x, 268), (x + 70, 276), (x + 92, 300), (x + 88, 400), (x - 88, 400)]), '#fff', 'stroke="#D3DCEB" stroke-width="3"') for x in (146, 326))
+    B, M = Body((158, 470), 3, 38), Body((314, 470), -3, 42, 138); Hb, Hm = B.at(B.n + 56, 2), M.at(M.n + 56, -2)
+    boy = me(BOY, lambda: B.neck() + B.shirt(PJ) + head(*Hb, .95, 9, .35, 'short', 'smile', 'open'))
+    mom = me(MOM, lambda: M.neck() + M.shirt(PURPLE) + head(*Hm, .94, -7, -.3, 'long', 'open', 'down'))
+    cover = p(spl([(24, 430, 'c'), (130, 418), (240, 428), (350, 418), (456, 430, 'c'), (466, 610, 'c'), (14, 610, 'c')]), grad([(0, '#5C9C8C'), (1, '#33705F')])) + p(spl([(24, 418, 'c'), (130, 406), (240, 416), (350, 406), (456, 418, 'c'), (458, 452, 'c'), (240, 446), (22, 452, 'c')]), '#fff', 'stroke="#DCE3EE" stroke-width="2"') + ''.join(ln(f'M30 {y}Q130 {y - 12} 240 {y - 2}T452 {y}', '#A9D3C5', 7, .5) for y in (500, 548))
+    book = grp(p(poly((-96, -56), (0, -40), (96, -56), (96, 50), (0, 66), (-96, 50)), '#D9564B') + p(poly((-87, -56), (0, -42), (87, -56), (87, 41), (0, 56), (-87, 41)), '#FBF6E8') + ln('M0 -42V56', '#C9BFA6', 3) + grp(art(nouns.dog), 'translate(-82 -42) scale(.125)') + icon('sun', 44, -10, 50), 'translate(240 412)')
+    hold = lambda w_, b, x, m, C: me(w_, lambda: bare_arm(b.at(b.n - 19, m * 34), (x + m * 11, 428), C, -m, 58, 54, over=True) + ''.join(grip(x, 418, -m * 6, m, 1)))
+    return svg(o + boy + mom + cover + book + hold(BOY, B, 146, -1, PJ) + hold(MOM, M, 334, 1, PURPLE))
 def night3():
     import actions
     h = other['hair']; other['hair'] = 'short'; keep = actions.YELLOW; actions.YELLOW = PJ
@@ -160,23 +218,39 @@ def ladder_(x, y, x2, y2, n=8):
     o = ''; w = 46
     for i in range(n): t = (i + .5) / n; X, Y = x + (x2 - x) * t, y + (y2 - y) * t; o += ln(f'M{X} {Y}H{X + w}', '#C98F55', 10)
     return ln(f'M{x} {y}L{x2} {y2}M{x + w} {y}L{x2 + w} {y2}', '#A06C3B', 12) + o
-def cat1(): return svg(big_tree() + sh(150, 80) + cat_(318, 300, .3) + fig(140, 550, **GIRL, s=.94, legs='step', yaw=.5, rot=-12, mouth='o', brow='up', L=(96, -352), kinds=('point', 'open'), hangs=(-40, None)))
-def cat2(): return svg(big_tree() + sh(150, 80) + cat_(318, 300, .3) + fig(150, 550, **GIRL, s=.94, legs='walk', yaw=.6, mouth='smile', L=(38, -232), R=(66, -250), kinds=('none', 'fist'), held=grp(ladder_flat(), 'translate(-126 -270) rotate(-4)'), over=person(GIRL['look'], lambda: ''.join(grip(44, -234, 88, 1, 1)))))
+def cat1(): return svg(big_tree() + sh(140, 80) + cat_(330, 300, .3) + fig(138, 550, **GIRL, s=.96, legs='step', yaw=.5, rot=-10, mouth='o', brow='up', R=(88, -356), kinds=('rest', 'point'), hangs=(None, -30)))
+def cat2():
+    """She carries the ladder at her side, one hand behind and one in front."""
+    x, y, s = 168, 550, .96; r = lambda u: 362 - (u + 24) * .052; near, far = (140, r(140)), (246, r(246)); g, f = (lambda i: me(GIRL, lambda: grip(*near, 88, 1, 1)[i])), (lambda i: me(GIRL, lambda: grip(*far, 88, 1, .95)[i].replace(SK, SD)))
+    return svg(big_tree() + sh(x, 80) + cat_(352, 300, .3) + fig(x, y, **GIRL, s=s, legs='walk', yaw=.6, mouth='smile', L=False, R=((far[0] - x) / s, (far[1] - 14 - y) / s), kinds=('none', 'none'), long=(62, 60)) + f(0) + g(0) + grp(ladder_flat(), 'translate(-24 362) rotate(-3)') + f(1) + g(1) + me(GIRL, lambda: bare_arm((x - 16, y - 321 * s), (near[0], near[1] - 13), GIRL['C'], 1, 54, 52)))
 def ladder_flat(): return ln('M0 0H330M0 44H330', '#A06C3B', 11) + ''.join(ln(f'M{x} 0V44', '#C98F55', 9) for x in range(24, 330, 40))
-def cat3(): return svg(big_tree() + ladder_(296, 560, 332, 270) + sh(170, 90) + fig(172, 550, **GIRL, s=1, mouth='laugh', eyes='happy', L=(-36, -236), R=(38, -236), hangs=(20, 160), bend=(1, -1), over=cat_(4, -186, .32) + hand(-30, -232, 12, 'open') + hand(32, -232, 168, 'open', -1)))
-
+def cat3():
+    x, y, s = 196, 700, 1.34; b = Body((0, -217), 0, 41)
+    def arms_(i): return around(b, GIRL['C'], ((-8, -262), (26, -286)), 62, 58, 36, .95)[i]
+    put = lambda f: grp(f, f'translate({x} {y}) scale({s})')
+    return svg(big_tree() + ladder_(356, 560, 384, 270) + fig(x, y, **GIRL, s=s, mouth='smile', eyes='happy', rot=6, L=False, R=False) + put(me(GIRL, lambda: arms_(0))) + put(grp(tail_free_cat(), 'translate(-66 -372) scale(.27)')) + put(me(GIRL, lambda: arms_(1))))
+def tail_free_cat(): return art(nouns.cat)
 # 10. the fall
 def path_(): return GRASS(470) + p('M0 520Q300 504 600 520V580Q300 566 0 580Z', '#E4D3B0')
 def bike1():
     import actions
     h = other['hair']; other['hair'] = 'short'; keep = actions.YELLOW; actions.YELLOW = BLUE
-    try: return actions_look('brown', actions.ride)
+    try: return actions_look('brown', lambda: actions.ride(True))
     finally: other['hair'] = h; actions.YELLOW = keep
+def on_ground(mouth, eyes, brow='', near=(84, -74), far=(92, -84), hang=50):
+    """Sits on the ground with one knee up, and holds it. Measured from the floor under the hips."""
+    C = BOY['C']; b = Body((0, -34), -4, 36)
+    o = reach(b.at(103, 18), far, C, 1, 'rest', 62, 58, back=True, hang=60) + leg(b.at(2, 10), 8, 6, NAVY, SHOE, -84, l1=86, l2=84, shorts=True, back=True) + b.neck() + b.hips(NAVY) + b.shirt(C) + head(*b.at(b.n + 56, 4), .95, 8, .5, 'short', mouth, eyes, 0, brow)
+    hip = b.at(0, 2); a = aim(hip, (108, -22), -1, 92, 90); o += leg(hip, *a, NAVY, SHOE, 0, l1=92, l2=90, shorts=True)
+    return o, reach(b.at(103, -16), near, C, 1, 'rest', 64, 60, hang=hang), step(hip, 92, a[0])
+def scrape(x, y): return p(spl([(x - 11, y - 4), (x, y - 9), (x + 11, y - 3), (x + 8, y + 7), (x - 5, y + 8)]), '#D9473A') + ''.join(ln(f'M{x + u} {y + 10}v{v}', '#D9473A', 3) for u, v in ((-3, 6), (4, 9)))
 def bike2():
-    b_ = grp(art(nouns.bicycle), 'translate(330 250) rotate(18) scale(.5)')
-    return svg(path_() + b_ + shadow(200, 560, 150, 10) + on_floor(196, 540, BOY, 1.02, mouth='cry', eyes='cry', L=(-22, -58), R=(34, -50), hangs=(40, 130)) + el(236, 508, 11, 8, '#D9473A'))
+    o = path_() + grp(art(nouns.bicycle), 'translate(318 246) rotate(20) scale(.56)') + shadow(230, 562, 170, 10)
+    return svg(o + grp(me(BOY, lambda: (lambda q: q[0] + scrape(q[2][0] + 8, q[2][1] + 4) + q[1])(on_ground('cry', 'cry'))), 'translate(150 556) scale(1.3)'))
 def bike3():
-    return svg(path_() + grp(art(nouns.bicycle), 'translate(-60 210) scale(.42)') + shadow(230, 560, 130, 10) + shadow(450, 560, 90, 9) + on_floor(236, 540, BOY, 1.0, mouth='smile', yaw=.5, L=(-40, -90)) + icon('adhesive-bandage', 284, 506, 50, colors=PLASTER) + kneel(440, 556, MOM, (-118, -58), (-100, -44)))
+    """Mother puts a plaster on the knee."""
+    o = path_() + grp(art(nouns.bicycle), 'translate(330 176) scale(.44)') + shadow(210, 562, 150, 10) + shadow(440, 562, 90, 9); k = on_ground('smile', 'open')[2]; u, v = 120 + k[0] * 1.2, 556 + k[1] * 1.2
+    return svg(o + grp(me(BOY, lambda: on_ground('smile', 'open')[0]), 'translate(120 556) scale(1.2)') + icon('adhesive-bandage', u + 4, v + 2, 60, 30, colors={'#e0e1e0': '#5FA8DC', '#bdbdbd': '#2F6FAE'}) + kneel(424, 558, MOM, ((u + 36 - 424) / 1.16, (v - 2 - 558) / 1.16), ((u + 30 - 424) / 1.16, (v + 16 - 558) / 1.16), 1.16) + grp(me(BOY, lambda: on_ground('smile', 'open', near=(-30, -26), hang=96)[1]), 'translate(120 556) scale(1.2)'))
 def kneel(x, y, w, R, L, s=1.06, mouth='smile'):
     """Kneels, facing left. The wrists are measured from the knees."""
     def draw():
@@ -190,15 +264,25 @@ def nursery(): return FLOOR_('#E9E3F3', 430) + rc(420, 50, 140, 120, 6, '#fff') 
 def low_bed():
     w = WOOD(); return rc(238, 250, 24, 280, 8, w) + rc(560, 300, 24, 230, 8, w) + rc(250, 388, 322, 26, 6, w) + rc(256, 340, 308, 52, 14, '#EDF1F7') + p(spl([(264, 318), (310, 290), (352, 300), (354, 350), (270, 356)]), '#fff', 'stroke="#D3DCEB" stroke-width="3"') + p(spl([(330, 348, 'c'), (440, 336), (566, 346, 'c'), (566, 404, 'c'), (330, 404, 'c')]), grad([(0, '#F2B84B'), (1, '#D9932F')]))
 def lost1():
-    q = ''.join(f'<text x="{x}" y="{y}" font-family="Arial, sans-serif" font-size="{z}" font-weight="700" fill="#F08A3C">?</text>' for x, y, z in ((206, 128, 84), (262, 176, 58)))
-    return svg(nursery() + low_bed() + sh(140, 80) + q + fig(140, 552, **GIRL, s=.92, mouth='sad', brow='sad', L=(-76, -250), R=(76, -250), hangs=(-150, -30), rot=6))
+    """A hand over the eyes: she looks for something."""
+    q = ''.join(f'<text x="{x}" y="{y}" font-family="Arial, sans-serif" font-size="{z}" font-weight="700" fill="#F08A3C">?</text>' for x, y, z in ((256, 150, 92), (320, 204, 60)))
+    b = Body((0, -217), 0, 37); x, y, s = 150, 552, .98
+    hand_ = grp(me(GIRL, lambda: bare_arm(b.at(103, 27), (62, -404), RED, 1, 56, 52) + grp(hand(0, 0, 0, 'rest', 1).replace(SK, SK), 'translate(62 -407) rotate(188) scale(1.12 -1.12)')), f'translate({x} {y}) scale({s})')
+    return svg(nursery() + low_bed() + sh(x, 80) + q + fig(x, y, **GIRL, s=s, yaw=.5, legs='step', mouth='flat', brow='up', R=False) + hand_)
+def under_bed():
+    w = WOOD(); return grp(rc(250, 150, 26, 408, 8, w) + rc(566, 250, 26, 308, 8, w) + rc(262, 340, 318, 28, 6, w) + rc(268, 288, 306, 56, 14, '#EDF1F7') + p(spl([(276, 262), (322, 234), (364, 244), (366, 298), (282, 304)]), '#fff', 'stroke="#D3DCEB" stroke-width="3"') + p(spl([(342, 296, 'c'), (452, 284), (578, 294, 'c'), (578, 356, 'c'), (342, 356, 'c')]), grad([(0, '#F2B84B'), (1, '#D9932F')])), 'translate(60 0)')
 def lost2():
-    def draw():
-        b = Body((118, 470), 62, 34); C = RED; P = TEAL
-        return leg(b.at(0, 8), 84, 176, P, SHOE, 170, l1=62, l2=80, back=True) + b.neck() + leg(b.at(0, -4), 92, 178, P, SHOE, 170, l1=66, l2=84) + b.hips(P) + b.shirt(C) + head(*b.at(b.n + 50, 6), .92, 18, .7, 'pony', 'open', 'open', 0, 'up') + reach(b.at(100, 4), (262, 536), C, 1, l1=70, l2=66, hang=10)
-    return svg(nursery() + low_bed() + shadow(150, 552, 130, 9) + shadow(430, 530, 90, 8) + bear(430, 528, .27) + person(GIRL['look'], draw) + ln('M330 470H376', '#F08A3C', 8) + p(poly((376, 458), (398, 470), (376, 482)), '#F08A3C'))
-def lost3(): return svg(nursery() + low_bed() + sh(180, 90) + fig(190, 552, **GIRL, s=1.04, mouth='smile', eyes='happy', L=(-34, -226), R=(38, -226), hangs=(20, 160), bend=(1, -1), rot=6, over=bear(2, -172, .46) + hand(-26, -226, 12, 'fist') + hand(30, -226, 168, 'fist', -1)) + ''.join(icon('red-heart', x, y, z, a) for x, y, z, a in ((300, 150, 50, 10), (346, 92, 38, -8))))
-
+    """On hands and knees, and the bear is right there."""
+    def girl_():
+        b = Body((84, 438), 72, 35); C, P = RED, TEAL; H = b.at(b.n + 50, 8); far = (316, 484)
+        o = bare_arm(b.at(102, 12), far, C, 1, 76, 74, far=True) + grp(hand(0, 0, 0, 'rest', 1).replace(SK, SD), f'translate({far[0] + 2} {far[1]}) rotate(6) scale(1.1)')
+        o += leg(b.at(-2, 10), 84, 180, P, SHOE, 96, l1=90, l2=84, back=True) + b.neck() + leg(b.at(-2, -4), 90, 182, P, SHOE, 96, l1=92, l2=84) + b.hips(P) + b.shirt(C) + profile(*H, .95, 10, 'pony', 'open', 'open', brow='up')
+        return o + bare_arm(b.at(101, -6), (194, 514), C, -1, 60, 58) + grp(hand(0, 0, 0, 'rest', 1), 'translate(195 517) rotate(48) scale(1.05)')
+    return svg(nursery() + under_bed() + shadow(160, 552, 130, 9) + shadow(470, 540, 90, 8) + bear(466, 536, .4) + me(GIRL, girl_))
+def lost3():
+    x, y, s = 190, 700, 1.34; b = Body((0, -217), 0, 41); put = lambda f: grp(f, f'translate({x} {y}) scale({s})')
+    arms_ = lambda i: me(GIRL, lambda: around(b, RED, ((-12, -268), (20, -282)), 62, 58, 36, .95)[i])
+    return svg(nursery() + low_bed() + fig(x, y, **GIRL, s=s, mouth='smile', eyes='happy', rot=6, L=False, R=False) + put(arms_(0)) + put(bear(4, -196, .43)) + put(arms_(1)) + ''.join(icon('red-heart', u, v, z, a) for u, v, z, a in ((320, 140, 54, 10), (366, 84, 38, -8))))
 TALES = ('icecream', 'fell', 'seed', 'tower', 'rain', 'party', 'muddy', 'night', 'cat', 'bike', 'lost')
 GRID = {f't_{t}_{i}': globals()[f'{t}{i}'] for t in TALES for i in (1, 2, 3)}
 # noto: soft-ice-cream ice-cream bucket seedling sunflower sun cloud balloon crescent-moon adhesive-bandage red-heart

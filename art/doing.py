@@ -72,7 +72,7 @@ def sing():
 def blow():
     C = PURPLE; b, H = side(92, 336, C, 9); m = (H[0] + 59, H[1] + 31)
     T = 300; table = rc(166, T, 240, 130, 0, '#fff') + rc(166, T, 240, 15, 0, '#8CC4E4') + ''.join(el(178 + i * 24, T + 15, 12, 9, '#8CC4E4') for i in range(9))
-    return svg(look('fair', view(b.neck() + b.shirt(C) + sleeve_arm(b, (118, 348), C, 1, 'open', hang=84) + profile(*H, 1, 5, 'pony', 'blow', 'down') + table + cake(266, T + 4) + air(m[0] + 1, m[1]), '#FDF1DC', 1.78, 6, 62)))
+    return svg(look('fair', view(b.neck() + b.shirt(C) + sleeve_arm(b, (118, 348), C, 1, 'rest', hang=84) + profile(*H, 1, 5, 'pony', 'blow', 'down') + table + cake(266, T + 4) + air(m[0] + 1, m[1]), '#FDF1DC', 1.78, 6, 62)))
 
 def phone_call():
     C = BLUE; b, H = side(128, 332, C, 0); e = (H[0] - 9, H[1] + 16)
@@ -137,8 +137,8 @@ def swim():
 def cook():
     """Stirs a pot on the stove."""
     C = WHITE_; b, H = side(112, 350, C, 4, 36, more=70); S = 244
-    stove = rc(190, 262, 220, 220, 6, grad([(0, '#F3F5F7'), (1, '#CDD6DD')])) + rc(182, 250, 236, 16, 4, '#3A4048') + ''.join(el(x, 284, 8, 8, '#59636D') + ln(f'M{x} 284v-6', '#fff', 2.5) for x in (216, 244, 272, 300)) + rc(212, 308, 130, 84, 8, '#3A4048') + rc(224, 320, 106, 60, 5, '#F2A04E', 'opacity=".55"') + rc(216, 300, 122, 6, 3, '#9AA5AE')
-    px, py = 268, 250; pot = el(px, py + 1, 50, 5, '#F2A04E') + p(f'M{px - 52} {py - 52}V{py - 14}Q{px - 52} {py} {px - 36} {py}H{px + 36}Q{px + 52} {py} {px + 52} {py - 14}V{py - 52}Z', grad([(0, '#D9564B'), (1, '#A0342C')])) + rc(px - 66, py - 44, 16, 9, 4, '#7E1D17') + rc(px + 50, py - 44, 16, 9, 4, '#7E1D17') + el(px, py - 52, 52, 10, '#7E1D17') + el(px, py - 50, 46, 7.5, '#F0A445') + ''.join(el(px + u, py - 50 + v, 4.5, 2.4, c) for u, v, c in ((-26, 0, '#6FA84F'), (-8, 3, '#FBE3B0'), (12, -2, '#D9562F'), (30, 1, '#6FA84F')))
+    stove = rc(190, 308, 220, 220, 6, grad([(0, '#F3F5F7'), (1, '#CDD6DD')])) + rc(182, 296, 236, 16, 4, '#3A4048') + ''.join(el(x, 330, 8, 8, '#59636D') + ln(f'M{x} 330v-6', '#fff', 2.5) for x in (216, 244, 272, 300)) + rc(212, 354, 130, 84, 8, '#3A4048') + rc(224, 366, 106, 60, 5, '#F2A04E', 'opacity=".55"') + rc(216, 346, 122, 6, 3, '#9AA5AE')
+    px, py = 272, 296; pot = el(px, py + 1, 50, 5, '#F2A04E') + p(f'M{px - 52} {py - 52}V{py - 14}Q{px - 52} {py} {px - 36} {py}H{px + 36}Q{px + 52} {py} {px + 52} {py - 14}V{py - 52}Z', grad([(0, '#D9564B'), (1, '#A0342C')])) + rc(px - 66, py - 44, 16, 9, 4, '#7E1D17') + rc(px + 50, py - 44, 16, 9, 4, '#7E1D17') + el(px, py - 52, 52, 10, '#7E1D17') + el(px, py - 50, 46, 7.5, '#F0A445') + ''.join(el(px + u, py - 50 + v, 4.5, 2.4, c) for u, v, c in ((-26, 0, '#6FA84F'), (-8, 3, '#FBE3B0'), (12, -2, '#D9562F'), (30, 1, '#6FA84F')))
     h = (px - 24, py - 96); spoon = ln(f'M{h[0] - 5} {h[1] - 14}L{px - 6} {py - 50}', '#B98352', 8); back, front = grip(h[0], h[1], -22, -1, 1)
     hat = grp(p(spl([(-44, -36, 'c'), (-50, -66), (-76, -88), (-62, -122), (-26, -126), (0, -142), (28, -124), (56, -112), (60, -82), (44, -62), (42, -38, 'c')]), '#fff', 'stroke="#CBD4DA" stroke-width="3"') + p(poly((-50, -58), (44, -64), (46, -38), (-50, -30)), '#fff', 'stroke="#CBD4DA" stroke-width="3"'), f'translate({H[0] - 4:.0f} {H[1]:.0f})')
     near = bare_arm(b.at(b.n - 19, -3), (h[0] - 10, h[1] + 9), C, 1, 62, 70)
@@ -161,12 +161,12 @@ def draw():
     easel = leg_((X, Y - 104), (X - 62, 430)) + leg_((X, Y - 104), (X + 70, 430)) + leg_((X, Y - 110), (X + 4, 430), 8)
     sheet = rc(X - 74, Y - 84, 148, 164, 3, '#fff', 'stroke="#D2CBBB" stroke-width="2.5"') + rc(X - 84, Y + 78, 168, 11, 3, '#B98352')
     art = p(f'M{X - 73} {Y + 50}Q{X - 20} {Y + 38} {X + 73} {Y + 48}V{Y + 78}H{X - 73}Z', '#7DBB5B') + rc(X - 34, Y - 6, 68, 56, 2, '#F6C445') + p(poly((X - 46, Y - 4), (X, Y - 44), (X + 46, Y - 4)), '#D9564B') + rc(X - 9, Y + 20, 18, 30, 2, '#8A5A34') + rc(X - 28, Y + 6, 15, 15, 1, '#9AD5EE', 'stroke="#fff" stroke-width="2"') + rc(X + 13, Y + 6, 15, 15, 1, '#9AD5EE', 'stroke="#fff" stroke-width="2"')
-    art += el(X + 50, Y - 58, 13, 13, '#FFC531') + ''.join(ln(f'M{X + 50 + 18 * math.cos(i * .785):.1f} {Y - 58 + 18 * math.sin(i * .785):.1f}L{X + 50 + 25 * math.cos(i * .785):.1f} {Y - 58 + 25 * math.sin(i * .785):.1f}', '#FFC531', 3.4) for i in range(8))
+    art += el(X + 44, Y - 54, 13, 13, '#FFC531') + ''.join(ln(f'M{X + 44 + 18 * math.cos(i * .785):.1f} {Y - 54 + 18 * math.sin(i * .785):.1f}L{X + 44 + 25 * math.cos(i * .785):.1f} {Y - 54 + 25 * math.sin(i * .785):.1f}', '#FFC531', 3.4) for i in range(8))
     tip = (X - 46, Y + 2); h = (tip[0] - 44, tip[1] + 30); back, front = grip(*h, 56, -1, .95, n=4)
     d = math.atan2(h[1] - tip[1], h[0] - tip[0]); at = lambda t, n=0: (tip[0] + t * math.cos(d) - n * math.sin(d), tip[1] + t * math.sin(d) + n * math.cos(d))
     brush = ln(f'M{at(18)[0]:.1f} {at(18)[1]:.1f}L{at(82)[0]:.1f} {at(82)[1]:.1f}', '#3C6EA3', 7) + p(poly(at(12, -5), at(24, -4.5), at(24, 4.5), at(12, 5)), '#C9D0D6') + p(spl([(*at(13, -5), 'c'), at(5, -5), at(-3, 0), at(5, 5), (*at(13, 5), 'c')]), '#D9564B')
-    pal = grp(p('M-46 4C-46 -22 -18 -30 10 -28C36 -26 50 -12 46 6C43 20 26 16 18 14C8 12 8 22 -4 25C-28 30 -46 22 -46 4Z', '#D9B27C', 'stroke="#A9773F" stroke-width="2"') + ''.join(el(x, y, 7.5, 6, c) for x, y, c in ((-30, -4, '#D9564B'), (-16, -16, '#F6C445'), (4, -18, '#4C8AC9'), (24, -12, '#6DB37C'), (-28, 12, '#8E55C8'))), 'translate(150 300) rotate(-10)')
-    far = bare_arm(b.at(b.n - 19, 10), (126, 306), C, 1, 52, 50, far=True) + p(limb([(118, 306, 9), (136, 312, 10), (150, 312, 7)]), SD)
+    pal = grp(p('M-46 4C-46 -22 -18 -30 10 -28C36 -26 50 -12 46 6C43 20 26 16 18 14C8 12 8 22 -4 25C-28 30 -46 22 -46 4Z', '#D9B27C', 'stroke="#A9773F" stroke-width="2"') + ''.join(el(x, y, 7.5, 6, c) for x, y, c in ((-30, -4, '#D9564B'), (-16, -16, '#F6C445'), (4, -18, '#4C8AC9'), (24, -12, '#6DB37C'), (-28, 12, '#8E55C8'))) + p(limb([(13, 17, 6.4), (9, 8, 6), (3, 1, 4.8)]), SD) + ln('M5 -1Q8 0 8.500 4', SO, 1.3, .5), 'translate(146 330) rotate(-8)')
+    far = bare_arm(b.at(b.n - 19, 10), (122, 336), C, 1, 56, 54, far=True) + p(limb([(114, 336, 9), (132, 342, 10), (146, 342, 7)]), SD)
     return svg(look('dark-hair', view(easel + sheet + art + b.neck() + far + b.shirt(C) + profile(*H, 1, -2, 'long', 'smile', 'open') + pal + bare_arm(b.at(b.n - 19, -3), (h[0] - 9, h[1] + 8), C, 1, 60, 56) + back + brush + front, '#EEF3F7', 1.76, 8, 62)))
 
 def write():
@@ -180,21 +180,26 @@ def write():
     def line(text, u, v, size=.62):
         """A line that ends at (u, v) for us, and begins there for the child: it is turned around, and flat on the desk."""
         o, n = letters(text, '#34506E', 2.7); x, y = q(u, v); return grp(o, f'translate({x:.1f} {y:.1f}) rotate(180) scale({size} {size * .58:.3f})')
-    text = line('אמא אבא', -.94, .885, .66) + line('שלום', -.93, .7, .62) + line('אבג', -.92, .52, .58) + line('גל אור'.replace('ור', 'ב'), .09, .885, .66) + line('של', .1, .7, .62)
+    text = line('אמא', -.9, .9, .84) + line('אבא', -.89, .7, .8) + line('שלו', .1, .74, .8)
     tip = q(.52, .69); h = (tip[0] + 21, tip[1] - 22)
     pencil = ln(f'M{tip[0] + 5} {tip[1] - 7}L{tip[0] + 42} {tip[1] - 58}', '#E8A33A', 9) + ln(f'M{tip[0] + 3.5} {tip[1] - 8}L{tip[0] + 40} {tip[1] - 59}', '#F9C866', 3) + p(poly((tip[0], tip[1]), (tip[0] + 2, tip[1] - 10.5), (tip[0] + 9.5, tip[1] - 5)), '#F3D9B1') + p(poly((tip[0], tip[1]), (tip[0] + .8, tip[1] - 4), (tip[0] + 3.6, tip[1] - 2)), '#3A4048') + ln(f'M{tip[0] + 42} {tip[1] - 58}L{tip[0] + 45} {tip[1] - 62}', '#E58F9A', 9)
     R = bare_arm(b.at(104, 36), (h[0] + 17, h[1] + 7), C, -1, 62, 58); palm = p(limb([(h[0] + 18, h[1] + 7, 9), (h[0] + 10, h[1] + 10, 12), (h[0] + 2, h[1] + 12, 8)]), SK)
     grip_ = p(limb([(h[0] + 12, h[1] + 1, 6), (h[0] + 2, h[1] + 1, 5.4), (h[0] - 9, h[1] + 9, 4.4)]), SK) + p(limb([(h[0] + 12, h[1] + 12, 6), (h[0], h[1] + 13, 5.2), (h[0] - 9, h[1] + 14, 4)]), SK) + ln(f'M{h[0] + 8} {h[1] + 7}L{h[0] - 7} {h[1] + 11}', SO, 1.3, .5)
-    l = q(-.72, .5); L = bare_arm(b.at(104, -36), (l[0] - 16, l[1] - 10), C, 1, 62, 58); hand_l = grp(hand(0, 0, 0, 'open', -1), f'translate({l[0] - 14} {l[1] - 8}) rotate(24) scale(1.05)')
+    l = q(-1.02, .2); L = bare_arm(b.at(104, -36), (l[0] - 8, l[1] - 2), C, 1, 60, 56); hand_l = grp(hand(0, 0, 0, 'rest', -1), f'translate({l[0] - 6} {l[1] - 1}) rotate(14) scale(1.08)')
     return svg(look('tan', view(wall + b.neck() + b.shirt(C) + head(*H, .96, 2, .1, 'short', 'smile', 'down') + desk_ + book + text + L + hand_l + R + palm + pencil + grip_, '#F4EFE4', 1.74, -2, 40)))
+
+def around(b, C, wrists, l1=84, l2=78, x=38, k=1):
+    """Two arms around something: what is behind it, and the forearms in front."""
+    back = front = ''
+    for i, m in enumerate((-1, 1)):
+        s_ = b.at(b.n - 21, m * x); a1, a2 = aim(s_, wrists[i], -m, l1, l2); e = step(s_, l1, a1); cut_ = step(s_, l1 * .66, a1)
+        back += p(bone(s_, 14, e, 11 * k), SK) + p(bone(s_, 20, step(s_, l1 * .3, a1), 19) + tube([(*step(s_, l1 * .2, a1), 19.4), (*cut_, 18)]), C[0]) + ln(p_edge(cut_, a1, 18), C[2], 2.4, .5)
+        front += p(bone(e, 11 * k, wrists[i], 8.8 * k), SK) + grp(hand(0, 0, 0, 'rest', -m), f'translate({wrists[i][0]:.1f} {wrists[i][1]:.1f}) rotate({a2:.0f}) scale({1.14 * k:.2f})')
+    return back, front
 
 def hug():
     """A big bear, held with both arms."""
-    C = TEAL; b = Body((166, 430), 0, 43, 200); H = b.at(b.n + 56, -14); bx, by = 182, 446; w = ((bx - 22, 352), (bx + 24, 344)); back = front = ''
-    for i, m in enumerate((-1, 1)):
-        s_ = b.at(b.n - 21, m * 38); a1, a2 = aim(s_, w[i], -m, 84, 78); e = step(s_, 84, a1)
-        back += p(limb([(*s_, 15), (*step(s_, 42, a1), 14), (*e, 12)]), SK) + el(*s_, 20, 20, C[0]) + p(tube([(*s_, 20), (*step(s_, 30, a1), 19), (*step(s_, 54, a1), 18.5)]), C[0]) + ln(p_edge(step(s_, 54, a1), a1, 18.5), C[2], 2.4, .5)
-        front += p(limb([(*e, 12), (*step(e, 40, a2), 11), (*w[i], 9)]), SK) + grp(hand(0, 0, 0, 'open', m), f'translate({w[i][0]} {w[i][1]}) rotate({a2:.0f}) scale(1.14)')
+    C = TEAL; b = Body((166, 430), 0, 43, 200); H = b.at(b.n + 56, -14); bx, by = 182, 446; back, front = around(b, C, ((bx - 18, 356), (bx + 22, 342)))
     hearts = ''.join(grp(p('M0 9C-14 -2 -10 -13 -4 -13C-1 -13 0 -10 0 -9C0 -10 1 -13 4 -13C10 -13 14 -2 0 9Z', '#E0665A'), f'translate({x} {y}) scale({s_}) rotate({r})') for x, y, s_, r in ((38, 132, 1.5, -14), (290, 128, 1.8, 12), (306, 88, 1.1, 6)))
     return svg(look('dark-hair', view(hearts + b.neck() + b.shirt(C) + head(*H, 1.02, 7, .15, 'long', 'smile', 'happy') + back + teddy(bx, by, .58) + front, '#FBEDE6', 1.72, -2, 72)))
 
@@ -223,7 +228,7 @@ def catch_():
     """The ball comes down into both hands. Throwing is the other way around: there it is on its way out."""
     b = Body((226, 358), -2, 38); C = BLUE; H = b.at(b.n + 58, 4); bx, by = 404, 172
     o = GRASS(510) + shadow(232, 556, 110, 9) + ''.join(ln(q_, '#8FA9B8', 7, .85) for q_ in ('M452 104Q486 66 532 42', 'M472 138Q514 108 566 94', 'M424 84Q446 46 480 14'))
-    o += leg(b.at(-6, -16), 116, 80, GREY, '#C4483E', 176, -1, back=True) + bare_arm(b.at(102, 20), (bx - 40, by - 4), C, -1, 66, 70, far=True) + grp(hand(0, 0, 0, 'open', -1).replace(SK, SD), f'translate({bx - 38} {by - 6}) rotate(-58) scale(1.15)') + leg(b.at(-6, 16), 62, 100, GREY, '#C4483E', 2)
+    o += leg(b.at(-6, -16), 116, 84, GREY, '#C4483E', 0, back=True) + bare_arm(b.at(102, 20), (bx - 40, by - 4), C, -1, 66, 70, far=True) + grp(hand(0, 0, 0, 'open', -1).replace(SK, SD), f'translate({bx - 38} {by - 6}) rotate(-58) scale(1.15)') + leg(b.at(-6, 16), 62, 100, GREY, '#C4483E', 2)
     o += b.neck() + b.hips(GREY) + b.shirt(C) + head(*H, .95, -6, .6, 'short', 'open', 'open', brow='up') + grp(nouns.ball_art(), f'translate({bx - 300 * .3} {by - 300 * .3}) scale(.3)')
     return svg(look('tan', o + bare_arm(b.at(98, -10), (bx - 32, by + 48), C, 1, 72, 72) + grp(hand(0, 0, 0), f'translate({bx - 30} {by + 47}) rotate(-14) scale(1.15)')))
 
@@ -242,7 +247,7 @@ def sit():
     C = PURPLE; X, Y = 178, 424; b = Body((X + 50, Y - 10), 0, 37)
     o = shadow(300, 546, 170, 11) + chair_side(X, Y, 158, 214, 118)
     o += leg(b.at(0, 14), -2, 88, TEAL, '#C4483E', 0, back=True, l1=140, l2=94) + bare_arm(b.at(102, 20), (X + 158, Y - 40), C, 1, 62, 60, far=True) + b.neck() + leg(b.at(-2, 0), 1, 90, TEAL, '#C4483E', 0, l1=142, l2=92) + b.shirt(C) + head(*b.at(b.n + 58, 4), .98, 0, .5, 'pigtails', 'smile')
-    return svg(look('dark-hair', room() + grp(o + bare_arm(b.at(102, -14), (X + 134, Y - 40), C, 1, 64, 62) + grp(hand(0, 0, 0), f'translate({X + 136} {Y - 38}) rotate(14) scale(1.1)'), 'translate(6 0)')))
+    return svg(look('dark-hair', room() + grp(o + bare_arm(b.at(102, -14), (X + 134, Y - 40), C, 1, 64, 62) + grp(hand(0, 0, 0, 'rest', 1), f'translate({X + 136} {Y - 38}) rotate(20) scale(1.1)'), 'translate(6 0)')))
 
 def swing():
     A = -16; C = YELLOW; b = Body((250, 408), A, 36)
@@ -271,11 +276,14 @@ def carry():
     kid_ = fig(238, 552, 'tan', PURPLE, TEAL, 'short', 1.08, legs='walk', yaw=.55, lean=-9, mouth='grit', brow='sad', R=(140, -216), L=(60, -199), kinds=('none', 'none'), bend=(1, 1), long=(72, 74), held=bx(), over=hand_ + drops)
     return svg(FLOOR_() + shadow(250, 548, 120, 10) + kid_)
 
+def watering_can(h, c=('#6DB37C', '#3B8450', '#2F6A40'), a=20):
+    """A can whose handle is at `h`."""
+    t = math.radians(a); return grp(p(poly((-46, -36), (46, -36), (38, 46), (-38, 46)), grad([(0, c[0]), (1, c[1])])) + ln('M38 24L104 -28', c[1], 15) + el(108, -32, 11, 19, c[2], 'transform="rotate(40 108 -32)"') + el(0, -36, 46, 10, c[2]) + el(0, -35, 38, 7, '#8CC4E4') + ln('M-40 30C-92 24 -92 -62 -30 -44', c[2], 10), f'translate({h[0] + 69 * math.cos(t) - 20 * math.sin(t):.1f} {h[1] + 69 * math.sin(t) + 20 * math.cos(t):.1f}) rotate({a})')
 def watering():
-    can = grp(p('M-40 -34H40L35 42Q0 48 -35 42Z', grad([(0, '#6DB37C'), (1, '#3B8450')])) + ln('M34 24L96 -28', '#3B8450', 13) + el(101, -33, 9, 19, '#2F6A40', 'transform="rotate(42 101 -33)"') + ln('M-37 -22Q-80 -4 -36 34', '#2F6A40', 9) + el(0, -34, 40, 9, '#2F6A40') + el(0, -33, 33, 6, '#8CC4E4'), 'translate(352 250) rotate(24)')
-    drops = ''.join(el(x, y, 4.5, 8, '#4F9CC4') for x, y in ((452, 286), (470, 300), (440, 312), (460, 330), (482, 334), (446, 352)))
-    soil = p(spl([(386, 556), (410, 528), (470, 516), (536, 526), (564, 556), (474, 568)]), '#7A5536') + ''.join(el(x, y, 5, 3, '#5E3F26') for x, y in ((430, 540), (462, 530), (500, 542), (530, 544), (476, 552)))
-    return svg(GRASS(500) + shadow(200, 550, 100, 9) + soil + grp(art(nouns.flower), 'translate(332 322) scale(.4)') + can + drops + fig(196, 554, 'fair', YELLOW, BLUE, 'pony', 1.04, legs='step', yaw=.55, L=(108, -280), R=(106, -302), kinds=('fist', 'fist'), long=(64, 62)))
+    h = (312, 262); x, y, s_ = 184, 554, 1.04; g = lambda i: person_('fair', lambda: grip(*h, 14, -1, 1.02)[i])
+    drops = ''.join(el(x_, y_, 4.5, 8, '#4F9CC4') for x_, y_ in ((470, 340), (488, 354), (458, 362), (476, 378), (494, 388)))
+    soil = p(spl([(386, 556), (410, 528), (470, 516), (536, 526), (564, 556), (474, 568)]), '#7A5536') + ''.join(el(x_, y_, 5, 3, '#5E3F26') for x_, y_ in ((430, 540), (462, 530), (500, 542), (530, 544), (476, 552)))
+    return svg(GRASS(500) + shadow(190, 550, 100, 9) + soil + grp(art(nouns.flower), 'translate(372 362) scale(.33)') + drops + fig(x, y, 'fair', YELLOW, BLUE, 'pony', s_, legs='step', yaw=.55, L=False) + person_('fair', lambda: bare_arm((x - 17, y - 321 * s_), (h[0] - 11, h[1] + 7), YELLOW, 1, 74, 72)) + g(0) + watering_can(h) + g(1))
 
 def fall():
     C = GREEN; b = Body((214, 358), 58, 36); H = b.at(b.n + 54, -10)
@@ -297,15 +305,12 @@ def comb():
     return svg(look('tan', view(b.neck() + b.shirt(C) + head(*H, 1.04, -5, 0, 'long', 'smile') + arm(b.at(b.n - 18, -34), 100, 96, C)[0] + bare_arm(b.at(b.n - 19, 35), (h[0] + 9, h[1] + 12), C, 1, 62, 66) + back + cm + front, '#F6EDE3', 1.86, 0, 84)))
 
 def laugh():
-    C = RED; b = Body((160, 430), 0, 42, 200); H = b.at(b.n + 58, -4); w = ((143, 330), (181, 322)); back = front = ''
-    for i, m in enumerate((-1, 1)):
-        s_ = b.at(b.n - 19, m * 36); a1, a2 = aim(s_, w[i], -m, 64, 62); e = step(s_, 64, a1)
-        back += bare_arm(s_, w[i], C, -m, 64, 62, over=True); front += grp(hand(0, 0, 0, 'open', m), f'translate({w[i][0]} {w[i][1]}) rotate({10 if m < 0 else 172}) scale(1.16)')
+    C = RED; b = Body((160, 430), 0, 42, 200); H = b.at(b.n + 58, -4); back, front = around(b, C, ((140, 334), (180, 322)), 66, 62, 36, .98)
     ha = ''.join(ln(q_, '#F4BE2E', 6) for q_ in ('M58 118L36 102', 'M48 152L22 146', 'M264 116L286 100', 'M274 150L300 144'))
     return svg(look('fair', view(ha + b.neck() + b.shirt(C) + head(*H, 1.04, -8, 0, 'short', 'laugh', 'happy') + back + front, '#FCF3DC', 1.86, 0, 84)))
 
 def pet():
-    return svg(GRASS(500) + shadow(176, 550, 90, 9) + shadow(410, 556, 120, 9) + grp(art(nouns.dog), 'translate(226 218) scale(.58)') + fig(178, 554, 'deep', RED, NAVY, 'short', 1.04, legs='step', yaw=.6, lean=14, rot=8, L=(146, -254), R=(120, -246), hangs=(16, 20), long=(78, 72)) + icon('red-heart', 380, 206, 50, -12) + icon('red-heart', 440, 176, 34, 10))
+    return svg(GRASS(500) + shadow(176, 550, 90, 9) + shadow(410, 556, 120, 9) + grp(art(nouns.dog), 'translate(226 218) scale(.58)') + fig(178, 554, 'deep', RED, NAVY, 'short', 1.04, legs='step', yaw=.6, lean=14, rot=8, L=(146, -254), R=(120, -246), hangs=(16, 20), long=(78, 72), kinds=('rest', 'rest')) + icon('red-heart', 380, 206, 50, -12) + icon('red-heart', 440, 176, 34, 10))
 
 def push():
     C = PURPLE; b = Body((190, 372), 32, 36); H = b.at(b.n + 56, 8); X = 352; w = grad([(0, '#D2A46C'), (1, '#B98850')])
@@ -315,8 +320,8 @@ def push():
     return svg(look('dark-hair', o + head(*H, .95, 16, .7, 'pony', 'smile', swing=-14) + box + bare_arm(b.at(103, -10), (X - 10, 392), C, 1, 78, 78) + grp(hand(0, 0, 0, 'open', -1), f'translate({X - 7} 389) rotate(-74) scale(1.1)')))
 
 def point():
-    o = GRASS(500) + shadow(206, 546, 100, 9) + icon('bird', 478, 196, 150, 0, -1)
-    return svg(o + fig(206, 550, 'tan', GREEN, NAVY, 'pony', 1.04, legs='step', yaw=.55, L=(122, -338), kinds=('point', 'open'), hangs=(-10, None), long=(62, 60), mouth='open', rot=-4))
+    o = GRASS(500) + shadow(206, 546, 100, 9) + icon('bird', 482, 190, 150, 0, -1)
+    return svg(o + fig(206, 550, 'tan', GREEN, NAVY, 'pony', 1.04, legs='step', yaw=.55, R=(122, -338), kinds=('rest', 'point'), hangs=(None, -8), long=(62, 60), mouth='open', rot=-4))
 
 def climb():
     X = lambda y: 352 + (566 - y) * .24; b = Body((318, 356), 6, 36); C = YELLOW
@@ -329,4 +334,5 @@ def climb():
 
 def pick():
     tree = p(spl([(520, 600, 'c'), (532, 420), (526, 260), (536, 120), (600, 90, 'c'), (600, 600, 'c')]), grad([(0, '#9A6E45'), (1, '#68452A')], 0, 0, 1, 0)) + ln('M544 156Q470 140 396 104', '#7E5735', 16)
-    return svg(GRASS(510) + shadow(236, 552, 100, 9) + tree + crown([(600, 30, 84), (516, 24, 74), (430, 18, 64), (350, 4, 52), (560, 92, 54), (474, 76, 46)], 2, 54) + icon('red-apple', 498, 166, 78) + icon('red-apple', 394, 148, 82) + icon('basket', 92, 496, 130) + icon('red-apple', 78, 462, 50) + icon('red-apple', 112, 462, 50) + fig(262, 556, 'fair', BLUE, NAVY, 'pony', 1, legs='step', yaw=.5, R=(98, -366), L=(112, -376), hangs=(-76, -70), bend=(1, 1), rot=-12, long=(64, 62), mouth='open'))
+    g = lambda i: person_('fair', lambda: grip(386, 178, 62, -1, 1)[i].replace(SK, SD))
+    return svg(GRASS(510) + shadow(236, 552, 100, 9) + tree + crown([(600, 30, 84), (516, 24, 74), (430, 18, 64), (350, 4, 52), (560, 92, 54), (474, 76, 46)], 2, 54) + icon('red-apple', 498, 166, 78) + icon('basket', 92, 496, 130) + icon('red-apple', 78, 462, 50) + icon('red-apple', 112, 462, 50) + fig(262, 556, 'fair', BLUE, NAVY, 'pony', 1, legs='step', yaw=.5, R=(112, -366), kinds=('rest', 'none'), rot=-12, long=(64, 62), mouth='open') + g(0) + icon('red-apple', 394, 148, 82) + g(1))

@@ -13,11 +13,14 @@ def run():
     return svg(look('dark-hair',o))
 
 def jump():
-    b=Body((300,268),0,40); C=BLUE; Y=grass(470)
+    """High above the trampoline: the legs hang, and the toes point down."""
+    b=Body((300,266),0,39); C=BLUE; Y=grass(470)
     t=''.join(ln(f'M{x} 506V562','#6A7278',9) for x in(150,248,352,450))+el(300,500,186,38,'#3E6A9C')+el(300,496,160,29,'#2B2B2D')+el(300,496,60,9,'#000','opacity=".5"')
-    up=ln('M196 452V404M404 452V404M300 456V424','#fff',7,.95)
-    o=arm(b.at(106,-34),222,250,C,flip=-1)[0]+arm(b.at(106,34),-42,-70,C)[0]+leg(b.at(-6,-18),128,74,GREY,'#C4483E',128,-1)+leg(b.at(-6,18),52,106,GREY,'#C4483E',52)
-    return svg(look('tan',Y+t+up+o+b.neck()+b.hips(GREY)+b.shirt(C)+head(*b.at(b.n+58),.92,0,0,'short','open')))
+    up=ln('M216 456V414M384 456V414M300 462V434','#fff',7,.95); o=''
+    for m in(-1,1):
+        hip,knee,foot=b.at(-4,m*18),(300+m*43,336),(300+m*36,408); c=GREY[0 if m<0 else 1]
+        o+=reach(b.at(104,m*34),(300+m*92,82),C,m,'open',hang=-90+m*28,flip=m)+grp(front_shoe(0,0,'#C4483E'),f'translate({foot[0]+m*2} {foot[1]+20}) rotate({-m*12}) scale(1.06 1.2)')+p(tube([(hip[0],hip[1]-4,24),(*hip,24),(hip[0]+(knee[0]-hip[0])*.6,hip[1]+(knee[1]-hip[1])*.55,20.5),(*knee,18),(knee[0]+(foot[0]-knee[0])*.45,knee[1]+(foot[1]-knee[1])*.5,15.5),(*foot,12.6)]),c)
+    return svg(look('tan',Y+t+up+o+b.neck()+b.hips(GREY)+b.shirt(C)+head(*b.at(b.n+58),.94,0,0,'short','laugh')))
 
 
 
@@ -46,16 +49,16 @@ def cry():
 # ---------- on the floor ----------
 def crossed(b, c, shoe_c):
     """Sits on the floor with crossed legs, seen from the front."""
-    x, y = b.P; o = p(spl([(x - 60, y - 4), (x + 60, y - 4), (x + 74, y + 40), (x, y + 66), (x - 74, y + 40)]), c[2])
-    for m in (1, -1):
-        k = 0 if m < 0 else 1; o += p(tube([(x + m * 12, y - 6, 27), (x + m * 58, y + 8, 25), (x + m * 98, y + 30, 21)]), c[k]) + el(x + m * 97, y + 32, 22, 21, c[k])
-    shoe = lambda m: grp(p(spl([(-20, -13), (-2, -15), (14, -9), (30, 0), (36, 9), (30, 14), (-20, 14), (-23, 2)]), shoe_c) + rc(-22, 9, 58, 8, 4, '#fff') + ln('M5 -9l8 -4M13 -4l8 -4', '#fff', 2.6), f'translate({x + m * 46} {y + 60}) rotate({m * 8}) scale({m} 1)')
-    o += shoe(-1) + p(tube([(x + 104, y + 38, 17), (x + 46, y + 56, 16.5), (x - 22, y + 60, 14)]), c[1]) + shoe(1) + p(tube([(x - 104, y + 38, 17), (x - 46, y + 58, 16.5), (x + 24, y + 62, 14)]), c[0]) + ln(f'M{x + 24} {y + 48}V{y + 76}', c[2], 2.6, .5)
-    return o
+    x, y = b.P; o = p(spl([(x - 58, y - 2), (x + 58, y - 2), (x + 66, y + 38), (x, y + 64), (x - 66, y + 38)]), c[2])
+    for m in (1, -1): o += p(bone((x + m * 14, y - 2), 26, (x + m * 92, y + 30), 21), c[0 if m < 0 else 1])
+    shoe = lambda m: grp(p(spl([(-20, -13), (-2, -15), (14, -9), (30, 0), (36, 9), (30, 14), (-20, 14), (-23, 2)]), shoe_c) + rc(-22, 9, 58, 8, 4, '#fff') + ln('M5 -9l8 -4M13 -4l8 -4', '#fff', 2.6), f'translate({x + m * 44} {y + 60}) rotate({m * 8}) scale({m} 1)')
+    o += shoe(-1) + p(bone((x + 92, y + 32), 20, (x + 30, y + 56), 16.5) + tube([(x + 40, y + 52, 17), (x - 20, y + 60, 14)]), c[1])
+    return o + shoe(1) + p(bone((x - 92, y + 32), 20, (x - 30, y + 58), 16.5) + tube([(x - 40, y + 54, 17), (x + 22, y + 62, 14)]), c[0]) + ln(f'M{x + 22} {y + 48}V{y + 76}', c[2], 2.6, .5)
+
 def read():
     C=GREEN; b=Body((300,424),0,40); cover=grad([(0,'#D9564B'),(1,'#B23E36')])
     book=p(poly((300,330),(206,312),(200,402),(300,424),(400,402),(394,312)),'#8E2620')+p('M300 322Q252 300 212 308L206 390Q256 392 300 414Q344 392 394 390L388 308Q348 300 300 322Z','#FBF6E8')+p(poly((300,336),(202,320),(198,406),(300,428)),cover)+p(poly((300,336),(398,320),(402,406),(300,428)),grad([(0,'#C94B41'),(1,'#A0342C')]))+ln('M300 336V428','#7E1D17',5)+p(poly((322,350),(382,340),(384,390),(322,402)),'#F4C95D')+el(352,370,15,14,'#fff')
-    return svg(look('fair',room(470)+shadow(300,508,190,14)+grp(crossed(b,NAVY,'#C4483E')+b.neck()+b.shirt(C)+head(*b.at(b.n+54),.95,0,0,'long','smile','down')+reach(b.at(102,-34),(216,384),C,-1,'fist')+reach(b.at(102,34),(384,384),C,1,'fist')+book+hand(196,380,8,'fist')+hand(404,380,172,'fist',-1),'translate(-75 -78) scale(1.25)')))
+    return svg(look('fair',room(470)+shadow(300,508,190,14)+grp(crossed(b,NAVY,'#C4483E')+b.neck()+b.shirt(C)+head(*b.at(b.n+54),.95,0,0,'long','smile','down')+bare_arm(b.at(102,-34),(196,386),C,1,62,58)+bare_arm(b.at(102,34),(404,386),C,-1,62,58)+grip(206,376,-4,-1,.95)[0]+grip(394,376,4,1,.95)[0]+book+grip(206,376,-4,-1,.95)[1]+grip(394,376,4,1,.95)[1],'translate(-75 -78) scale(1.25)')))
 
 def build():
     C=RED; b=Body((210,418),3,40); blk=lambda x,y,c:rc(x,y,60,60,7,grad([(0,c[0]),(1,c[1])]))+rc(x+11,y+11,38,38,5,'none',f'stroke="{c[2]}" stroke-width="4" opacity=".55"'); X=392; Y=452
@@ -71,15 +74,16 @@ def stand():
 def walk():
     b=Body((296,322),3,35); C=YELLOW; o=grass(490)+p('M0 520Q300 500 600 520V566Q300 548 0 566Z','#E4D3B0')+shadow(300,536,120,9)
     o+=arm(b.at(104,22),64,36,C,back=True)[0]+leg(b.at(-6,10),64,82,NAVY,'#C4483E',-10,back=True)+b.neck()+leg(b.at(-6,-8),108,128,NAVY,'#C4483E',42)+b.hips(NAVY)+b.shirt(C)
-    return svg(look('deep',o+head(*b.at(b.n+58,4),.95,0,.7,'short','smile')+arm(b.at(103,-20),118,96,C,flip=-1)[0]))
+    return svg(look('deep',o+head(*b.at(b.n+58,4),.95,0,.7,'short','smile')+arm(b.at(103,-20),114,98,C,'rest')[0]))
 
 
 
 def sweep():
     from props import dirt, broom
     b=Body((228,322),6,36); C=RED; o=room()+shadow(230,540,120,10)+shadow(440,552,100,9); A,B=(306,150),(410,470); at=lambda t:(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t)
-    o+=leg(b.at(-6,12),70,86,NAVY,'#C4483E',0,back=True)+reach(b.at(104,22),(at(.42)[0]-8,at(.42)[1]),C,1,'fist',back=True)+b.neck()+leg(b.at(-6,-8),106,116,NAVY,'#C4483E',26)+b.hips(NAVY)+b.shirt(C)+head(*b.at(b.n+58,4),.95,4,.6,'short','smile')
-    return svg(look('brown',o+broom(A,B)+dirt()+reach(b.at(103,-18),(at(.2)[0]-10,at(.2)[1]+4),C,1,'fist')))
+    o+=leg(b.at(-6,12),70,86,NAVY,'#C4483E',0,back=True)+bare_arm(b.at(104,20),(at(.42)[0]-10,at(.42)[1]+4),C,1,60,58,far=True)+b.neck()+leg(b.at(-6,-8),106,116,NAVY,'#C4483E',26)+b.hips(NAVY)+b.shirt(C)+head(*b.at(b.n+58,4),.95,4,.6,'short','smile')
+    n,q=at(.2),at(.42); near,far=grip(*n,-18,-1,1),[x.replace(SK,SD) for x in grip(*q,-18,-1,.95)]
+    return svg(look('brown',o+far[0]+bare_arm(b.at(103,-16),(n[0]-11,n[1]+6),C,1,62,58)+near[0]+broom(A,B)+far[1]+near[1]+dirt()))
 
 def dress():
     b=Body((280,330),0,40); G=GREEN; W=('#FFFFFF','#E6EBF0','#B4BECA'); o=room()+shadow(280,548,90,10); H=b.at(b.n+50); y=H[1]
@@ -155,7 +159,7 @@ def kick():
 
 
 
-def ride():
+def ride(shorts=False):
     C=YELLOW; b=Body((262,300),26,36); H=b.at(b.n+54,8); W=((170,470),(452,470)); R=74; F='#C4483E'
     wheel=lambda x,y:f'<circle cx="{x}" cy="{y}" r="{R}" fill="none" stroke="#2B3138" stroke-width="12"/><circle cx="{x}" cy="{y}" r="{R-9}" fill="none" stroke="#C6CCD2" stroke-width="4"/>'+''.join(ln(f'M{x} {y}L{x+(R-10)*math.cos(i*.5236):.0f} {y+(R-10)*math.sin(i*.5236):.0f}','#AEB7BE',1.8) for i in range(12))+el(x,y,8,8,'#59636D')
     pedal=(300,468); seat=(246,330); bar=(412,300)
@@ -164,7 +168,7 @@ def ride():
     helmet=grp(p(spl([(-54,-20,'c'),(-52,-50),(-24,-82),(18,-86),(50,-62),(62,-24,'c'),(20,-34),(-20,-34)]),grad([(0,'#4C8AC9'),(1,'#2A5F9B')]))+''.join(ln(q,'#fff',6,.8) for q in('M-22 -74Q-26 -56 -24 -42','M14 -80Q14 -60 14 -42')),f'translate({H[0]:.0f} {H[1]:.0f}) rotate(8) scale(.95)')
     hd=(bar[0]-38,bar[1]-14)
     o=grass(520)+p('M0 548Q300 534 600 548V584Q300 572 0 584Z','#E4D3B0')+lines('M22 330H78','M8 380H60','M30 430H74')+shadow(310,552,220,9)
-    o+=leg(b.at(-6,6),*far,NAVY,'#3E6A9C',0,back=True)+wheel(*W[0])+wheel(*W[1])+frame+ln(f'M{pedal[0]} {pedal[1]}L{foot[0]} {foot[1]}','#59636D',7)+reach(b.at(104,18),(hd[0]+8,hd[1]-6),C,1,'fist',back=True)+b.neck()+leg(b.at(-6,-2),*a,NAVY,'#3E6A9C',0)+b.hips(NAVY)+b.shirt(C)
+    o+=leg(b.at(-6,6),*far,NAVY,'#3E6A9C',0,shorts=shorts,back=True)+wheel(*W[0])+wheel(*W[1])+frame+ln(f'M{pedal[0]} {pedal[1]}L{foot[0]} {foot[1]}','#59636D',7)+reach(b.at(104,18),(hd[0]+8,hd[1]-6),C,1,'fist',back=True)+b.neck()+leg(b.at(-6,-2),*a,NAVY,'#3E6A9C',0,shorts=shorts)+b.hips(NAVY)+b.shirt(C)
     return svg(look('fair',o+head(*H,.95,6,.65,'short','smile')+helmet+reach(b.at(103,-12),hd,C,1,'fist',l1=60,l2=58)))
 
 

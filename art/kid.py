@@ -26,6 +26,14 @@ def tube(C):
         a,b=C[max(0,i-1)],C[min(n-1,i+1)]; t=math.atan2(b[1]-a[1],b[0]-a[0]); L.append((x+r*math.sin(t),y-r*math.cos(t))); R.append((x-r*math.sin(t),y+r*math.cos(t)))
     f=lambda P:[(*P[0],'c')]+P[1:-1]+[(*P[-1],'c')]
     return spl(f(L)+f(R[::-1]))
+def bone(a,ra,b,rb):
+    """A tapered bone between two circles, with round ends. Two of them that share a circle make a joint that doesn't swell."""
+    d=math.dist(a[:2],b[:2])
+    if d<=abs(ra-rb): x,y,r=(*a[:2],ra) if ra>rb else (*b[:2],rb); return 'M'+'L'.join(f'{x+r*math.cos(t*.3142):.1f} {y+r*math.sin(t*.3142):.1f}' for t in range(20))+'Z'
+    t=math.atan2(b[1]-a[1],b[0]-a[0]); f=math.acos((ra-rb)/d); n=10
+    A=[(a[0]+ra*math.cos(t+f+(2*math.pi-2*f)*i/n),a[1]+ra*math.sin(t+f+(2*math.pi-2*f)*i/n)) for i in range(n+1)]; B=[(b[0]+rb*math.cos(t-f+2*f*i/n),b[1]+rb*math.sin(t-f+2*f*i/n)) for i in range(n+1)]
+    return 'M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in A+B)+'Z'
+def bones(a,j,b,ra,rj,rb): return bone(a,ra,j,rj)+bone(j,rj,b,rb)
 def bend(a,j,b,ra,rj,rb):
     m=lambda u,v,t:u+(v-u)*t
     return [(*a,ra),(m(a[0],j[0],.6),m(a[1],j[1],.6),m(ra,rj,.6)),(m(a[0],j[0],.94)*.9+b[0]*.1*.5+j[0]*.05,m(a[1],j[1],.94)*.9+b[1]*.1*.5+j[1]*.05,rj),(m(j[0],b[0],.4),m(j[1],b[1],.4),m(rj,rb,.35)),(*b,rb)]
@@ -91,14 +99,19 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow
 
 def hand(x,y,ang,kind='open',flip=1):
     if kind=='none': return ''  # it is drawn with what it holds
+    if kind=='rest':
+        o=el(6,0,10.5,9.6,SK)+p(bone((9,.5),9.2,(20,2),7.6)+bone((20,2),7.6,(28,4.5),5.2),SK)+p(bone((3,-5),5,(12,-9.5),4.2)+bone((12,-9.5),4.2,(18.5,-8.5),3.4),SK)+ln('M15 -4.5Q23 -3.500 29 .500M15 1.500Q23 2 30.500 5M15 6.500Q22 7.500 28 9',SO,1.1,.42)+ln('M8 -4.500Q13 -5.500 17.500 -5.200',SO,1.1,.42)
+        return grp(o,f'translate({x:.1f} {y:.1f}) rotate({ang:.0f}) scale(1 {flip})')
     if kind=='point': o=p(limb([(8,-6,5.4),(22,-7,4.8),(35,-7,3.8)]),SK)+el(6,0,12.5,12,SK)+''.join(ln(f'M{12} {q}Q19 {q-1} 17 {q+4}',SO,1.7,.6) for q in(-1,4))
     elif kind=='fist': o=el(6,0,12.5,12,SK)+''.join(ln(f'M{12} {q}Q19 {q-1} 17 {q+4}',SO,1.7,.6) for q in(-8,-2.5,3))+ln('M2 -11Q10 -13 12 -6',SO,1.7,.6)
     else:
         o=''.join(p(limb([(8,q*.7,4.4),(18,q*1.25,4.1),(27-abs(q)*.35,q*1.75,3.4)]),SK) for q in(-7.5,-2.5,2.5,7.5))+p(limb([(2,-6,4.6),(9,-15,4),(14,-20,3.2)]),SK)+el(5,0,10.5,10.5,SK)
     return grp(o,f'translate({x:.1f} {y:.1f}) rotate({ang:.0f}) scale(1 {flip})')
-def arm(s,a1,a2,cloth,kind='open',flip=1,l1=58,l2=54,hang=None,back=False,bare=False):
+def arm(s,a1,a2,cloth,kind=None,flip=1,l1=58,l2=54,hang=None,back=False,bare=False):
     e=step(s,l1,a1); w=step(e,l2,a2); sk=SD if back else SK; c=cloth[1] if back else cloth[0]
-    m=step(s,l1*.72,a1); return p(limb(bend(s,e,w,14,11.5,8.5)),sk)+hand(*step(w,3,a2),a2 if hang is None else hang,kind,flip)+('' if bare else el(f'{s[0]:.1f}',f'{s[1]:.1f}',19,19,c)+p(tube([(*s,19),(*step(s,l1*.4,a1),18),(*m,17.5)]),c)+ln(p_edge(m,a1,17.5),cloth[2],2.4,.5)), w
+    # An arm that hangs down has a hand at rest.
+    kind=kind or ('rest' if 40<(a2 if hang is None else hang)%360<140 else 'open')
+    m=step(s,l1*.72,a1); return p(bones(s,e,w,14,10.6,8.4),sk)+hand(*step(w,3,a2),a2 if hang is None else hang,kind,flip)+('' if bare else el(f'{s[0]:.1f}',f'{s[1]:.1f}',19,19,c)+p(tube([(*s,19),(*step(s,l1*.4,a1),18),(*m,17.5)]),c)+ln(p_edge(m,a1,17.5),cloth[2],2.4,.5)), w
 def aim(s,target,side=1,l1=58,l2=54):
     """The two angles that bring the wrist to `target`; `side` picks which way the elbow bends."""
     dx,dy=target[0]-s[0],target[1]-s[1]; d=max(abs(l1-l2)+1,min(math.hypot(dx,dy),l1+l2-.5)); t=math.atan2(dy,dx)+side*math.acos((l1*l1+d*d-l2*l2)/(2*l1*d)); e=s[0]+l1*math.cos(t),s[1]+l1*math.sin(t)
@@ -109,9 +122,10 @@ def side_shoe(a,toe,c,flip=1):
     """toe: the direction the toes point."""
     return grp(p(spl([(-17,-12),(0,-15),(14,-8),(32,1),(38,11),(34,16),(-17,16),(-20,4)]),c)+rc(-20,12,58,7,3.5,'#fff')+ln('M7 -8l9 -4M15 -4l8 -4','#fff',2.6),f'translate({a[0]:.1f} {a[1]:.1f}) rotate({toe:.0f}) scale(1 {flip})')
 def leg(h,a1,a2,cloth,shoe_c,toe,flip=1,l1=92,l2=86,shorts=False,back=False):
-    k=step(h,l1,a1); a=step(k,l2,a2); c=cloth[1] if back else cloth[0]; sk=SD if back else SK; b=bend(h,k,a,23,15.5,10.5)
-    if shorts: o=p(limb(b),sk)+p(tube([(*h,25),(*step(h,l1*.4,a1),24),(*step(h,l1*.74,a1),23)]),c)+p(tube([(*step(a,-14,a2),12),(*a,12)]),'#fff')
-    else: o=p(tube([(x,y,r+2) for x,y,r in b]),c)
+    k=step(h,l1,a1); a=step(k,l2,a2); c=cloth[1] if back else cloth[0]; sk=SD if back else SK
+    if shorts: o=p(bones(h,k,a,22,15,10.5),sk)+p(bone(h,25,step(h,l1*.2,a1),24.6)+tube([(*h,25),(*step(h,l1*.4,a1),24),(*step(h,l1*.68,a1),23)]),c)+p(tube([(*step(a,-14,a2),12),(*a,12)]),'#fff')
+    elif abs((a1-a2+180)%360-180)<62: o=p(tube([(x,y,r+2) for x,y,r in bend(h,k,a,23,15.5,10.5)]),c)
+    else: o=p(bone(h,24.5,k,18),c)+p(bone(k,18,step(k,l2*.5,a2),15.4),c)+p(tube([(*step(k,l2*.3,a2),16.6),(*a,12.6)]),c)
     return o+side_shoe(step(a,6,a2),toe,shoe_c,flip)
 def front_shoe(x,y,c): return p(spl([(x-15,y-8),(x-8,y-15),(x+8,y-15),(x+15,y-8),(x+19,y+8),(x+15,y+15),(x-15,y+15),(x-19,y+8)]),c)+rc(x-20,y+10,40,8,4,'#fff')+ln(f'M{x-7} {y-9}H{x+7}M{x-8} {y-3}H{x+8}','#fff',2.6)
 class Body:
@@ -134,7 +148,7 @@ def profile(x, y, s=1, rot=0, hair='short', mouth='smile', eyes='open', swing=0,
         d = limb([(-44, -36, 14), (-72, -38, 19), (-96, -12, 18), (-106, 24, 10), (-106, 42, 3)])
         o += grp(p(d, g) + strand((-52, -44), (-84, -32), (-104, 20)) + strand((-52, -32), (-80, -16), (-100, 22)) + el(-48, -38, 8, 11, '#D0483E'), f'rotate({swing} -46 -38)')
     if hair == 'long':
-        d = spl([(-6, -66), (-44, -54), (-63, -14), (-66, 40), (-62, 92, 'c'), (-40, 98), (-16, 90, 'c'), (-10, 50), (-2, 10)]); o += p(d, g) + inside(d, ''.join(strand((-30 + i * 6, -40), (-54 + i * 10, 20), (-56 + i * 10, 92)) for i in range(5)))
+        d = spl([(-6, -66), (-44, -54), (-63, -14), (-68, 30), (-66, 66, 'c'), (-42, 73), (-16, 68, 'c'), (-10, 42), (-2, 10)]); o += p(d, g) + inside(d, ''.join(strand((-30 + i * 6, -40), (-54 + i * 10, 20), (-58 + i * 10, 70)) for i in range(5)))
     lips = {'smile': [(50, 27), (46, 31, 'c'), (49, 36)], 'blow': [(51, 24), (60, 27), (59, 30.5, 'c'), (59.5, 34.5), (50, 38)], 'sip': [(52, 26), (55, 29), (50, 31, 'c'), (54, 34), (49, 38)], 'open': [(51, 25), (49, 27.5, 'c'), (30, 33, 'c'), (44, 47, 'c'), (47, 48)]}[mouth]
     chin = [(44, 52), (39, 61), (26, 66)] if mouth == 'open' else [(44, 43), (43, 51), (33, 60)]
     f = spl([(6, -62), (30, -56), (43, -36), (46, -19), (44.5, -8), (49, 2), (57, 11), (55, 17.5), (47.5, 20)] + lips + chin + [(6, 59), (-16, 50), (-36, 36), (-47, 6), (-46, -26), (-30, -54)])
@@ -151,7 +165,7 @@ def profile(x, y, s=1, rot=0, hair='short', mouth='smile', eyes='open', swing=0,
     o += ln(f'M{ex - 8} {-17 if brow != "up" else -22}Q{ex} {-23 if brow != "up" else -29} {ex + 9} {-18 if brow != "up" else -22}', HR, 3.2, .9)
     o += ln('M52.500 18Q49.500 16 50 13', SO, 2, .55)
     if hair == 'long':
-        d = spl([(-20, -40), (4, -34), (3, -14), (-6, 10), (-8, 44), (-15, 86, 'c'), (-40, 94), (-58, 60), (-58, 0), (-44, -40)]); o += p(d, grad([(0, HR), (1, HD)])) + ''.join(strand((-8 - i * 11, -26), (-14 - i * 10, 20), (-22 - i * 8, 82)) for i in range(4))
+        d = spl([(-20, -40), (4, -34), (3, -14), (-6, 10), (-8, 38), (-16, 64, 'c'), (-40, 70), (-60, 44), (-58, 0), (-44, -40)]); o += p(d, grad([(0, HR), (1, HD)])) + ''.join(strand((-8 - i * 11, -26), (-14 - i * 10, 20), (-20 - i * 9, 62)) for i in range(4))
     cap = spl([(44, -30, 'c'), (40, -54), (16, -74), (-20, -76), (-50, -56), (-61, -20), (-56, 16), (-44, 38, 'c'), (-32, 30), (-27, 8), (-22, -8), (-12, -14), (-6, -28), (14, -38), (30, -36)]) if hair == 'short' else spl([(44, -28, 'c'), (40, -54), (16, -74), (-20, -75), (-50, -56), (-60, -20), (-52, 12), (-40, 24, 'c'), (-30, 6), (-18, -6), (-6, -20), (10, -34), (28, -40)])
     o += p(cap, g) + inside(cap, ''.join(strand((6 - i * 4, -78), (24 - i * 14, -58), (40 - i * 17, -22 + i * 5)) for i in range(7)))
     if hair != 'long': o += el(-16, 7, 9, 13.5, SK) + ln('M-18 -1Q-10 3 -14 9Q-16 13 -19 14', SO, 2, .6)
@@ -171,5 +185,5 @@ def grip(x, y, ang=0, flip=1, s=1, n=4, thumb=True):
 def bare_arm(s, to, C, side=1, l1=58, l2=54, far=False, over=False, w=8.5):
     """An arm without a hand, for a hand that is drawn with what it holds. `over`: the forearm lies in front of the sleeve."""
     a1, a2 = aim(s, to, side, l1, l2); e = step(s, l1, a1); q = step(e, l2, a2); c = C[1] if far else C[0]; sk = SD if far else SK; m = step(s, l1 * .72, a1)
-    o = p(limb(bend(s, e, q, 14, 11.5, w)), sk) + el(f'{s[0]:.1f}', f'{s[1]:.1f}', 19, 19, c) + p(tube([(*s, 19), (*step(s, l1 * .4, a1), 18), (*m, 17.5)]), c) + ln(p_edge(m, a1, 17.5), C[2], 2.4, .5)
-    return o + (p(limb([(*e, 11.5), (*step(e, l2 * .5, a2), 10), (*q, w)]), sk) if over else '')
+    o = p(bones(s, e, q, 14, 10.6, w), sk) + el(f'{s[0]:.1f}', f'{s[1]:.1f}', 19, 19, c) + p(tube([(*s, 19), (*step(s, l1 * .4, a1), 18), (*m, 17.5)]), c) + ln(p_edge(m, a1, 17.5), C[2], 2.4, .5)
+    return o + (p(bone(e, 10.6, q, w), sk) if over else '')

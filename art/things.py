@@ -86,11 +86,27 @@ def pillow():
     return svg(shadow(300, 462, 200, 14) + p(d, grad([(0, '#FFFFFF'), (1, '#CFE0EE')]), 'stroke="#B9CBDA" stroke-width="4"') + inside(d, ''.join(ln(q, '#9DB6CB', 5, .45) for q in ('M120 210Q160 240 170 290', 'M480 210Q440 240 430 290', 'M120 432Q160 404 172 356', 'M480 432Q440 404 428 356')) + blur(spl([(220, 270), (380, 270), (400, 360), (300, 390), (200, 360)]), '#fff', .9)), '#DCEBF5')
 
 def blanket():
-    """One thick blanket, folded in three, with fringes at both ends."""
-    K = ('#E0665A', '#F4C95D', '#6DB0A6', '#A98BC9'); d = 'M506 150H178A96 96 0 0 0 178 342H92V438H424A96 96 0 0 0 424 246H506Z'
-    o = shadow(300, 446, 226, 15) + ''.join(ln(f'M502 {158 + k * 10}q14 2 {24 + (k % 2) * 6} {5 if k % 2 else 0}M96 {350 + k * 10}q-14 2 {-24 - (k % 2) * 6} {5 if k % 2 else 0}', '#EBD9B4', 5.5) for k in range(9))
-    bands = ''.join(rc(74 + k * 92, 140, 44, 310, 0, K[k % 4]) for k in range(5)) + ''.join(rc(60, y + v, 480, 13, 0, '#fff', 'opacity=".36"') for y in (150, 246, 342) for v in (20, 56)) + ''.join(blur(f'M60 {y + 78}H540V{y + 104}H60Z', '#5B3A2A', .34) for y in (150, 246, 342))
-    return svg(o + p(d, '#FBF1DE') + inside(d, bands) + ln('M506 246H196M92 342H404', '#8A6242', 5, .75) + ln(d, '#B98A62', 4, .7))
+    """A soft checked blanket, folded, seen from above, with one corner turned over."""
+    A, B, D, N = '#E5776B', '#CB5448', '#94372F', '#3C5A86'; F, W, v, H = (66, 384), 400, (72, -232), 36
+    at = lambda u, w: (F[0] + W * u + v[0] * w, F[1] + v[1] * w); o = shadow(312, 500, 250, 17)
+    wide, thin = (.06, .31, .56, .81), (.215, .465, .715)
+    def checks(x0, y, h): return ''.join(rc(x0 + W * u, y, W * .12, h, 0, '#fff', 'opacity=".32"') for u in wide) + ''.join(rc(x0 + W * u, y, 8, h, 0, N, 'opacity=".5"') for u in thin)
+    # The lower folds: each is a soft edge that goes around the corner on the right.
+    for i, dx in ((2, -7), (1, 5)):
+        x0, x1, y = F[0] + dx, F[0] + W + dx, F[1] + i * H
+        d = f'M{x0 + 16} {y - 6}H{x1 - 12}L{x1 + v[0] - 12 - dx} {y + v[1] + 20}C{x1 + v[0] + 8 - dx} {y + v[1] + 24} {x1 + v[0] + 8 - dx} {y + v[1] + H + 18} {x1 + v[0] - 6 - dx} {y + v[1] + H + 20}L{x1 + 2} {y + H - 4}Q{x1 - 6} {y + H + 2} {x1 - 20} {y + H}H{x0 + 16}C{x0 - 14} {y + H} {x0 - 14} {y - 4} {x0 + 16} {y - 6}Z'
+        o += p(d, grad([(0, B), (1, D)])) + inside(d, checks(x0, y - 8, H + 12) + rc(x0 - 20, y + H * .36, W + 20, 7, 0, '#fff', 'opacity=".28"')) + inside(d, blur(f'M{x0 - 30} {y - 14}H{x1 + 120}V{y + 8}H{x0 - 30}Z', '#4A1713', .55))
+    # The top, which bends down over the front edge.
+    y = F[1]; d = f'M{F[0] + 16} {y + H}C{F[0] - 18} {y + H} {F[0] - 16} {y + 8} {F[0] - 4} {y - 24}L{F[0] + v[0] - 8} {y + v[1] + 24}Q{F[0] + v[0]} {y + v[1]} {F[0] + v[0] + 26} {y + v[1]}H{F[0] + W + v[0] - 22}Q{F[0] + W + v[0] + 12} {y + v[1]} {F[0] + W + v[0] + 6} {y + v[1] + 30}L{F[0] + W + 16} {y - 2}C{F[0] + W + 14} {y + 24} {F[0] + W + 2} {y + H} {F[0] + W - 20} {y + H}Z'
+    band = lambda u, k, c, op: p(poly(at(u, 1.02), at(u + k, 1.02), at(u + k, 0), (F[0] + W * (u + k), y + H), (F[0] + W * u, y + H), at(u, 0)), c, f'opacity="{op}"')
+    row = lambda w, k, c, op: p(poly(at(-.2, w), at(1.2, w), at(1.2, w + k), at(-.2, w + k)), c, f'opacity="{op}"')
+    o += p(d, grad([(0, '#F29A8F'), (.82, A), (.93, B), (1, D)])) + inside(d, ''.join(band(u, .12, '#fff', .32) for u in wide) + ''.join(band(u, .02, N, .5) for u in thin) + ''.join(row(w, .15, '#fff', .32) for w in (.1, .42, .74)) + ''.join(row(w, .032, N, .45) for w in (.32, .64, -.03)))
+    # The corner that is turned over, and the fleece on the other side.
+    P, Q = (F[0] + W * .56, y + H - 2), (at(1, .62)[0] + 12, at(1, .62)[1]); R = at(.56, .56)
+    under = poly(P, (F[0] + W + 30, y + H + 4), (Q[0] + 20, Q[1]), Q); flap = spl([(*P, 'c'), (P[0] - 2, P[1] - 60), (R[0] - 10, R[1] + 16), (R[0] + 10, R[1] - 2), (R[0] + 70, R[1] - 4), (*Q, 'c')])
+    random.seed(4); wool = ''.join(ln(f'M{x:.0f} {u:.0f}c4 -8 12 -6 11 1s-9 6 -9 0', '#E6CDAE', 3) for x, u in ((random.uniform(P[0] - 6, Q[0]), random.uniform(R[1], P[1])) for _ in range(90)))
+    o += inside(d, p(under, '#7E2A23', 'opacity=".5"') + blur(poly((P[0] - 16, P[1] + 10), (R[0] - 26, R[1]), (Q[0] + 10, Q[1] - 26), (Q[0] + 10, Q[1] + 40)), '#5B1F1B', .5))
+    return svg(o + p(flap, '#FFF6EA') + inside(flap, wool + blur(poly(P, Q, (Q[0] + 10, Q[1] + 30), (P[0] + 20, P[1] + 20)), '#C79F74', .5)) + ln(flap, '#DDBB95', 3.4, .9))
 
 def towel_():
     d = spl([(196, 150, 'c'), (404, 150, 'c'), (412, 300), (404, 470, 'c'), (300, 478), (196, 470, 'c'), (188, 300)])

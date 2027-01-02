@@ -19,7 +19,7 @@ def eats(who, food):
     def draw(part):
         b, H = side(104, 336, C, 7, more=0); m = (H[0] + 47, H[1] + 34); c, h = (m[0] + at[0], m[1] + at[1]), (m[0] + hold[0], m[1] + hold[1]); back, front = grip(*h, a, 1 if a > 60 else -1, .95)
         if part == 0: return leg((112, 332), -2, 92, w['P'], '#C4483E', 0, l1=96, l2=90) + b.neck() + b.shirt(C) + profile(*H, 1, 4, w['hair'], 'open', 'open')
-        if part == 1: return bare_arm(b.at(b.n - 19, 8), (246, T - 2), C, 1, 60, 62, far=True) + grp(hand(0, 0, 0, 'open', -1).replace(SK, SD), f'translate(248 {T - 4}) rotate(-4)')
+        if part == 1: return bare_arm(b.at(b.n - 19, 8), (246, T - 2), C, 1, 60, 62, far=True) + grp(hand(0, 0, 0, 'rest', 1).replace(SK, SD), f'translate(248 {T - 3}) rotate(4) scale(1.05)')
         return bare_arm(b.at(b.n - 19, -3), (h[0] - 9, h[1] + 12) if a <= 60 else (h[0] - 3, h[1] + 14), C, 1, 60, 60) + back + icon(n, *c, z, turn) + front
     chair = rc(38, 196, 13, 220, 5, WOOD_()) + rc(38, 342, 120, 15, 5, WOOD_()) + rc(140, 350, 12, 70, 4, '#A06C3B')
     table = p(poly((186, T), (360, T), (360, T + 26), (168, T + 26)), grad([(0, '#EBC592'), (1, '#DDB078')])) + rc(168, T + 26, 192, 13, 2, '#B98352') + rc(182, T + 39, 15, 90, 0, '#A9743F')

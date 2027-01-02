@@ -27,7 +27,7 @@ def faded(b, on=True): return f'<g opacity=".25">{b}</g>' if on else b
 # ---------- a figure ----------
 SHOE = '#C4483E'
 WHITE = ('#FFFFFF', '#E6EBF0', '#B4BECA')
-def fig(x, y, look='brown', C=BLUE, P=NAVY, hair='short', s=1, face=1, L=None, R=None, legs='stand', mouth='smile', eyes='open', brow='', yaw=0, rot=0, lean=0, shoe=SHOE, held='', over='', grown=False, kinds=('open', 'open'), hangs=(None, None), bend=(1, 1), long=(58, 54), skirt=None, shorts=False, swing=0, wear='', hat=''):
+def fig(x, y, look='brown', C=BLUE, P=NAVY, hair='short', s=1, face=1, L=None, R=None, legs='stand', mouth='smile', eyes='open', brow='', yaw=0, rot=0, lean=0, shoe=SHOE, held='', over='', grown=False, kinds=('open', 'open'), hangs=(None, None), bend=(1, 1), long=(58, 54), skirt=None, shorts=False, swing=0, wear='', hat='', boots=None):
     """Somebody who stands on (x, y), 470 high at s=1 and facing right unless `face` is -1. L and R are where the wrists
     go, measured from the feet, and an arm without a place hangs down. `held` is in the hands, and `over` in front of them. `wear` lies on the shirt, and `hat` is measured from the middle of the head."""
     def draw():
@@ -37,12 +37,15 @@ def fig(x, y, look='brown', C=BLUE, P=NAVY, hair='short', s=1, face=1, L=None, R
         def one(i):
             t, m = (L, R)[i], (-1, 1)[i]; far = yaw > .3 and i == 1; at = b.at(104, m * (w - 6) * (1 if yaw < .3 else .55))
             # Seen from the side, the far arm swings forward a little. Straight down it would only be a thin line next to the shirt.
-            if t is None: return arm(at, 64, 50, C, back=True)[0] if far else arm(at, 90 - m * 9, 90 - m * 3, C, flip=m)[0]
+            if t is False: return ''  # `over` draws it
+            if t is None and legs == 'walk': return arm(at, 62, 34, C, 'rest', -1, back=True)[0] if far else arm(at, 112, 98, C, 'rest')[0]
+            if t is None: return arm(at, 66, 54, C, back=True, flip=-1)[0] if far else arm(at, 90 - m * 9, 90 - m * 2, C, flip=-m)[0]
             return reach(at, t, C, bend[i], kinds[i], *long, hang=hangs[i], back=far, flip=m if kinds[i] == 'open' else 1)
         if legs == 'stand':
             for m in (-1, 1): o += (p(limb([(m * 19, -223, 20), (m * 20, -135, 15), (m * 20, -40, 11)]), SK) + p(tube([(m * 19, -223, 25), (m * 20, -150, 23)]), P[0 if m < 0 else 1]) if shorts or skirt else p(tube([(m * 15, -223, 21), (m * 19, -135, 18), (m * 20, -35, 14)]), P[0 if m < 0 else 1])) + front_shoe(m * 21, -15, shoe)
         if legs == 'walk': o += leg(b.at(-6, 10), 64, 82, P, shoe, -10, back=True) + b.neck() + leg(b.at(-6, -8), 108, 128, P, shoe, 42)
         if legs == 'step': o += leg(b.at(-6, 10), 78, 90, P, shoe, 0, back=True) + b.neck() + leg(b.at(-6, -8), 102, 96, P, shoe, 0)
+        if boots and legs == 'stand': o += ''.join(boot(m * 21, 0, boots) for m in (-1, 1))
         if yaw > .3: o = one(1) + o
         o += b.hips(P) + b.neck() + b.shirt(C)
         if skirt: d = spl([(*b.at(14, -w * .96), 'c'), (*b.at(14, w * .96), 'c'), (w + 22, -128, 'c'), (0, -120), (-w - 22, -128, 'c')]); o += p(d, grad([(0, skirt[0]), (1, skirt[1])]))
@@ -50,6 +53,10 @@ def fig(x, y, look='brown', C=BLUE, P=NAVY, hair='short', s=1, face=1, L=None, R
         o += wear + head(*H, z, rot, yaw, hair, mouth, eyes, swing, brow) + (grp(hat, f'translate({H[0]:.1f} {H[1]:.1f}) rotate({rot}) scale({z:.3f})') if hat else '') + held + one(0) + ('' if yaw > .3 else one(1)) + over
         other['hair'] = h; return o
     return grp(person(NEXT_LOOK[look] if other['hair'] and not grown else look, draw), f'translate({x} {y}) scale({s * face} {s})')
+
+def boot(x, y, c, k=1):
+    """A rubber boot from the front."""
+    return grp(p(spl([(-17, -74, 'c'), (17, -74, 'c'), (16, -30), (22, -8), (21, 3, 'c'), (-21, 3, 'c'), (-22, -8), (-16, -30)]), c[0]) + rc(-19, -80, 38, 13, 6, c[1]) + rc(-23, -2, 46, 8, 4, c[1]) + ln('M-9 -60V-30', '#fff', 4, .55), f'translate({x} {y}) scale({k} 1)')
 
 def note(x, y, size, rot, color, one=False):
     """Music, in any color."""
@@ -66,8 +73,11 @@ def face(C, bg, hair, look_, mouth, eyes, extra='', back='', rot=0, yaw=0, brow=
     return svg(look(look_, closeup(back + b.neck() + b.shirt(C) + head(*H, 1, rot, yaw, hair, mouth, eyes, 0, brow) + held + a(0) + a(1) + extra, bg)))
 
 def look_():
-    ex, ey = 131, 55; g = el(ex, ey, 25, 25, '#DFF1F8') + el(ex, ey + 2, 11.5, 14, '#2A1810') + el(ex + 4, ey - 4, 4, 4.6, '#fff') + f'<circle cx="{ex}" cy="{ey}" r="25" fill="none" stroke="#C4483E" stroke-width="7"/>' + ln(f'M{ex + 18} {ey + 19}L{ex + 38} {ey + 42}', '#8E2E28', 10)
-    return face(YELLOW, '#EAF1F8', 'short', 'deep', 'o', 'open', R=(178, 116), hangs=(None, -130), held=g, brow='up')
+    b = Body((158, 430), 0, 41, 200); H = b.at(b.n + 60); C = YELLOW; x, y = H[0] + 20, H[1] + 4; h = (x + 43, y + 47); back, front = grip(*h, -42, 1, .95)
+    lens = el(x, y, 26, 26, '#DFF1F8') + el(x, y + 2, 12, 14.5, '#2A1810') + el(x + 4, y - 4, 4.2, 4.8, '#fff') + f'<circle cx="{x}" cy="{y}" r="26" fill="none" stroke="#C4483E" stroke-width="7.5"/>' + ln(f'M{x + 20} {y + 21}L{x + 54} {y + 59}', '#8E2E28', 11)
+    body = b.neck() + b.shirt(C) + head(*H, 1.04, 0, 0, 'short', 'o', 'open', brow='up') + arm(b.at(b.n - 18, -34), 100, 94, C)[0]
+    return svg(look('deep', rc(0, 0, 600, 600, 0, '#EAF1F8') + grp(body + bare_arm(b.at(b.n - 19, 35), (h[0] + 10, h[1] + 8), C, 1, 58, 54, over=True) + back + lens + front, 'scale(1.86) translate(0 -84)')))
+
 def wave_hello():
     o = FLOOR_() + shadow(290, 540, 100, 10) + lines('M420 96Q446 112 452 142', 'M452 76Q484 98 490 138')
     return svg(o + fig(290, 548, 'brown', ORANGE, NAVY, 'short', 1.06, R=(86, -412), mouth='open', hangs=(None, -72)))
