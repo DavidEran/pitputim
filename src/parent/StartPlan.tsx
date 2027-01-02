@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { applyPlan, updateStart, type PlannedWord } from '../db/store'
+import { applyPlan, type PlannedWord, unspoken, updateStart } from '../db/store'
 import {
   CHECK,
   daysPlayed,
@@ -77,7 +77,7 @@ export function PlanPage({ data, nav }: PageProps) {
         alone,
         easier: unknown * 2 >= p.fresh.length,
       })
-      const silent = wordIds.filter((id) => !snapshot.info.get(id)?.word.audioClipId)
+      const silent = await unspoken(wordIds, child.settings)
       nav.lead({ name: 'start', step: 'overview' }, silent.length ? { name: 'record', wordIds: silent } : { name: 'ready' })
     })
 

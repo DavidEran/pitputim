@@ -76,6 +76,7 @@ async function check(db: PitputimDb) {
     setsOff: ['old'],
     settings: {
       verbForms: 'both',
+      readyVoice: true,
       teachSays: 'tap',
       length: 14,
       findOptions: 4,

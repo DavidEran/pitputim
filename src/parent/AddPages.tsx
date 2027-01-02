@@ -133,7 +133,7 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
   const [saving, work] = useWork(nav)
   const set = data.sets.find((s) => s.id === target.setId)
   const { verbForms } = data.child.settings
-  const inSet = new Set(set ? wordsOfSet(data, set).flatMap((w) => w.images.map((i) => i.libraryId)) : [])
+  const inSet = new Set(set ? wordsOfSet(data, set).flatMap((w) => [...w.images, ...w.aside].map((i) => i.libraryId)) : [])
 
   // A new set that nobody named gets the name of its topic.
   const unnamed = !target.setId && (!target.setName || target.setName === nextSetName(data.sets))
@@ -221,31 +221,7 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
         />
         <small>זכר: ישן, שמח. נקבה: ישנה, שמחה. הבחירה חלה על כל המשחקים, ואפשר לשנות אותה בהגדרות.</small>
       </div>
-      <div className="library-bar">
-        <label className="search">
-          <SearchIcon />
-          <input type="search" placeholder="חיפוש" aria-label="חיפוש ציור" value={query} autoComplete="off" autoCorrect="off" enterKeyHint="search" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && leaveField()} />
-        </label>
-        {GROUPS.map(({ name, topics }) => {
-          const count = chosenIn(topics)
-          const on = !wanted && name === group
-          return (
-            <button
-              key={name}
-              type="button"
-              className={`library-group ${on ? 'on' : ''}`}
-              aria-pressed={on}
-              onClick={() => {
-                setGroup(name)
-                setQuery('')
-              }}
-            >
-              {name}
-              {count > 0 && <b>{count}</b>}
-            </button>
-          )
-        })}
-      </div>
+      <LibraryBar groups={GROUPS} group={group} query={query} onGroup={setGroup} onQuery={setQuery} count={chosenIn} />
       {wanted ? (
         <section className="group">
           <h2>{found.length ? `נמצאו ${found.length}` : 'לא מצאנו ציור כזה'}</h2>
@@ -274,7 +250,54 @@ export function LibraryPage({ data, nav, target }: PageProps & { target: Target 
   )
 }
 
-function LibraryTile({ card, there, selected, onClick }: { card: LibraryCard; there: boolean; selected: boolean; onClick: () => void }) {
+/** The search and the groups of the library. They stay on top. */
+export function LibraryBar({
+  groups,
+  group,
+  query,
+  onGroup,
+  onQuery,
+  count,
+}: {
+  groups: typeof GROUPS
+  group: string
+  query: string
+  onGroup: (name: string) => void
+  onQuery: (query: string) => void
+  /** How many of a group are chosen. */
+  count?: (topics: Topic[]) => number
+}) {
+  return (
+    <div className="library-bar">
+      <label className="search">
+        <SearchIcon />
+        <input type="search" placeholder="חיפוש" aria-label="חיפוש כרטיסייה" value={query} autoComplete="off" autoCorrect="off" enterKeyHint="search" onChange={(e) => onQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && leaveField()} />
+      </label>
+      {groups.map(({ name, topics }) => {
+        const chosen = count?.(topics) ?? 0
+        const on = !normalizeLabel(query) && name === group
+        return (
+          <button
+            key={name}
+            type="button"
+            className={`library-group ${on ? 'on' : ''}`}
+            aria-pressed={on}
+            onClick={() => {
+              onGroup(name)
+              onQuery('')
+            }}
+          >
+            {name}
+            {chosen > 0 && <b>{chosen}</b>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A card of the library. */
+export function LibraryTile({ card, there = false, selected, onClick }: { card: LibraryCard; there?: boolean; selected: boolean; onClick: () => void }) {
   return (
     <button type="button" className={`tile ${selected ? 'selected' : ''}`} data-card={card.id} aria-pressed={selected || there} disabled={there} onClick={onClick}>
       <span className="tile-picture">

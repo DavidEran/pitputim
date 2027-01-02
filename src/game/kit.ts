@@ -43,7 +43,7 @@ export async function loadKit(): Promise<Kit | undefined> {
   const { child, stickers } = withAlbum(active, collected)
   const snapshot = buildSnapshot(data, child, Date.now())
   const cards = [...snapshot.inPlay, ...storiesInPlay(snapshot.stories).flatMap((s) => s.pictures)]
-  const [clips] = await Promise.all([loadClips(cards.map((w) => w.word)), loadPhotos(cards.flatMap((w) => w.images))])
+  const [clips] = await Promise.all([loadClips(cards), loadPhotos(cards.flatMap((w) => w.images))])
   return {
     child,
     children,

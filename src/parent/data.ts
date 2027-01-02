@@ -72,10 +72,11 @@ export const labelOf = (info: WordInfo): string => info.word.label || 'בלי ש
 /** Can't be played yet: nobody could tell what the word is. */
 export const isWaiting = ({ word }: WordInfo): boolean => !word.label && !word.audioClipId
 
-/** Words that still need a recording or a name. */
-export const unfinished = (words: WordInfo[]): WordInfo[] => words.filter((w) => !w.word.audioClipId || !w.word.label)
+/** Words that still need a name, or somebody who says them. */
+export const unfinished = (words: WordInfo[]): WordInfo[] => words.filter((w) => !w.says || !w.word.label)
 
-export const withoutRecording = (words: WordInfo[]): WordInfo[] => words.filter((w) => !w.word.audioClipId)
+/** Words that the parent says in the games. */
+export const withoutRecording = (words: WordInfo[]): WordInfo[] => words.filter((w) => !w.says)
 
 /** The first free name: "סט 3". */
 export function nextSetName(sets: CardSet[]): string {

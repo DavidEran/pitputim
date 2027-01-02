@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { audio } from '../audio/audio'
 import { SENTENCE_MAX_MS, startRecording, WORD_MAX_MS, type RecordingSession } from '../audio/recorder'
 import { describeError, recordError } from '../platform/errors'
@@ -13,8 +13,8 @@ const LABEL: Record<Exclude<Phase, 'idle'>, string> = {
   saving: 'שומר…',
 }
 
-/** Hold to record a word or a sentence, and let go at its end. The text is above the button, where the hand doesn't cover it. */
-export function RecordButton({ sentence, onRecorded }: { sentence: boolean; onRecorded: (clip: Blob) => void }) {
+/** Hold to record a word or a sentence, and let go at its end. The text is above the button, where the hand doesn't cover it, with `first` before it. */
+export function RecordButton({ sentence, first, onRecorded }: { sentence: boolean; first?: ReactNode; onRecorded: (clip: Blob) => void }) {
   const what = sentence ? 'המשפט' : 'המילה'
   const [phase, setPhase] = useState<Phase>('idle')
   const [problem, setProblem] = useState('')
@@ -103,7 +103,7 @@ export function RecordButton({ sentence, onRecorded }: { sentence: boolean; onRe
   return (
     <div className="recorder">
       <p className={problem ? 'problem' : `record-label ${phase}`} role="status">
-        {problem || (phase === 'idle' ? `מחזיקים את הכפתור, אומרים את ${what} ומשחררים` : LABEL[phase])}
+        {problem || (phase === 'idle' ? <>{first} מחזיקים את הכפתור, אומרים את {what} ומשחררים</> : LABEL[phase])}
       </p>
       <button
         type="button"

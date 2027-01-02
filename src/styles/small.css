@@ -186,4 +186,45 @@
     padding: 6px 20px;
     font-size: 18px;
   }
+
+  /* Recording: the whole button is seen at once. */
+  .recorder,
+  .word-recorder {
+    gap: 18px;
+  }
+
+  .record-button {
+    width: 168px;
+    height: 168px;
+    font-size: 70px;
+  }
+
+  .word-recorder .play {
+    min-height: 52px;
+    font-size: 20px;
+  }
+
+  .twin {
+    padding: 10px 14px;
+  }
+
+  .twin-row {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .twin p {
+    margin-bottom: 4px;
+  }
+
+  .twin .button {
+    padding-inline: 12px;
+  }
+
+  /* Next to a small picture, and not on it. */
+  .record-picture .crop-button {
+    bottom: 0;
+    left: auto;
+    right: calc(100% + 16px);
+  }
 }

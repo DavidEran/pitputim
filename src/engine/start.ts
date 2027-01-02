@@ -1,11 +1,11 @@
-import type { Category, Child, GoalId, SceneId, Settings, SignId, Start, StartAnswers, StartCheck, StartPlan } from '../db/types'
+import type { Category, Child, GoalId, SceneId, Settings, SignId, Start, StartAnswers, StartCheck, StartPlan, Word, WordImage } from '../db/types'
 import { baseOf, LIBRARY, type LibraryCard } from '../library/library'
 import { SCENES } from '../library/scenes'
 import { besideSentence, layOut, nextPosition } from './cards'
 import { apart, sameLabel, tooClose } from './label'
 import { shuffle, sortByKeys, type Rng } from './random'
 import { inPicture, isCompany, isSentence } from './shown'
-import { fitsForm, type Snapshot, type WordInfo } from './snapshot'
+import { fitsForm, soundOf, type Snapshot, type WordInfo } from './snapshot'
 import type { StoryInfo } from './stories'
 
 /**
@@ -37,34 +37,40 @@ export interface StartWord {
   card?: LibraryCard
 }
 
-const made = (card: LibraryCard): WordInfo => ({
-  word: { id: card.id, label: card.label, category: card.category, form: card.form, verb: card.verb, kind: card.kind, hidden: false, createdAt: 0 },
-  images: [{ id: card.id, wordId: card.id, source: 'library', libraryId: card.id, role: 'practice', createdAt: 0 }],
-  trials: [],
-  hidden: false,
-  stage: 0,
-  n: 0,
-  accuracy: 0,
-  selectionsToday: 0,
-  lastSeen: 0,
-  saidDays: 0,
-  confusedWith: new Map(),
-  inStory: false,
-})
+const made = (card: LibraryCard, { settings }: Snapshot): WordInfo => {
+  const word: Word = { id: card.id, label: card.label, category: card.category, form: card.form, verb: card.verb, kind: card.kind, hidden: false, createdAt: 0 }
+  const images: WordImage[] = [{ id: card.id, wordId: card.id, source: 'library', libraryId: card.id, role: 'practice', createdAt: 0 }]
+  return {
+    word,
+    images,
+    aside: [],
+    ...soundOf(word, images, settings),
+    trials: [],
+    hidden: false,
+    stage: 0,
+    n: 0,
+    accuracy: 0,
+    selectionsToday: 0,
+    lastSeen: 0,
+    saidDays: 0,
+    confusedWith: new Map(),
+    inStory: false,
+  }
+}
 
 export type Book = Map<string, StartWord>
 
 /** Every word that a plan can take: all the drawings, and the family's own cards that have a name. */
 export function wordBook(s: Snapshot): Book {
   const there = [...s.info.values()].filter((w) => !w.word.hidden && !w.inStory)
-  const drawn = new Map(there.flatMap((w) => w.images.flatMap((i) => (i.libraryId ? [[i.libraryId, w] as const] : []))))
+  const drawn = new Map(there.flatMap((w) => [...w.images, ...w.aside].flatMap((i) => (i.libraryId ? [[i.libraryId, w] as const] : []))))
   const used = new Set<WordInfo>(drawn.values())
   const book: Book = new Map()
   for (const card of LIBRARY) {
     // A photo with the same name will be one word with the drawing, so what is known about it holds.
     const info = drawn.get(card.id) ?? there.find((w) => !used.has(w) && (sameLabel(w.word, card) || (card.word !== undefined && sameLabel(w.word, { label: card.word }))) && (!card.form || !w.word.form || w.word.form === card.form))
     if (info) used.add(info)
-    book.set(card.id, { key: card.id, info: info ?? made(card), card })
+    book.set(card.id, { key: card.id, info: info ?? made(card, s), card })
   }
   for (const info of there) if (!used.has(info) && info.word.label) book.set(info.word.id, { key: info.word.id, info })
   return book

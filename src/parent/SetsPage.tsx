@@ -88,6 +88,7 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
   const nameless = words.filter((w) => !w.word.label).length - waiting
   const others = allWords(data).length > words.length
   const uncut = uncutPhotos(words).length > 0
+  const ready = words.filter((w) => w.says === 'ready' && !w.word.audioClipId)
   return (
     <PageFrame
       nav={nav}
@@ -128,6 +129,11 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
             <CardsIcon /> מסטים אחרים
           </button>
         )}
+        {!todo.length && ready.length > 0 && (
+          <button type="button" className="button" onClick={() => nav.open({ name: 'record', wordIds: ready.map((w) => w.word.id), then: 'back' })}>
+            <MicIcon /> להקליט בקול שלנו
+          </button>
+        )}
         {words.length > 0 && (
           <>
             <button type="button" className="button" onClick={() => nav.open({ name: 'known', wordIds: words.map((w) => w.word.id) })}>
@@ -165,7 +171,7 @@ export function SetPage({ data, nav, id }: PageProps & { id: string }) {
                 badge={
                   <>
                     {out && <span className="badge">{out}</span>}
-                    {!w.word.audioClipId && <span className="badge warn">בלי הקלטה</span>}
+                    {!w.says && <span className="badge warn">בלי הקלטה</span>}
                     {w.stage > 0 && <span className="badge good">מוכרת</span>}
                   </>
                 }

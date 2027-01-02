@@ -113,6 +113,18 @@ describe('two words with the same label', () => {
   })
 })
 
+test('a photo with the voice of another card never competes with it', () => {
+  // "רקסי" is heard as "כלב".
+  const s = snapshot({ words: [word('rexi', { label: 'רקסי', also: 'כלב' }), word('dog', { label: 'כלב' }), ...['a', 'b', 'c'].map((id) => word(id))] })
+  const [rexi, dog] = [s.info.get('rexi')!, s.info.get('dog')!]
+  expect(ids(apart([rexi, dog]))).toEqual(['rexi'])
+  for (let i = 1; i <= 50; i++) {
+    expect(ids(pickDistractors(rexi, s.inPlay, 3, seeded(i)))).not.toContain('dog')
+    expect(ids(pickDistractors(dog, s.inPlay, 3, seeded(i)))).not.toContain('rexi')
+    for (const t of trueFalseTrials(s.inPlay, 8, seeded(i))) if (!t.expected) expect(ids([t.card, t.spoken]).sort()).not.toEqual(['dog', 'rexi'])
+  }
+})
+
 describe('a drawing that shows another word too', () => {
   // The ids of the library: a ball is in the picture of "kicks".
   const ball = word('ball', { label: 'כדור', knownSince: 1 })

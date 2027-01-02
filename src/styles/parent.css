@@ -810,7 +810,12 @@ textarea.text-field {
 
 .record-page.photo .record-picture {
   position: relative;
-  width: min(100%, calc(100vh - 385px));
+  width: min(100%, max(150px, 100vh - 385px));
+}
+
+/* What to do about a card that is there already should be seen at once. */
+.record-page.photo:has(.twin) .record-picture {
+  width: min(100%, max(104px, 100vh - 450px));
 }
 
 .record-word .text-field {
@@ -910,26 +915,77 @@ textarea.text-field {
 }
 
 /* ---------- One word ---------- */
+
+/* What is seen, and next to it what is heard: two equal parts, each with its choice on top. */
 .word-page {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  align-items: start;
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
 
-.word-pictures,
-.word-side {
+.swap-head {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: 100%;
+}
+
+.swap-panel {
+  align-items: center;
+}
+
+.swap-pictures {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin-block: auto;
+}
+
+.swap-pictures.some {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
 }
 
 .word-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* On a low screen both parts are seen whole. */
+.word-picture > .picture {
+  width: min(100%, 280px, 100vh - 250px);
+  height: auto;
   aspect-ratio: 1;
-  min-height: 0;
-  padding: 10px;
-  border-radius: 24px;
-  background: #fff;
+  border-radius: 20px;
+  background: #f7f5f1;
+}
+
+.swap-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.swap-voice {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.swap-voice .play {
+  min-width: 240px;
+  min-height: 84px;
+  border-radius: 42px;
+  font-size: 24px;
 }
 
 .field {
@@ -1091,10 +1147,6 @@ textarea.text-field {
   background: #fff1cf;
 }
 
-.word-picture {
-  position: relative;
-}
-
 .crop-button {
   position: absolute;
   bottom: 18px;
@@ -1238,15 +1290,29 @@ textarea.text-field {
 }
 
 .twin {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 6px 6px 6px 16px;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
   border-radius: 16px;
   background: #fff1cf;
 }
 
+.twin-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.twin-row > .picture {
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: #fff;
+}
+
 .twin p {
+  margin-bottom: 8px;
   font-weight: 600;
 }
 

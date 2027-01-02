@@ -3,7 +3,7 @@ import { baseOf, LIBRARY, libraryCard } from '../library/library'
 import { normalizeLabel, saysToo, tooClose, whoIn } from './label'
 import type { WordInfo } from './snapshot'
 
-/** What the library knows, by the name of the word. It holds for a photo with the same name too: whoever "kicks", kicks a ball. */
+/** What the library knows, by the name of the word. It holds for a photo with the same name too, and for one with that voice: whoever "kicks", kicks a ball. */
 interface Known {
   category: string
   kind?: string
@@ -39,7 +39,7 @@ for (const card of LIBRARY) {
     })
   }
 }
-const known = ({ label }: Pick<Word, 'label'>): Known | undefined => library.get(normalizeLabel(label))
+const known = ({ label, also }: Pick<Word, 'label' | 'also'>): Known | undefined => library.get(normalizeLabel(label)) ?? (also ? library.get(normalizeLabel(also)) : undefined)
 
 const COLORS = LIBRARY.filter((c) => c.ask === COLOR).map(baseOf)
 

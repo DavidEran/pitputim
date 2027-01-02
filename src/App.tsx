@@ -70,12 +70,22 @@ export default function App() {
     game: startScript(GAME_LIST[game](startRun(kit, game))),
   })
 
+  const firstGame = () => reload((kit) => (kit && !shortageOf(kit.snapshot, 'teach') ? play(kit, 'teach') : mainScreen(kit)))
+
   function content() {
     switch (screen.name) {
       case 'loading':
         return null
       case 'setup':
-        return <FirstRun onDone={(record) => setScreen(record ? { name: 'parent', record } : { name: 'parent', start: 'add-cards' })} />
+        return (
+          <FirstRun
+            onDone={(record) => {
+              if (!record) setScreen({ name: 'parent', start: 'add-cards' })
+              else if (record.length) setScreen({ name: 'parent', record })
+              else firstGame()
+            }}
+          />
+        )
       case 'game':
         return (
           <GameScreen
@@ -105,7 +115,7 @@ export default function App() {
             record={screen.record}
             onExit={home}
             // The first words lead straight into the first game.
-            onReady={() => (screen.record ? reload((kit) => (kit && !shortageOf(kit.snapshot, 'teach') ? play(kit, 'teach') : mainScreen(kit))) : home())}
+            onReady={() => (screen.record ? firstGame() : home())}
             needRefresh={needRefresh}
             update={update}
           />

@@ -53,20 +53,25 @@ export function saysToo(a: string, b: string): boolean {
   return few.length > 0 && few.every((s) => many.includes(s))
 }
 
+/** `also`: what is heard for a card with another name, such as the voice of "כלב" for the family's "רקסי". */
+type Heard = Named & { also?: string }
+
+const heardAs = (w: Heard): string[] => (w.also ? [...namesOf(w), normalizeLabel(w.also)] : namesOf(w))
+
 /**
  * Two words that sound the same can't be told apart by ear, and "he sleeps" next to
  * "she sleeps" asks about more than the word. They never compete in one question.
  */
-export const tooClose = (a: Named, b: Named): boolean =>
-  sameLabel(a, b) || (a.verb !== undefined && a.verb === b.verb)
+export const tooClose = (a: Heard, b: Heard): boolean =>
+  heardAs(a).some((name) => heardAs(b).includes(name)) || (a.verb !== undefined && a.verb === b.verb)
 
 /**
  * The first word of every group that is too close. A photo named "ישנה" links the two
  * drawings of that verb, so all three are one group. The number of groups is the same
  * in any order: a game that opens for enough words always finds them.
  */
-export function apart<T extends { word: Named }>(words: T[]): T[] {
-  const keysOf = ({ word }: T): string[] => [...namesOf(word).map((name) => `label ${name}`), ...(word.verb ? [`verb ${word.verb}`] : [])]
+export function apart<T extends { word: Heard }>(words: T[]): T[] {
+  const keysOf = ({ word }: T): string[] => [...heardAs(word).map((name) => `label ${name}`), ...(word.verb ? [`verb ${word.verb}`] : [])]
   const link = new Map<string, string>()
   const group = (key: string): string => {
     const next = link.get(key)

@@ -16,6 +16,7 @@ import { SaidPage } from './SaidPage'
 import { SetPage, SetsPage } from './SetsPage'
 import { SettingsPage } from './SettingsPage'
 import { StartPage } from './StartPages'
+import { PicturePage, VoicePage } from './SwapPages'
 import { NewStoryPage, StoriesPage, StoryPage } from './StoryPages'
 import { WordPage } from './WordPage'
 
@@ -107,6 +108,10 @@ export function ParentArea({
         return <NewSetPage {...props} />
       case 'crop':
         return <CropPage {...props} key={page.imageId} imageId={page.imageId} />
+      case 'picture':
+        return <PicturePage {...props} id={page.id} imageId={page.imageId} />
+      case 'voice':
+        return <VoicePage {...props} id={page.id} />
       case 'cut':
         return <CutPage {...props} setId={page.setId} />
       case 'known':

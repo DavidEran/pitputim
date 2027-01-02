@@ -6,20 +6,29 @@ import type { Category } from '../db/types'
 import { sameLabel } from '../engine/label'
 import type { WordInfo } from '../engine/snapshot'
 import { isSentence } from '../engine/shown'
+import { VOICED, voiceClip } from '../library/voice'
 import { thing } from '../ui/ask'
 import { CropIcon, SoundIcon } from '../ui/icons'
 import { allWords, CATEGORY_NAMES, FORM_NAMES, useLive, wordsById } from './data'
-import type { Nav, PageProps } from './nav'
+import type { Nav, Page, PageProps } from './nav'
 import { Choice, PageFrame, SENTENCE_LENGTH, TextField, WordPicture } from './parts'
 import { RecordButton } from './RecordButton'
 
-/** Plays the recording of a word. */
-export function PlayButton({ info }: { info: WordInfo }) {
-  const clipId = info.word.audioClipId
-  const clip = useLive(async () => (clipId ? await db.blobs.get(clipId) : undefined), clipId)
+/** Plays what is heard in the games for a word. */
+export function PlayButton({ info: { word, says, voice } }: { info: WordInfo }) {
+  const clipId = says === 'own' ? word.audioClipId : undefined
+  const own = useLive(async () => (clipId ? await db.blobs.get(clipId) : undefined), clipId)
+  const ready = says === 'ready' ? voice : undefined
+  useEffect(() => {
+    if (ready) void voiceClip(ready)
+  }, [ready])
+  const play = async () => {
+    const clip = ready ? await voiceClip(ready) : own?.data
+    if (clip) await audio.playClip(clip)
+  }
   return (
-    <button type="button" className="button play" disabled={!clip} onClick={() => clip && void audio.playClip(clip.data)}>
-      <SoundIcon /> {clipId ? 'השמעה' : 'אין הקלטה עדיין'}
+    <button type="button" className="button play" disabled={!own && !ready} onClick={() => void play()}>
+      <SoundIcon /> {says ? 'השמעה' : 'אין הקלטה עדיין'}
     </button>
   )
 }
@@ -44,7 +53,8 @@ function NameFirst({ info }: { info: WordInfo }) {
     <div className="name-first">
       <h2>קודם כותבים את השם</h2>
       <p>
-        השם הוא חובה. לפיו המשחקים יודעים מה מתאים לתמונה, ולא אומרים "טעות" על תשובה נכונה. אחריו מקליטים.
+        השם הוא חובה. לפיו המשחקים יודעים מה מתאים לתמונה, ולא אומרים "טעות" על תשובה נכונה. אחריו{' '}
+        {VOICED.length ? 'מקליטים, או משתמשים בקול מוכן.' : 'מקליטים.'}
       </p>
       <p>
         <b>כותבים את מה שרואים:</b> "לובש מעיל", ולא רק "לובש".
@@ -57,8 +67,8 @@ function NameFirst({ info }: { info: WordInfo }) {
   )
 }
 
-/** Hold to record, and hear it once at once. The button plays it again. */
-function WordRecorder({ info, nav }: { info: WordInfo; nav: Nav }) {
+/** Hold to record, and hear it once at once. The button plays it again. Nobody has to record what the ready-made voice says, or what it can say: `onPick`. */
+function WordRecorder({ info, nav, onPick }: { info: WordInfo; nav: Nav; onPick?: () => void }) {
   const shown = useRef(true)
   useEffect(() => {
     shown.current = true
@@ -74,8 +84,24 @@ function WordRecorder({ info, nav }: { info: WordInfo; nav: Nav }) {
 
   return (
     <div className="word-recorder">
-      <RecordButton sentence={isSentence(info.word)} onRecorded={save} />
-      <PlayButton info={info} />
+      <RecordButton
+        sentence={isSentence(info.word)}
+        first={
+          info.says === 'ready' && (
+            <>
+              <b>יש כבר קול מוכן.</b> רוצים בקול שלכם?
+            </>
+          )
+        }
+        onRecorded={save}
+      />
+      {!info.says && onPick ? (
+        <button type="button" className="button play" onClick={onPick}>
+          <SoundIcon /> לבחור קול מוכן
+        </button>
+      ) : (
+        <PlayButton info={info} />
+      )}
     </div>
   )
 }
@@ -103,7 +129,7 @@ export function RecordPage({
     photo && !info.inStory && images.length === 1 && !info.trials.length
       ? allWords(data).filter((w) => w.word.id !== word.id && sameLabel(w.word, word))
       : []
-  const recorded = info.word.audioClipId !== undefined
+  const recorded = info.says !== undefined
   const name = written.wordId === word.id ? written.name.trim() : ''
   const named = word.label !== '' || name !== ''
   const keepName = () => {
@@ -114,11 +140,11 @@ export function RecordPage({
     if (then === 'back') nav.back()
     else nav.swap({ name: 'ready' })
   }
-  const crop = (imageId: string) => {
+  const visit = (page: Page) => {
     keepName()
     // Coming back from there starts this page again, at the same word.
     nav.swap({ name: 'record', wordIds: words.map((w) => w.word.id), then, at: index })
-    nav.open({ name: 'crop', imageId })
+    nav.open(page)
   }
   const go = (to: number) => {
     keepName()
@@ -158,7 +184,7 @@ export function RecordPage({
           <div className="record-picture">
             <WordPicture info={info} />
             {photo && (
-              <button type="button" className="button crop-button" onClick={() => crop(photo.id)}>
+              <button type="button" className="button crop-button" onClick={() => visit({ name: 'crop', imageId: photo.id })}>
                 <CropIcon /> חיתוך
               </button>
             )}
@@ -176,23 +202,35 @@ export function RecordPage({
           />
           {twins.length > 0 && (
             <div className="twin">
-              <p>המילה הזו כבר קיימת.</p>
-              {twins.map(({ word: twin }) => (
-                <button
-                  key={twin.id}
-                  type="button"
-                  className="button"
-                  onClick={() =>
-                    nav.attempt(async () => {
-                      await joinWord(word.id, twin.id)
-                      if (last) leave()
-                    })
-                  }
-                >
-                  {/* "He drinks" and "she drinks" are spelled alike. */}
-                  לצרף אליה את התמונה{twins.length > 1 && twin.form && ` (${FORM_NAMES[twin.form]})`}
-                </button>
-              ))}
+              {twins.map((twin) => {
+                const join = (instead: boolean) => () =>
+                  nav.attempt(async () => {
+                    await joinWord(word.id, twin.word.id, instead)
+                    if (last) leave()
+                  })
+                const drawn = twin.images.every((i) => i.source === 'library')
+                return (
+                  <div key={twin.word.id} className="twin-row">
+                    <WordPicture info={twin} />
+                    <div>
+                      <p>
+                        כבר יש כרטיסייה כזאת{/* "He drinks" and "she drinks" are spelled alike. */}
+                        {twins.length > 1 && twin.word.form && ` (${FORM_NAMES[twin.word.form]})`}.
+                      </p>
+                      <div className="toolbar">
+                        {drawn && (
+                          <button type="button" className="button primary" onClick={join(true)}>
+                            להחליף את הציור
+                          </button>
+                        )}
+                        <button type="button" className="button" onClick={join(false)}>
+                          {drawn ? 'להראות את שתיהן' : 'לצרף אליה את התמונה'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           )}
           {photo && !info.inStory && !twins.length && (
@@ -209,7 +247,7 @@ export function RecordPage({
         </div>
         {named ? (
           <div onPointerDownCapture={keepName}>
-            <WordRecorder info={info} nav={nav} />
+            <WordRecorder info={info} nav={nav} onPick={VOICED.length && !info.inStory ? () => visit({ name: 'voice', id: word.id }) : undefined} />
           </div>
         ) : (
           <NameFirst info={info} />

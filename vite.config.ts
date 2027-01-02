@@ -45,15 +45,15 @@ export default defineConfig(({ mode }) => {
         includeManifestIcons: false,
         injectManifest: {
           rollupFormat: 'iife',
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,txt}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,txt,mp3}'],
           // scanic's optional neural network, which the app never loads.
           globIgnores: ['**/scanic-ml*', '**/scanic-wasm_nn*', site === SITES.next ? '{*.png,*.ico,icon.svg}' : 'next-icons/**'],
         },
       }),
     ],
     build: {
-      // A drawing is loaded when it is shown. Inside the script, hundreds of them would slow down every start.
-      assetsInlineLimit: (file) => (file.endsWith('.svg') ? false : undefined),
+      // A drawing is loaded when it is shown, and a word when it is heard. Inside the script, hundreds of them would slow down every start.
+      assetsInlineLimit: (file) => (/\.(svg|mp3)$/.test(file) ? false : undefined),
     },
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),

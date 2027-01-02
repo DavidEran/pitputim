@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { createChild } from '../db/store'
+import { createChild, unspoken } from '../db/store'
 import type { WorldId } from '../db/types'
-import { addStarter } from '../library/starter'
+import { addStarter, STARTER_SPEAKS } from '../library/starter'
 import { RestoreBackup } from '../parent/BackupPage'
 import { keepStorage } from '../platform/storage'
 import { WorldPicker } from '../ui/WorldPicker'
 
-/** The first screen in a new install (spec §5.5). Everything here can be changed later. `onDone` gets the words to record, if the app chose them. */
-export function FirstRun({ onDone }: { onDone: (starter?: string[]) => void }) {
+/** The first screen in a new install (spec §5.5). Everything here can be changed later. If the app chose the words, `onDone` gets those that somebody has to record. */
+export function FirstRun({ onDone }: { onDone: (record?: string[]) => void }) {
   const [name, setName] = useState('')
   const [worlds, setWorlds] = useState<WorldId[]>([])
   const [restoring, setRestoring] = useState(false)
@@ -20,8 +20,8 @@ export function FirstRun({ onDone }: { onDone: (starter?: string[]) => void }) {
     // Asked first, straight from the tap. The answer is shown in Settings.
     void keepStorage()
     try {
-      await createChild({ name, worlds })
-      onDone(now ? await addStarter() : undefined)
+      const { settings } = await createChild({ name, worlds })
+      onDone(now ? await unspoken(await addStarter(), settings) : undefined)
     } catch (e) {
       setFailure(e)
     }
@@ -69,7 +69,7 @@ export function FirstRun({ onDone }: { onDone: (starter?: string[]) => void }) {
           )}
         </div>
         <footer className="page-foot">
-          <span className="foot-note">6 מילים מוכנות: מקליטים אותן בקול שלכם, ומשחקים.</span>
+          <span className="foot-note">{STARTER_SPEAKS ? '6 מילים מוכנות, עם קול. אפשר להקליט אותן בקול שלכם אחר כך.' : '6 מילים מוכנות: מקליטים אותן בקול שלכם, ומשחקים.'}</span>
           <button type="button" className="button" disabled={saving} onClick={() => void start(false)}>
             לבחור כרטיסיות לבד
           </button>

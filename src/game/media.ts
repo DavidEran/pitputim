@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { db } from '../db/db'
-import type { Word, WordImage } from '../db/types'
+import type { WordImage } from '../db/types'
+import type { WordInfo } from '../engine/snapshot'
 import { libraryUrl } from '../library/library'
+import { voiceClip } from '../library/voice'
 
 /** Addresses of stored photos. A stored photo never changes, so an address is kept while the app is open. */
 const urls = new Map<string, string>()
@@ -32,9 +34,13 @@ export function useImageUrl(image: WordImage | undefined): string | undefined {
   return url
 }
 
-/** The recordings of these words, by word id. */
-export async function loadClips(words: Word[]): Promise<Map<string, Blob>> {
-  const recorded = words.filter((w) => w.audioClipId)
-  const blobs = await db.blobs.bulkGet(recorded.map((w) => w.audioClipId!))
-  return new Map(recorded.flatMap((w, i) => (blobs[i] ? [[w.id, blobs[i].data] as const] : [])))
+/** What is heard for these words, by word id: the family's recording or the ready-made voice. */
+export async function loadClips(words: WordInfo[]): Promise<Map<string, Blob>> {
+  const own = words.filter((w) => w.says === 'own')
+  const ready = words.filter((w) => w.says === 'ready')
+  const [blobs, voices] = await Promise.all([db.blobs.bulkGet(own.map((w) => w.word.audioClipId!)), Promise.all(ready.map((w) => voiceClip(w.voice!)))])
+  const clips = new Map<string, Blob>()
+  own.forEach((w, i) => blobs[i] && clips.set(w.word.id, blobs[i].data))
+  ready.forEach((w, i) => voices[i] && clips.set(w.word.id, voices[i]))
+  return clips
 }

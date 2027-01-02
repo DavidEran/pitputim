@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { strToU8, unzipSync, zipSync } from 'fflate'
 import { buildBackup, needsBackup, readBackup, restoreBackup } from '../backup/backup'
 import { buildSnapshot } from '../engine/snapshot'
@@ -8,6 +8,9 @@ import { LIBRARY } from '../library/library'
 import { STORIES } from '../library/stories'
 import { db } from './db'
 import * as store from './store'
+
+// The voice that comes with the app has said these so far.
+vi.mock('../library/clips', () => ({ CLIPS: new Map(['dog', 'sleep'].map((id) => [id, `/${id}.mp3`])) }))
 
 const card = (id: string) => LIBRARY.find((c) => c.id === id)!
 const clip = (text: string) => new Blob([text], { type: 'audio/wav' })
@@ -214,6 +217,112 @@ describe('cards', () => {
   })
 })
 
+describe("a picture or a voice of the family's own", () => {
+  const photo = (text: string) => ({ photo: new Blob([text]) })
+  /** What is seen in the games, and what is heard. */
+  async function lookAt(childId: string, id: string) {
+    const info = buildSnapshot(await store.loadGameData(childId), (await store.getChild())!, Date.now()).info.get(id)!
+    const seen = await Promise.all(info.images.map(async (i) => i.libraryId ?? (await db.blobs.get(i.blobId!))!.data.text()))
+    return { seen, aside: info.aside.length, says: info.says, voice: info.voice, label: info.word.label, kind: info.word.kind }
+  }
+  async function dogCard() {
+    const child = await store.createChild({ name: '', worlds: ['sea'] })
+    const set = await store.createSet('a')
+    const [dog] = await store.addLibraryCards(set.id, [card('dog')])
+    return { childId: child.id, set, dog, look: () => lookAt(child.id, dog) }
+  }
+
+  test('a photo takes the place of the drawing, and everything else stays', async () => {
+    const { set, dog, look } = await dogCard()
+    await db.trials.add(trial(dog, { id: 't' }))
+    await store.addOwnPicture(dog, photo('our dog'))
+    expect(await look()).toEqual({ seen: ['our dog'], aside: 1, says: 'ready', voice: 'dog', label: 'כלב', kind: 'animals' })
+    expect(await db.trials.get('t')).toMatchObject({ wordId: dog })
+    // One tap back to the drawing, and the photo waits. Then both.
+    await store.showPictures(dog, 'drawing')
+    expect(await look()).toMatchObject({ seen: ['dog'], aside: 1 })
+    await store.showPictures(dog, 'both')
+    expect(await look()).toMatchObject({ seen: ['dog', 'our dog'], aside: 0 })
+    await store.showPictures(dog, 'own')
+    expect(await look()).toMatchObject({ seen: ['our dog'], aside: 1 })
+    // The library knows that it is there already, also when its drawing isn't seen.
+    expect(await store.addLibraryCards(set.id, [card('dog')])).toEqual([dog])
+    expect(await look()).toMatchObject({ seen: ['our dog'] })
+  })
+
+  test('a photo is replaced by another one, and nothing is left behind', async () => {
+    const { dog, look } = await dogCard()
+    await store.addOwnPicture(dog, { ...photo('cut'), original: new Blob(['table']) })
+    const image = (await db.images.toArray()).find((i) => i.source === 'photo')!
+    await store.replacePhoto(image.id, photo('newer'))
+    expect(await look()).toMatchObject({ seen: ['newer'], aside: 1 })
+    expect((await db.images.get(image.id))!.originalBlobId).toBeUndefined()
+    expect(await db.blobs.count()).toBe(1)
+    await store.deleteWord(dog)
+    expect([await db.blobs.count(), await db.images.count()]).toEqual([0, 0])
+  })
+
+  test('a photo that is named like a card takes its place, or stands next to it', async () => {
+    const { childId, set, dog, look } = await dogCard()
+    const [one, two] = await store.addPhotos(set.id, [photo('one'), photo('two')])
+    await store.updateWord(one, { label: 'כלב' })
+    // By its name alone it has the same voice, and could have the same drawing.
+    expect(await lookAt(childId, one)).toMatchObject({ seen: ['one'], says: 'ready', voice: 'dog' })
+    await store.joinWord(one, dog, true)
+    expect(await look()).toMatchObject({ seen: ['one'], aside: 1 })
+    await store.joinWord(two, dog)
+    expect(await look()).toMatchObject({ seen: ['one', 'two'], aside: 1 })
+    expect((await db.sets.get(set.id))!.wordIds).toEqual([dog])
+  })
+
+  test('a photo with the name of a drawing can become that drawing', async () => {
+    const { childId, set } = await dogCard()
+    const [cat] = await store.addPhotos(set.id, [photo('our cat')])
+    await store.updateWord(cat, { label: 'חתול' })
+    await store.addDrawing(cat, 'cat')
+    expect(await lookAt(childId, cat)).toEqual({ seen: ['cat'], aside: 1, says: undefined, voice: undefined, label: 'חתול', kind: 'animals' })
+    await store.showPictures(cat, 'own')
+    expect(await lookAt(childId, cat)).toMatchObject({ seen: ['our cat'] })
+  })
+
+  test('the ready-made voice and a recording take turns, and both are kept', async () => {
+    const { dog, look } = await dogCard()
+    await store.setRecording(dog, clip('mine'))
+    expect(await look()).toMatchObject({ says: 'own', voice: 'dog' })
+    await store.preferVoice([dog], 'ready')
+    expect(await look()).toMatchObject({ says: 'ready' })
+    await store.preferVoice([dog], 'own')
+    expect(await look()).toMatchObject({ says: 'own' })
+    // Whoever records again wants to hear it.
+    await store.preferVoice([dog], 'ready')
+    await store.setRecording(dog, clip('better'))
+    expect(await look()).toMatchObject({ says: 'own' })
+    expect(await db.blobs.count()).toBe(1)
+  })
+
+  test('a card with another name can have the voice of a card, and gets a name if it has none', async () => {
+    const { childId, set } = await dogCard()
+    const [rexi, nameless] = await store.addPhotos(set.id, [photo('one'), photo('two')])
+    await store.updateWord(rexi, { label: 'רקסי' })
+    expect(await lookAt(childId, rexi)).toMatchObject({ says: undefined, voice: undefined })
+    await store.chooseVoice(rexi, card('dog'))
+    expect(await lookAt(childId, rexi)).toMatchObject({ says: 'ready', voice: 'dog', label: 'רקסי' })
+    // The games know that it sounds like the other dog.
+    const { words: read } = await store.loadGameData(childId)
+    expect(read.map((w) => w.also)).toEqual(read.map((w) => (w.id === rexi ? 'כלב' : undefined)))
+    await store.chooseVoice(nameless, card('sleep'))
+    expect(await db.words.get(nameless)).toMatchObject({ label: card('sleep').label, category: 'verb', form: 'm', verb: 'sleep', voice: 'sleep' })
+  })
+
+  test('only what nobody says yet is left to record', async () => {
+    const { set } = await dogCard()
+    const added = await store.addLibraryCards(set.id, [card('dog'), card('cat'), card('sleep'), card('car')])
+    await store.setRecording(added[3], clip('car'))
+    expect(await store.unspoken(added, { readyVoice: true })).toEqual([added[1]])
+    expect(await store.unspoken(added, { readyVoice: false })).toEqual([added[0], added[1], added[2]])
+  })
+})
+
 test('runs cut off by closing the app are closed, and empty ones are dropped', async () => {
   const base = { childId: 'c', dayKey: '2026-01-20', game: 'find' as const, appVersion: 'x' }
   await db.sessions.bulkAdd([
@@ -304,6 +413,8 @@ describe('backup', () => {
     const set = await store.createSet('a')
     const [dog] = await store.addLibraryCards(set.id, [card('dog'), card('cat')])
     await store.setRecording(dog, clip('dog'))
+    await store.addOwnPicture(dog, { photo: new Blob(['our dog'], { type: 'image/jpeg' }) })
+    await store.preferVoice([dog], 'ready')
     await store.addPhotos(set.id, [{ photo: new Blob(['jpg'], { type: 'image/jpeg' }) }])
     await store.setKnown(child.id, dog, true)
     await db.trials.add(trial(dog))
@@ -315,7 +426,7 @@ describe('backup', () => {
     await fill()
     const before = await dump()
     const { file, counts } = await buildBackup(Date.now())
-    expect(counts).toMatchObject({ sets: 1, words: 3, photos: 1, recordings: 1 })
+    expect(counts).toMatchObject({ sets: 1, words: 3, photos: 2, recordings: 1 })
     expect(file.name).toMatch(/^pitputim-\d{4}-\d\d-\d\d\.vocabbackup$/)
 
     await store.createSet('something else')

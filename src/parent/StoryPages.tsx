@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { createStory, deleteStory, renameSet, setInPlay, updateWord } from '../db/store'
+import { createStory, deleteStory, preferVoice, renameSet, setInPlay, updateWord } from '../db/store'
 import { PICTURES, type StoryInfo } from '../engine/stories'
 import { keptPhoto } from '../media/image'
 import { describeError, recordError } from '../platform/errors'
@@ -8,11 +8,12 @@ import { CropIcon, CrossIcon, MicIcon, PhotoIcon, PhotosIcon, PlusIcon, StarIcon
 import { Picture } from '../ui/Picture'
 import { ofChild } from './data'
 import { useWork, type PageProps } from './nav'
-import { ConfirmButton, PageFrame, SENTENCE_LENGTH, Switch, TextField } from './parts'
+import { Choice, ConfirmButton, PageFrame, SENTENCE_LENGTH, Switch, TextField } from './parts'
 import { FileButton } from './PhotoPage'
 import { PlayButton } from './RecordPage'
 
-const recorded = ({ pictures }: StoryInfo): number => pictures.filter((w) => w.word.audioClipId).length
+/** How many of its pictures somebody tells: the family, or the ready-made voice. */
+const recorded = ({ pictures }: StoryInfo): number => pictures.filter((w) => w.says).length
 
 /** "סופר 3 פעמים, פעם אחת לבד". */
 function toldText({ told, alone }: StoryInfo): string {
@@ -64,7 +65,7 @@ export function StoriesPage({ data, nav }: PageProps) {
                       <span className="set-text">
                         <b>{story.name}</b>
                         <small>
-                          {[!story.ready ? 'מחכה למשפטים' : recorded(story) === PICTURES ? 'מוקלט' : recorded(story) ? 'מוקלט בחלקו' : 'בלי הקלטה', toldText(story)].filter(Boolean).join(' · ')}
+                          {[!story.ready ? 'מחכה למשפטים' : recorded(story) === PICTURES ? (story.pictures.every((w) => w.says === 'ready') ? '' : 'מוקלט') : recorded(story) ? 'מוקלט בחלקו' : 'בלי הקלטה', toldText(story)].filter(Boolean).join(' · ')}
                         </small>
                       </span>
                       {story.alone > 0 && (
@@ -91,6 +92,7 @@ export function StoryPage({ data, nav, id }: PageProps & { id: string }) {
   if (!story) return null
   const { own, pictures, ask, ours, ready } = story
   const done = recorded(story)
+  const mine = pictures.every((w) => w.word.audioClipId)
   return (
     <PageFrame
       nav={nav}
@@ -103,12 +105,26 @@ export function StoryPage({ data, nav, id }: PageProps & { id: string }) {
             className={`button ${done === PICTURES ? '' : 'primary'}`}
             onClick={() => nav.open({ name: 'record', wordIds: pictures.map((w) => w.word.id), then: 'back' })}
           >
-            <MicIcon /> {done === PICTURES ? 'הקלטה מחדש' : 'להקליט את הסיפור'}
+            <MicIcon /> {mine ? 'הקלטה מחדש' : done === PICTURES ? 'להקליט בקול שלנו' : 'להקליט את הסיפור'}
           </button>
         </>
       }
     >
       {!ready && <p className="notice">חסר משפט. הסיפור ייכנס למשחק כשלכל תמונה יהיה משפט כתוב.</p>}
+      {mine && pictures.every((w) => w.voice) && (
+        <div className="toolbar">
+          <span>איזה קול?</span>
+          <Choice<'ready' | 'own'>
+            label="איזה קול"
+            value={pictures[0].says}
+            options={[
+              { value: 'ready', text: 'קול מוכן' },
+              { value: 'own', text: 'קול שלנו' },
+            ]}
+            onChange={(voice) => nav.attempt(() => preferVoice(pictures.map((w) => w.word.id), voice))}
+          />
+        </div>
+      )}
       <ol className="story-pages">
         {pictures.map((w) => {
           const image = w.images.at(-1)

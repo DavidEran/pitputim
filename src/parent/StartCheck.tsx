@@ -89,7 +89,7 @@ function FindWords({ data, nav, book, words, onDone, first }: PageProps & { book
   const shownAt = useRef(0)
   const waiting = useRef<number>(undefined)
   useEffect(() => {
-    void loadClips(words.map((w) => w.info.word)).then(setClips, () => setClips(new Map()))
+    void loadClips(words.map((w) => w.info)).then(setClips, () => setClips(new Map()))
     return () => {
       window.clearTimeout(waiting.current)
       audio.stop()

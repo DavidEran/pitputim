@@ -29,9 +29,8 @@ const ffmpeg = (args, input) =>
 // The same trimming and the same loudness as for a family's own recordings, so that the two can stand side by side.
 const vite = await createServer({ root: here('..'), server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const { normalizeSpeech } = await vite.ssrLoadModule('/src/audio/loudness.ts')
-const { LIBRARY } = await vite.ssrLoadModule('/src/library/library.ts')
+const { libraryCard } = await vite.ssrLoadModule('/src/library/library.ts')
 await vite.close()
-const cards = new Map(LIBRARY.map((c) => [c.id, c]))
 
 await mkdir(here('clips'), { recursive: true })
 if (originals) await mkdir(originals, { recursive: true })
@@ -39,7 +38,10 @@ const report = []
 for (const line of (await readFile(documents, 'utf8')).split('\n')) {
   if (!line.startsWith('{')) continue
   const { id, data } = JSON.parse(line)
-  if (!cards.has(id)) continue
+  if (!libraryCard(id)) {
+    report.push({ id, problem: 'no such card' })
+    continue
+  }
   const raw = Buffer.from(data.data, 'base64')
   const file = `${originals ?? '/tmp'}/${id}.${data.mime.includes('webm') ? 'webm' : 'mp4'}`
   // An mp4 has to be read back and forth, so it can't come through a pipe.

@@ -1,4 +1,5 @@
 import type { CardSet, Category, Child, Said, Session, Settings, Trial, VerbForm, Word, WordImage, WordMark } from '../db/types'
+import { voiceOf } from '../library/voice'
 import { dayKey } from './days'
 import { isSelection, recentAccuracy, stageOf, type Stage } from './stages'
 import { storiesOf, type StoryInfo } from './stories'
@@ -6,7 +7,14 @@ import { storiesOf, type StoryInfo } from './stories'
 /** What the engine knows about a word at the start of a run. */
 export interface WordInfo {
   word: Word
+  /** The pictures that are in use. */
   images: WordImage[]
+  /** Pictures that another one replaced. They can come back. */
+  aside: WordImage[]
+  /** The ready-made voice that fits it: the id of a card of the library (src/library/voice.ts). */
+  voice?: string
+  /** Who says it in the games: the family's recording or the ready-made voice. Without either, the parent does. */
+  says?: 'own' | 'ready'
   trials: Trial[]
   /** Hidden for this child. */
   hidden: boolean
@@ -50,6 +58,7 @@ export interface Snapshot {
   stories: StoryInfo[]
   sessions: Session[]
   trials: Trial[]
+  settings: Settings
 }
 
 function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
@@ -75,11 +84,19 @@ export function confusionOf(t: Trial): { target: string; chosen: string } | unde
   return undefined
 }
 
+/** What a parent chose for this card comes first, then the family's recording, and then the ready-made voice. */
+export function soundOf(word: Word, pictures: WordImage[], { readyVoice }: Pick<Settings, 'readyVoice'>): Pick<WordInfo, 'voice' | 'says'> {
+  const voice = voiceOf(word, pictures)
+  const says = voice && word.prefers === 'ready' ? 'ready' : word.audioClipId ? 'own' : voice && readyVoice ? 'ready' : undefined
+  return { voice, says }
+}
+
 export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'settings'>, now: number): Snapshot {
   const today = dayKey(now)
   const trials = [...data.trials].sort((a, b) => a.ts - b.ts)
   const byWord = groupBy(trials, (t) => t.wordId)
-  const imagesByWord = groupBy(data.images, (i) => i.wordId)
+  // The newest is the last one, and stands for the card wherever there is place for one.
+  const imagesByWord = groupBy([...data.images].sort((a, b) => a.createdAt - b.createdAt), (i) => i.wordId)
   const saidByWord = groupBy(data.said, (x) => x.wordId)
   const marks = new Map(data.marks.map((m) => [m.wordId, m]))
   const confusions = new Map<string, Map<string, number>>()
@@ -100,9 +117,12 @@ export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'se
     const said = (saidByWord.get(word.id) ?? []).filter((x) => x.how !== 'repeat')
     const saidDays = days(said)
     const { knownSince, hidden = false } = marks.get(word.id) ?? {}
+    const pictures = imagesByWord.get(word.id) ?? []
     info.set(word.id, {
       word,
-      images: imagesByWord.get(word.id) ?? [],
+      images: pictures.filter((i) => i.role !== 'aside'),
+      aside: pictures.filter((i) => i.role === 'aside'),
+      ...soundOf(word, pictures, child.settings),
       trials: own,
       hidden,
       knownSince,
@@ -126,6 +146,7 @@ export function buildSnapshot(data: GameData, child: Pick<Child, 'setsOff' | 'se
     stories: storiesOf(data.sets, info, data.sessions, child.setsOff),
     sessions: data.sessions,
     trials,
+    settings: child.settings,
   }
 }
 

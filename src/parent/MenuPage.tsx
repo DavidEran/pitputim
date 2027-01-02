@@ -20,7 +20,8 @@ import { GOALS } from './startText'
 
 export function MenuPage({ data, nav, needRefresh, update }: PageProps & { needRefresh: boolean; update: () => void }) {
   const { child, children, sets, backupDue } = data
-  const silent = withoutRecording(allWords(data))
+  // Who chose to say the words in the games knows that there is no recording.
+  const silent = child.settings.readyVoice ? withoutRecording(allWords(data)) : []
   const { plan, checks } = startOf(child)
   const planDays = plan ? daysPlayed(data.snapshot, plan, wordBook(data.snapshot)) : 0
   const checked = plan !== undefined && (checks.at(-1)?.ts ?? 0) >= plan.madeAt

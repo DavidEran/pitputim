@@ -39,6 +39,10 @@ export type Page =
   | ({ name: 'photo'; wordIds?: string[] } & Target)
   | ({ name: 'existing' } & Target)
   | { name: 'crop'; imageId: string }
+  /** The family's own picture for a card: in place of its drawing, or of the photo `imageId`. */
+  | { name: 'picture'; id: string; imageId?: string }
+  /** Choosing a ready-made voice for a card. */
+  | { name: 'voice'; id: string }
   /** Cutting the photos that are already in a set. */
   | { name: 'cut'; setId: string }
   /** Without words: all the words in play. */

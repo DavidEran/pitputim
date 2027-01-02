@@ -1,10 +1,10 @@
 import { sameLabel } from '../engine/label'
 import { dayKey } from '../engine/days'
 import { playedMs } from '../engine/progress'
-import type { GameData } from '../engine/snapshot'
+import { soundOf, type GameData } from '../engine/snapshot'
 import { startOf } from '../engine/start'
 import { OWN } from '../engine/stories'
-import { LIBRARY, STORY_CARDS, type LibraryCard } from '../library/library'
+import { LIBRARY, libraryCard, STORY_CARDS, type LibraryCard } from '../library/library'
 import { STORIES } from '../library/stories'
 import { db, newId } from './db'
 import { settingsOf } from './migrate'
@@ -104,15 +104,18 @@ export async function loadGameData(childId: string): Promise<GameData> {
     db.sessions.where('childId').equals(childId).toArray(),
     db.said.where('childId').equals(childId).toArray(),
   ])
-  return { sets, words: withKinds(words, images), images, marks, trials, sessions, said }
+  return { sets, words: withLibrary(words, images), images, marks, trials, sessions, said }
 }
 
 const LIBRARY_KINDS = new Map(LIBRARY.map((c) => [c.id, c.kind]))
 
-/** A drawing knows what it belongs to. */
-function withKinds(words: Word[], images: WordImage[]): Word[] {
+/** What the library knows: what a drawing belongs to, also when a photo stands in its place, and what a chosen voice says. */
+function withLibrary(words: Word[], images: WordImage[]): Word[] {
   const drawn = new Map(images.map((i) => [i.wordId, i.libraryId] as const).filter(([, card]) => card))
-  return words.map((w) => ({ ...w, kind: LIBRARY_KINDS.get(drawn.get(w.id) ?? '') ?? w.kind }))
+  return words.map((w) => {
+    const said = w.voice && libraryCard(w.voice)?.label
+    return { ...w, kind: LIBRARY_KINDS.get(drawn.get(w.id) ?? '') ?? w.kind, also: said && said !== w.label ? said : undefined }
+  })
 }
 
 // ---------- Sets ----------
@@ -241,8 +244,10 @@ export interface NewPhoto {
 export async function addPhotos(setId: string, photos: NewPhoto[]): Promise<string[]> {
   return db.transaction('rw', db.sets, db.words, db.images, db.blobs, async () => {
     const ids: string[] = []
-    for (const { photo, original } of photos) {
-      const [wordId, createdAt] = [newId(), Date.now()]
+    const now = Date.now()
+    for (const [i, { photo, original }] of photos.entries()) {
+      // One millisecond apart, so that they keep their order.
+      const [wordId, createdAt] = [newId(), now + i]
       const blobId = await addImage(photo)
       const originalBlobId = original && (await addImage(original))
       await db.words.add({ id: wordId, label: '', category: 'noun', hidden: false, createdAt })
@@ -251,6 +256,51 @@ export async function addPhotos(setId: string, photos: NewPhoto[]): Promise<stri
     }
     await addToSet(setId, ids)
     return ids
+  })
+}
+
+/** Changes which pictures of a word are in use. The others wait, and nothing is lost. */
+async function use(wordId: string, inUse: (image: WordImage) => boolean): Promise<void> {
+  await db.images
+    .where('wordId')
+    .equals(wordId)
+    .modify((image) => {
+      if (image.role !== 'probe') image.role = inUse(image) ? 'practice' : 'aside'
+    })
+}
+
+/** What is seen on a card: the ready-made drawing, the family's own pictures, or both in turns. */
+export type Shown = 'drawing' | 'own' | 'both'
+
+export async function showPictures(wordId: string, shown: Shown): Promise<void> {
+  await db.transaction('rw', db.images, () => use(wordId, (i) => shown === 'both' || (i.source === 'library') === (shown === 'drawing')))
+}
+
+/** Puts a picture of the family in place of the drawing. Everything else about the card stays: its name, its voice, its history. */
+export async function addOwnPicture(wordId: string, { photo, original }: NewPhoto): Promise<void> {
+  await db.transaction('rw', db.images, db.blobs, async () => {
+    const blobId = await addImage(photo)
+    const originalBlobId = original && (await addImage(original))
+    await db.images.add({ id: newId(), wordId, source: 'photo', blobId, originalBlobId, role: 'practice', createdAt: Date.now() })
+    await use(wordId, (i) => i.source === 'photo')
+  })
+}
+
+/** Puts a drawing of the library in place of the family's picture. */
+export async function addDrawing(wordId: string, libraryId: string): Promise<void> {
+  await db.transaction('rw', db.images, async () => {
+    await db.images.add({ id: newId(), wordId, source: 'library', libraryId, role: 'practice', createdAt: Date.now() })
+    await use(wordId, (i) => i.source === 'library')
+  })
+}
+
+/** Another photo in place of a photo, which is deleted. */
+export async function replacePhoto(imageId: string, { photo, original }: NewPhoto): Promise<void> {
+  await db.transaction('rw', db.images, db.blobs, async () => {
+    const image = await db.images.get(imageId)
+    if (!image) return
+    await db.images.update(imageId, { blobId: await addImage(photo), originalBlobId: original && (await addImage(original)) })
+    await db.blobs.bulkDelete([image.blobId, image.originalBlobId].filter((x) => x !== undefined))
   })
 }
 
@@ -290,12 +340,13 @@ export async function uncutPhoto(imageId: string): Promise<void> {
   })
 }
 
-/** Makes a new photo another picture of a word that is already there. Its recording is kept if the word has none. */
-export async function joinWord(photoWordId: string, wordId: string): Promise<void> {
+/** Makes a new photo a picture of a word that is already there, next to its drawing or `instead` of it. Its recording is kept if the word has none. */
+export async function joinWord(photoWordId: string, wordId: string, instead = false): Promise<void> {
   await db.transaction('rw', WORD_TABLES, async () => {
     const [from, into] = await db.words.bulkGet([photoWordId, wordId])
     if (!from || !into) return
     await db.images.where('wordId').equals(from.id).modify({ wordId: into.id })
+    if (instead) await use(into.id, (i) => i.source === 'photo')
     await db.said.where('wordId').equals(from.id).modify({ wordId: into.id })
     // Another child may have played it already. What was marked on the word that stays is kept.
     await db.trials.where('wordId').equals(from.id).modify({ wordId: into.id })
@@ -305,9 +356,10 @@ export async function joinWord(photoWordId: string, wordId: string): Promise<voi
     })
     if (from.audioClipId) {
       if (into.audioClipId) await db.blobs.delete(from.audioClipId)
-      else await db.words.update(into.id, { audioClipId: from.audioClipId })
+      else await db.words.update(into.id, { audioClipId: from.audioClipId, prefers: 'own' })
     }
     if (from.kind && !into.kind) await db.words.update(into.id, { kind: from.kind })
+    if (from.voice && !into.voice) await db.words.update(into.id, { voice: from.voice, prefers: into.prefers ?? from.prefers })
     await db.words.delete(from.id)
   })
 }
@@ -332,7 +384,7 @@ export async function setOpposite(wordId: string, oppositeId: string | undefined
   })
 }
 
-/** Stores a recording of the word, in place of an earlier one. */
+/** Stores a recording of the word, in place of an earlier one. Whoever records wants to hear it. */
 export async function setRecording(wordId: string, clip: Blob): Promise<void> {
   await db.transaction('rw', db.words, db.blobs, async () => {
     const word = await db.words.get(wordId)
@@ -340,8 +392,30 @@ export async function setRecording(wordId: string, clip: Blob): Promise<void> {
     const old = word.audioClipId
     const audioClipId = newId()
     await db.blobs.add({ id: audioClipId, kind: 'audio', data: clip })
-    await db.words.update(wordId, { audioClipId })
+    await db.words.update(wordId, { audioClipId, prefers: 'own' })
     if (old) await db.blobs.delete(old)
+  })
+}
+
+/** Those of these words that nobody says yet: neither the family nor the ready-made voice. The parent can record them. */
+export async function unspoken(wordIds: string[], settings: Pick<Settings, 'readyVoice'>): Promise<string[]> {
+  const [words, images] = await Promise.all([db.words.bulkGet(wordIds), db.images.where('wordId').anyOf(wordIds).toArray()])
+  return words.flatMap((w) => (w && !soundOf(w, images.filter((i) => i.wordId === w.id), settings).says ? [w.id] : []))
+}
+
+/** Whose voice is heard for these words: the family's recording, or the ready-made voice. Both stay, so one can always go back. */
+export async function preferVoice(wordIds: string[], prefers: 'own' | 'ready'): Promise<void> {
+  await db.transaction('rw', db.words, async () => {
+    for (const id of wordIds) await db.words.update(id, { prefers })
+  })
+}
+
+/** Lets the ready-made voice of a card of the library say this word, whatever its name is. A photo without a name gets that one too. */
+export async function chooseVoice(wordId: string, { id, label, category, form, verb, kind }: LibraryCard): Promise<void> {
+  await db.transaction('rw', db.words, async () => {
+    const word = await db.words.get(wordId)
+    if (!word) return
+    await db.words.update(wordId, { voice: id, prefers: 'ready', ...(!word.label && { label, category, form, verb, kind }) })
   })
 }
 

@@ -74,10 +74,13 @@ export interface Settings {
   memoryPairs: 2 | 3 | 6 | 8
   /** Games that a parent chose to play before the app advises it. It doesn't ask again. */
   playAnyway: GameId[]
+  /** Whether the ready-made voice says a card that the family didn't record. Without it, the parent does. */
+  readyVoice: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   verbForms: 'm',
+  readyVoice: true,
   teachSays: 'tap',
   length: 8,
   findOptions: 3,
@@ -191,8 +194,14 @@ export interface Word {
   id: string
   label: string
   category: Category
-  /** A StoredBlob id. A word without a recording is silent, and the parent says it. */
+  /** The family's recording: a StoredBlob id. */
   audioClipId?: string
+  /** The ready-made voice that a parent chose for this card: the id of a card of the library. Otherwise it is that of the card with this name. */
+  voice?: string
+  /** What the chosen voice says, when that isn't the label. Filled in when the cards are read, and never stored. */
+  also?: string
+  /** What a parent wants to hear. Without a choice, the family's recording comes first. */
+  prefers?: 'own' | 'ready'
   oppositeWordId?: string
   /** Verbs. Without a form, the word is in play whatever the child practices. */
   form?: VerbForm
@@ -225,7 +234,8 @@ export interface WordImage {
   originalBlobId?: string
   /** Library drawings: an id in art/cards.json, which is never removed or reused. */
   libraryId?: string
-  role: 'practice' | 'probe'
+  /** 'aside': another picture was put in its place. It waits, so that it can come back. */
+  role: 'practice' | 'probe' | 'aside'
   createdAt: number
 }
 

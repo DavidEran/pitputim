@@ -1,6 +1,6 @@
 # פטפוטים: picture-card vocabulary practice for tablets
 
-> Spec v21, 2027-01-02. Describes version 1.11: most of the people in the drawings are drawn anew (§4.3), and verbs and feelings say who it is about (§8.4, §10.1, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
+> Spec v22, 2027-01-02. Describes version 1.12: a family puts its own picture in place of a drawing and keeps everything else, and the app is ready for a voice that comes with it (§4.1, §10.1, §18). This document is public and generic: it describes the app for any family and holds no details about any particular child or family.
 
 ## 1. What this is
 
@@ -74,13 +74,15 @@ Every week or so the family gets a set of about 10–15 picture cards from the S
 
 ### 4.1 Audio
 
-The app's only voice is the parents' own recordings. There is no text-to-speech: Phase 0 showed that the iPad's Hebrew voice works but doesn't sound good enough to model words for a child.
+Only people speak in the app: the parents, in their own recordings, and the person whose voice comes with the app. There is no text-to-speech: Phase 0 showed that the iPad's Hebrew voice works but doesn't sound good enough to model words for a child.
 
-A word with no recording is **silent**, and stays in play: the parent says it. A line next to the corner buttons tells the parent what to say: "אִמרו: תפוח" (the child isn't expected to read). The ear button is hidden for a silent word.
+A word that nobody recorded is **silent**, and stays in play: the parent says it. A line next to the corner buttons tells the parent what to say: "אִמרו: תפוח" (the child isn't expected to read). The ear button is hidden for a silent word.
 
 - **Recording:** `getUserMedia` + `MediaRecorder`, with the mimeType picked by `MediaRecorder.isTypeSupported` (Safari: `audio/mp4`). Hold to record, then play back to confirm or re-record. At most 4 s for a word, and 9 s for a sentence. Recording goes on for 0.3 s after the button is let go, so the end of a word isn't lost. Anything still playing stops first. Release the microphone after each recording. Echo cancellation and noise suppression are off: they are meant for calls, and are suspected of making recordings quiet on the iPad.
 - **Leveling:** the iPad's raw recordings peak at full scale but sound very quiet, so every recording is leveled before it is stored. Silence and clicks at both ends are trimmed, but a short burst right after the word is kept, since it can be its last consonant (ת, ק, ט), and 0.3 s are left after the word. The same goes for a short sound right before the word: a quick "צו" in צוחק is too short to count as speech by itself. When speech is already under way as the recording starts, the parent is told that the beginning may be missing. The level of the speech itself is brought to −15 dB (a boost of at most 30 dB), and a limiter keeps peaks below −1 dB. The result is stored as mono WAV, about 190 KB for 4 s. If leveling fails, the recording is kept as it was.
 - **Playback** must start without a tap of its own, since games play words in sequence. Recordings and synthesized sounds play through one shared audio element that is primed inside a tap: on the iPad it was heard after a recording, while the Web Audio context was silent. The context is only the fallback, for when the element refuses to play.
+- **The ready-made voice** (`voice/`, `src/library/voice.ts`) is one person who says the cards of the library, recorded once for everybody, with a clip for each card. It is there so that a new family can play at once, and nobody has to record hundreds of words. The app uses the clips that are in `voice/clips/`, and keeps them on the device like the drawings. Without clips it is as if there were no such voice.
+- **Whose voice is heard:** what the parent chose for this card, then the family's recording, then the ready-made voice, and otherwise the word is silent. The ready-made voice says a card if it has a clip of it: a drawing, also when a photo stands in its place, or a photo with exactly the same name. Nothing is guessed: "שותה" may be he or she, and "אוכל" may be food. For a card with a name of its own, such as the family's dog, the parent can choose a voice from the library (§10.1).
 - **Only what is on the cards is recorded:** words, short sentences and the sentences of a story. There are no recorded questions or praise. The parent says those, and the "?" in every game suggests what to say (§5.2).
 - **Audio unlock:** iOS needs a user gesture before audio can play. The first tap on the main screen unlocks both engines (play a silent buffer, prime the audio element). Unlock again after the app returns from the background, and after a recording, which also needs a fresh audio context.
 - **One audio module** plays clips and synthesized sounds, and returns a promise that resolves when playback ends, so sequencing and response times are exact.
@@ -173,7 +175,7 @@ Two buttons: "לצלם", an `<input type="file" accept="image/*" capture="enviro
 - **Entry:** a normal tap on the parent button on the main screen. Nothing in the app is locked, unless a parent turns on the lock in the settings (off by default, for the whole iPad). Then every button that leads to the parent area has to be held for two seconds, while a ring fills up.
 - **Menu:** כרטיסיות · סיפורים · מאיפה מתחילים? · התקדמות · ילדים · הגדרות · גיבוי ושחזור.
 - Every page starts with one sentence that says what it shows and what to do there.
-- Four reminders appear only here: a new version, words with no recording, a backup that is due (more than 7 days after the last one, or a day after the first cards when there is none), and a plan that is due for a check (§10.6).
+- Four reminders appear only here: a new version, words that nobody says (unless the parent chose to say them, §10.2), a backup that is due (more than 7 days after the last one, or a day after the first cards when there is none), and a plan that is due for a check (§10.6).
 
 ### 5.5 First-run setup
 
@@ -194,7 +196,7 @@ It is a small script of its own, so that a phone doesn't download the app to rea
 - What the child likes: one or more worlds (§12), optional.
 - A small link for families who have a backup file.
 
-**"מתחילים עכשיו"** is the main button. It brings six words that are easy to tell apart and to do together (כלב, ילד אוכל, אוטו, ילד קופץ, כדור, ילד ישן; `src/library/starter.ts`), goes straight to recording them, and from there into the first game (G0). Every other choice waits in the parent area. "לבחור כרטיסיות לבד" next to it goes to choosing cards (§10.1).
+**"מתחילים עכשיו"** is the main button. It brings six words that are easy to tell apart and to do together (כלב, ילד אוכל, אוטו, ילד קופץ, כדור, ילד ישן; `src/library/starter.ts`), goes straight to recording them, and from there into the first game (G0). Once the ready-made voice says all six, there is nothing to record and the first game opens at once. Every other choice waits in the parent area. "לבחור כרטיסיות לבד" next to it goes to choosing cards (§10.1).
 
 Either button creates the profile and asks for persistent storage. The microphone is asked for at the first recording.
 
@@ -235,7 +237,8 @@ Settings {
   puzzlePieces: 4 | 9 | 16,     // the last choice, default 4; a wide or a tall picture gets 6, 12 or 20
   puzzleGhost: boolean,         // default true
   memoryPairs: 2 | 3 | 6 | 8,   // the last choice, default 3; 2 only when there are no more words
-  playAnyway: GameId[]          // games a parent chose to play before they are advised (§5.1)
+  playAnyway: GameId[],         // games a parent chose to play before they are advised (§5.1)
+  readyVoice: boolean           // default true: the ready-made voice says what the family didn't record; otherwise the parent does (§4.1)
 }
 // Constants in src/engine/stages.ts, not settings, until an SLP has reviewed them:
 THRESHOLDS = { window: 10, accuracy: 0.8, minDays: 2, regressAccuracy: 0.6,
@@ -248,7 +251,9 @@ Word {
   id,
   label,                        // as printed on the card, e.g. לטאטא; empty for a photo that waits (§10.1)
   category: Category,
-  audioClipId?,                 // StoredBlob id; silent without it
+  audioClipId?,                 // the family's recording: a StoredBlob id
+  voice?,                       // a ready-made voice that the parent chose for this card: the id of a card of the library (§4.1)
+  prefers?: 'own' | 'ready',    // what the parent wants to hear; without it, the family's recording comes first
   oppositeWordId?,              // adjectives: גדול <-> קטן, always set both ways
   form?: VerbForm, verb?,       // verbs and feelings: ילד ישן and ילדה ישנה are two words with the same `verb`
   kind?: WordKind,              // nouns: a drawing brings its own (cards.json), and for a photo the parent chooses
@@ -261,7 +266,9 @@ WordImage {
   blobId?,                      // photos
   originalBlobId?,              // the whole photo, if it was cropped by itself or later (§10.1)
   libraryId?,                   // library drawings: the id in cards.json, never removed or reused
-  role: 'practice' | 'probe', createdAt
+  role: 'practice' | 'probe'
+      | 'aside',                // another picture was put in its place, and it waits (§10.1)
+  createdAt
 }
 StoredBlob { id, kind: 'image' | 'audio', data: Blob }
 
@@ -310,6 +317,7 @@ Meta { key: 'lastBackupAt' | 'activeChild' | 'parentLock', value }
 - IDs are `crypto.randomUUID()` strings; timestamps are epoch milliseconds.
 - What belongs to a child is indexed by `childId`.
 - This is version 3 of the stored data. `src/db/migrate.ts` turns older ones into it, both when the app is updated and when an old backup is restored. From version 1, both verb forms are in play until the parent chooses, so no recorded word disappears. From version 2, the drawings of verbs and feelings get their new names: "ישן" becomes "ילד ישן". A card that the family recorded or named keeps the name it has, so that what is written is still what is heard.
+- What came with 1.12 (`voice`, `prefers`, `aside`, `readyVoice`) is optional, so the version of the stored data is still 3.
 - The ready-made stories are stored as sets with fixed ids (`story-tower`, `t_tower_1`), so they can be recorded and backed up like everything else. They are added when the app opens and after a restore, if they aren't there. A picture that is only in a story is no word of the games, and isn't counted or listed anywhere else.
 - Settings from before 1.4 had a number of words for Find and a number of steps for Race. 12 words become the medium length, and fewer the short one.
 - **Log every trial from the first day,** before the progress screens exist. Early data is the baseline.
@@ -362,7 +370,7 @@ Each run takes its words from the words in play: about 70% current and 30% revie
 
 - **Number of cards in Find:** a run starts with `findOptions` cards (default 3, set in Settings). After 3 consecutive first-try correct answers it adds one (max 4). It never drops a card because of errors, and the next run starts again from the setting.
 - **No concessions after errors** (principle 4): no easy wins, no early endings, no switching to easier words. If the child is struggling, the parents change the settings.
-- **Distractors** come from the run's words and the rest of the words in play. For a stage-0 target, avoid words it was ever confused with and its opposite, and prefer words the child already knows (stage ≥ 1) or words of another category. But one of the wrong cards is always another new word, if there is one (never the opposite, and a word it was confused with only when no other new word is left). Otherwise the answer would be the only card the child can't name, and could be found by ruling out the rest. For a stage ≥ 1 target, include its top confusion partner when one exists (≥ 3 recorded confusions): that's the distinction to train. Two words with the same label, or the two forms of one verb, never appear in one question. In Flashlight and Bubbles the pictures stay for several words, so the wrong ones are only kept apart by this last rule and the next one.
+- **Distractors** come from the run's words and the rest of the words in play. For a stage-0 target, avoid words it was ever confused with and its opposite, and prefer words the child already knows (stage ≥ 1) or words of another category. But one of the wrong cards is always another new word, if there is one (never the opposite, and a word it was confused with only when no other new word is left). Otherwise the answer would be the only card the child can't name, and could be found by ruling out the rest. For a stage ≥ 1 target, include its top confusion partner when one exists (≥ 3 recorded confusions): that's the distinction to train. Two words with the same label, or the two forms of one verb, never appear in one question, and neither does "רקסי" that is heard as "כלב" next to "כלב" (`also`): about such a card the app knows what it knows about a dog. In Flashlight and Bubbles the pictures stay for several words, so the wrong ones are only kept apart by this last rule and the next one.
 - **Next to "ילד ישן"** stand other boys, and next to "ילדה ישנה" other girls (`isAlone` and `isCompany` in `src/engine/shown.ts`). If he were the only boy, hearing "ילד" would be enough to find him, and the verb would teach nothing. This holds for verbs and feelings in Find, Race, What's missing and the check at the start. In True/False a wrong name is taken from the same "who" first, among the bubbles a boy is asked while another one is still in the air, and on the dark wall one of the other pictures is changed if he is alone. Only when nobody else like him is in play do things stand next to him.
 - **Next to a sentence** stand sentences that differ from it in one part only, and each in another part (`besideSentence`): next to "הילד אוכל תפוח" the girl with an apple and the boy with a banana. Hearing one word of it is not enough. This is how word combinations are taught with a grid of parts that change one at a time. In a small study with four preschoolers with a developmental delay, who didn't join two words yet, it helped them to understand combinations that nobody had taught, and saying them took only a little more practice ([Mineo & Goldstein 1990](https://pubs.asha.org/doi/10.1044/jshd.5504.665)). Until the sentence was right once, the others are as different as they get, and after that they stay close, whatever happens. The parts of a library sentence are in `parts`, and about another sentence the app compares the words.
 - **A word that is in another picture:** a child who kicks a ball next to a ball makes two right answers to "ball". `shows` in `art/cards.json` names what else is clearly in a drawing, and it holds for a photo with the same name too. About any other photo the app knows only the name, so names are compared without their endings and vowel letters: "מעיל" is in "לובש מעיל", and "לובש", "לובשת" and "מתלבש" are one. Between two cards of the library only `shows` counts, since "רכבת" and "רוכבת" would be one that way. A sentence fits every picture in which all its parts are. Such a pair stands side by side only when there is nothing else.
@@ -514,16 +522,18 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 - **Photos that are already in a set:** when some were never cropped, the set offers to go through them. It shows each one before and after, and replaces only what the parent approves. A card that was small in its photo would come out blurry, so it isn't chosen in advance.
 - **The whole photo is kept** next to the cropped one, and the page for cropping can go back to it.
 - **A name is a must** (since 1.6.1). About a photo the app knows only its name, and the games need it to know which words fit the picture (§8.4). So the page after the photos asks for the name first, says why in a sentence, and asks for all of it ("לובש מעיל", not only "לובש"). The recorder opens once there is a name. Whoever doesn't like to type can dictate with the microphone of the iPad's own keyboard: the app has no speech recognition of its own, since the one that Safari offers isn't reliable in an app on the home screen and may send the voice to Apple.
+- **A picture or a voice of one's own.** The page of a card starts with two questions, side by side: "איזו תמונה?" (the ready-made drawing, or ours) and "איזה קול?" (the ready-made voice, or ours). Whoever has no picture or recording yet is taken to make one. The name, the progress, the sets and the other half of the card stay, and the drawing and the ready-made voice come back with one tap. Nothing is deleted: what isn't used waits. With a drawing and a photo there is a third answer, "שתיהן": once this one appears, and once the other. A photo can be replaced by another photo, and then the old one is deleted.
+- **A ready-made voice for a photo:** a photo with the name of a card has that voice by itself. For any other name, "לבחור קול מוכן" opens the library: a tap says the word, the likely ones come first, and one button takes the voice. The recorder stays there for whoever wants it.
 - **A photo that waits:** without a name the card stays out of the games. The set says how many cards wait, and "השלמת שמות והקלטות" goes through them. Cards from before 1.6.1 that have a recording and no name stay in the games, and the set asks to complete them.
 - **After choosing drawings,** once for all the new cards: mark the words the child already knows (§7), and record the words one after another (a big picture and a big button: hold to record, red means that the microphone is on, it plays back once at once, and a button plays it again).
 - **Sentences** are cards like words: a picture, a sentence and a recording. The ready-made ones come in grids (who eats what, who holds what, where the bear is, which color, big or small), so that the games can change one part at a time (§8.4). The place words (על, מתחת, ליד, מאחורי, בתוך) are learned in them. A photo can be a sentence too: the parent picks "משפט" as its kind.
 - **Verbs and feelings in two forms:** "ילד ישן" and "ילדה ישנה" are two words, each with its own recording and progress. A setting per child decides which are in play: only "he", only "she", or both. A new child starts with "he".
 - **Labels of library verbs and feelings** say who it is about, in the present tense: "ילד מתעורר", "ילדה מתעוררת". A verb alone sounds cut off, and this way the two forms are heard together with who they belong to. `word` in `art/cards.json` has the verb by itself. The app knows a card by both names, for example when a photo that is called "ישן" and the drawing become one word.
-- **Skipping the recording** is allowed. The set list and the card list mark words with no recording, and "השלמת שמות והקלטות" goes through them one after another.
+- **Skipping the recording** is allowed. The set list and the card list mark words that nobody says, and "השלמת שמות והקלטות" goes through them one after another. When there are none, the same place offers to record those that have only the ready-made voice.
 - **What to record:** say the word the way you'd like the child to say it. For verbs that's usually the present tense that answers "מה עושים פה?" (מטאטאים), even when the card says לטאטא. The label stays as printed.
 - **Kinds:** on the page of a photographed noun, pick what it belongs to, for the game "מה שייך לאן?" (G10).
 - **Opposites:** on an adjective's page, pick its opposite from the words already entered. The link is set both ways.
-- **Reuse:** a card with a label that already exists joins that word as another picture, so a word never competes with itself in a game. For a photo, writing a word that already exists offers to join it. Until then it is a separate word.
+- **Reuse:** a card with a label that already exists joins that word as another picture, so a word never competes with itself in a game. For a photo, writing a word that already exists offers to put it in place of the drawing, or next to it. Until then it is a separate word.
 - Words and sets can be edited at any time. The cards are shared by all the children, and the page says so before deleting. Deleting a word that has history keeps it out of sight. Deleting a set asks for confirmation; its words stay if another set uses them.
 - **Several cards at once:** choose cards in a set, and then hide them (for this child only), move or copy them to another set, or take them out of the set.
 - Each set has one switch, in play or not, for the child who plays now.
@@ -531,7 +541,7 @@ Until version 1.1 the child rubbed mud off a card. Flashlight and Who's hiding t
 
 ### 10.2 Settings
 
-For the child who plays now: verbs and feelings as "he", "she" or both · when Teach says a word that was met before, after a tap or also by itself · the length of the games (§5.2) · cards on screen in Find · the puzzle's ghost image. For the device: a lock for the parent area (§5.4) · storage status · "העתקת דוח תקלות", which copies a text report with the device type, the version and captured errors, and nothing personal · where to write to, once there is an address (`src/contact.ts`).
+For the child who plays now: verbs and feelings as "he", "she" or both · when Teach says a word that was met before, after a tap or also by itself · the length of the games (§5.2) · cards on screen in Find · the puzzle's ghost image · who says a card that the family didn't record, the ready-made voice or the parent (only when there is such a voice). For the device: a lock for the parent area (§5.4) · storage status · "העתקת דוח תקלות", which copies a text report with the device type, the version and captured errors, and nothing personal · where to write to, once there is an address (`src/contact.ts`).
 
 ### 10.3 Progress and journal
 
@@ -585,7 +595,7 @@ Helps a parent to choose words, and to know where each of them starts. **It is n
 
 - **The ready-made ones** (`src/library/stories.ts`), in two groups. Six in which one thing follows another: the ice cream truck, bedtime, a birthday, a flower that grows, muddy hands, rain. Five in which **something happens**: a problem, a feeling and a way out: the ice cream that fell, the tower, the lost bear, a fall from the bicycle, the cat in the tree. The second kind is harder, and there is more to tell.
 - **Our own story:** three photos of something that happened to the family, in order, with a sentence for each. They are not cropped by themselves, since they are no cards. Deleting such a story deletes its photos and recordings for good.
-- **Each story has a page:** its pictures, the sentences (which can be changed), the recordings, a switch that takes it out of the game for the child who plays now, and how to tell it together.
+- **Each story has a page:** its pictures, the sentences (which can be changed), the recordings, whose voice tells it when there are both, a switch that takes it out of the game for the child who plays now, and how to tell it together.
 - **The same story for a few days,** and not a new one every time. Three-year-olds who heard the same books again and again remembered the new words in them, and those who heard the words as often in different books didn't ([Horst 2011](https://www.frontiersin.org/articles/10.3389/fpsyg.2011.00017/full)). This was about words in books that were read aloud. We found no study that compares the same story with new ones for telling.
 
 ## 11. Progress (התקדמות, in the parent area)
@@ -707,9 +717,11 @@ Recording a word in the app is the check now, so the separate screen is gone. Re
 
 **Version 1.10: the entrance** (§18, v20).
 
-**Next, agreed: no new features for now.** First a trial with a few families and two therapists, to see what they do and where they stop.
+**Version 1.12: a picture or a voice of one's own** (§18, v22).
 
-**After that, agreed: a ready voice.** One person records all the words of the library once, and that is what a new family hears. Whoever wants to records over it. First the list of drawings is reviewed, so that nothing has to be recorded twice.
+**Now: the ready-made voice** (§4.1). One person records the 523 cards once. First six words, to hear them in the games, and only if they sound good the rest. With all of them, the welcome page and the README say so too.
+
+**Next, agreed: no new features.** A trial with a few families and two therapists, to see what they do and where they stop.
 
 **Next, agreed:** one more racer for each of the other worlds, once its drawing is approved.
 
@@ -914,3 +926,11 @@ Every phase: unit tests for the engine, stage and stats logic, and a manual test
 - It has a price, and a rule for it: next to "ילד ישן" there has to be another boy (§8.4).
 - "רוכב" is now "ילד רוכב על אופניים", as the family asked.
 - Calls made while building (review these): a card that was already recorded keeps its old name, so a family that started before this version may have both kinds; about a drawing the line for the parent asks about "הילד" or "הילדה", and about a photo it asks as before; the hint in What's missing says the verb alone.
+
+**Changed in v22 (2027-01-02), version 1.12:**
+
+- From the family: the recordings of one person become the default for everyone, and whoever prefers another picture to the drawing should still get that voice easily. Then: it has to be clear, and as easy to replace the recording as the drawing.
+- So the page of a card starts with the two questions (§10.1), a photo gets the voice of the card with its name, and any other card can choose one (§4.1). Before, a photo could only stand next to a drawing, and not in its place.
+- The booth where the voice is recorded, and what makes clips of the recordings, are in `voice/`. There are no clips yet, and until then the app says so nowhere.
+- Repaired on the way: on a low tablet the picture on the page for recording was as small as a stamp, and its button covered it.
+- Calls made while building (review these): an own recording comes before the ready-made voice until the parent says otherwise; recording again brings it back; a photo is matched only by its exact name; choosing a voice for a photo without a name gives it that name; the newest picture stands for a card in the lists.

@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { setParentLock, updateSettings } from '../db/store'
 import type { Settings } from '../db/types'
 import { FEWEST, lengthOf, LENGTHS, MOST } from '../engine/length'
+import { VOICED } from '../library/voice'
 import { getErrors } from '../platform/errors'
 import { readDevice } from '../platform/device'
 import { browserStore } from '../platform/kv'
@@ -50,6 +51,20 @@ export function SettingsPage({ data, nav }: PageProps) {
 
       <section className="panel">
         <h2>משחקים</h2>
+        {VOICED.length > 0 &&
+          row(
+            'כרטיסייה שלא הקלטתם: מי אומר אותה?',
+            <Choice
+              label="מי אומר כרטיסייה בלי הקלטה"
+              value={settings.readyVoice}
+              options={[
+                { value: true, text: 'קול מוכן' },
+                { value: false, text: 'אתם, בזמן המשחק' },
+              ]}
+              onChange={(readyVoice) => save({ readyVoice })}
+            />,
+            'הקלטה שלכם קודמת לשניהם. בעמוד של כל כרטיסייה אפשר לבחור אחרת.',
+          )}
         {row(
           '"הכרות": מתי נשמעת מילה שכבר הופיעה?',
           <Choice<Settings['teachSays']>
