@@ -86,6 +86,7 @@ def head(x,y,s=1,rot=0,yaw=0,hair='short',mouth='smile',eyes='open',swing=0,brow
     return grp(o,f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})')
 
 def hand(x,y,ang,kind='open',flip=1):
+    if kind=='none': return ''  # it is drawn with what it holds
     if kind=='point': o=p(limb([(8,-6,5.4),(22,-7,4.8),(35,-7,3.8)]),SK)+el(6,0,12.5,12,SK)+''.join(ln(f'M{12} {q}Q19 {q-1} 17 {q+4}',SO,1.7,.6) for q in(-1,4))
     elif kind=='fist': o=el(6,0,12.5,12,SK)+''.join(ln(f'M{12} {q}Q19 {q-1} 17 {q+4}',SO,1.7,.6) for q in(-8,-2.5,3))+ln('M2 -11Q10 -13 12 -6',SO,1.7,.6)
     else:
@@ -119,3 +120,52 @@ class Body:
         d=spl([(*a(n,-15),'c'),a(n-6,-w*.8),a(n-22,-w-2),a(n*.5,-w*.88),(*a(-10,-w*.94),'c'),(*a(-10,w*.94),'c'),a(n*.5,w*.88),a(n-22,w+2),a(n-6,w*.8),(*a(n,15),'c'),a(n-9,0)])
         return p(d,c[0])+inside(d,blur(poly(a(-20,-w-8),a(n*.7,-w-8),a(n*.6,-w*.55),a(-20,-w*.5)),c[2],.28))+ln(spl([a(n+1,-16),a(n-9,0),a(n+1,16)],False),c[2],4,.7)
     def hips(b,c): w=b.w; return p(spl([(*b.at(8,-w*.84),'c'),(*b.at(8,w*.84),'c'),b.at(-16,w*.78),b.at(-26,0),b.at(-16,-w*.78)]),c[0])
+
+# ---------- Seen from the side, and hands that hold something ----------
+def profile(x, y, s=1, rot=0, hair='short', mouth='smile', eyes='open', swing=0, brow=''):
+    """A head from the side, facing right. For what goes in or out of the mouth."""
+    hair = other['hair'] or hair; g = grad([(0, HL), (.5, HR), (1, HD)]); o = ''
+    strand = lambda *q: ln(spl(list(q), False), HD, 2, .4)
+    if hair == 'pony':
+        d = limb([(-44, -36, 14), (-72, -38, 19), (-96, -12, 18), (-106, 24, 10), (-106, 42, 3)])
+        o += grp(p(d, g) + strand((-52, -44), (-84, -32), (-104, 20)) + strand((-52, -32), (-80, -16), (-100, 22)) + el(-48, -38, 8, 11, '#D0483E'), f'rotate({swing} -46 -38)')
+    if hair == 'long':
+        d = spl([(-6, -66), (-44, -54), (-63, -14), (-66, 40), (-62, 92, 'c'), (-40, 98), (-16, 90, 'c'), (-10, 50), (-2, 10)]); o += p(d, g) + inside(d, ''.join(strand((-30 + i * 6, -40), (-54 + i * 10, 20), (-56 + i * 10, 92)) for i in range(5)))
+    lips = {'smile': [(50, 27), (46, 31, 'c'), (49, 36)], 'blow': [(51, 24), (60, 27), (59, 30.5, 'c'), (59.5, 34.5), (50, 38)], 'sip': [(52, 26), (55, 29), (50, 31, 'c'), (54, 34), (49, 38)], 'open': [(51, 25), (49, 27.5, 'c'), (30, 33, 'c'), (44, 47, 'c'), (47, 48)]}[mouth]
+    chin = [(44, 52), (39, 61), (26, 66)] if mouth == 'open' else [(44, 43), (43, 51), (33, 60)]
+    f = spl([(6, -62), (30, -56), (43, -36), (46, -19), (44.5, -8), (49, 2), (57, 11), (55, 17.5), (47.5, 20)] + lips + chin + [(6, 59), (-16, 50), (-36, 36), (-47, 6), (-46, -26), (-30, -54)])
+    o += p(f, SK) + inside(f, p(spl([(-60, -70), (60, -70), (50, -30), (20, -36), (-20, -26), (-40, 20), (-60, 20)]), SD, 'opacity=".5" filter="url(#sm)"') + el(20, 23, 10, 7, '#E58F78', 'opacity=".4"'))
+    if mouth == 'open':
+        d = spl([(50, 27, 'c'), (40, 29), (29, 32, 'c'), (35, 43), (45, 48, 'c'), (48, 40)]); o += p(d, '#7A2A24') + inside(d, p(poly((54, 24), (28, 29), (30, 34), (54, 32)), '#fff') + el(44, 48, 9, 6, '#DB7F72'))
+    if mouth == 'smile': o += ln('M47 31Q40 35 33 30', '#A65B4C', 3)
+    if mouth == 'sip': o += ln('M50 31L44 31.500', '#A65B4C', 2.6)
+    if mouth == 'blow': o += p('M52.500 26.500Q60 26 60 30.500Q60 35.500 52.500 35.500Q55.500 31 52.500 26.500Z', '#C9705F') + el(59.3, 30.8, 1.5, 2.2, '#7A2A24') + el(24, 27, 13, 11, '#E58F78', 'opacity=".3"') + ln('M39 17Q47 30 38 43', SO, 2.2, .5)
+    ex = 27
+    if eyes == 'open': o += el(ex, 0, 4.2, 6, '#2A1810') + el(ex + 1.4, -2.2, 1.5, 1.9, '#fff') + ln(f'M{ex - 7} -4Q{ex + 1} -10 {ex + 8} -5.500', HD, 2.3)
+    elif eyes == 'down': o += ln(f'M{ex - 7} 0Q{ex + 1} 6 {ex + 8} -1', HD, 2.8) + ln(f'M{ex + 1} 4.500l1.500 3M{ex + 5} 3l2.500 2.500', HD, 1.5)
+    elif eyes == 'happy': o += ln(f'M{ex - 7} 3Q{ex} -6 {ex + 7} 2', HD, 3)
+    o += ln(f'M{ex - 8} {-17 if brow != "up" else -22}Q{ex} {-23 if brow != "up" else -29} {ex + 9} {-18 if brow != "up" else -22}', HR, 3.2, .9)
+    o += ln('M52.500 18Q49.500 16 50 13', SO, 2, .55)
+    if hair == 'long':
+        d = spl([(-20, -40), (4, -34), (3, -14), (-6, 10), (-8, 44), (-15, 86, 'c'), (-40, 94), (-58, 60), (-58, 0), (-44, -40)]); o += p(d, grad([(0, HR), (1, HD)])) + ''.join(strand((-8 - i * 11, -26), (-14 - i * 10, 20), (-22 - i * 8, 82)) for i in range(4))
+    cap = spl([(44, -30, 'c'), (40, -54), (16, -74), (-20, -76), (-50, -56), (-61, -20), (-56, 16), (-44, 38, 'c'), (-32, 30), (-27, 8), (-22, -8), (-12, -14), (-6, -28), (14, -38), (30, -36)]) if hair == 'short' else spl([(44, -28, 'c'), (40, -54), (16, -74), (-20, -75), (-50, -56), (-60, -20), (-52, 12), (-40, 24, 'c'), (-30, 6), (-18, -6), (-6, -20), (10, -34), (28, -40)])
+    o += p(cap, g) + inside(cap, ''.join(strand((6 - i * 4, -78), (24 - i * 14, -58), (40 - i * 17, -22 + i * 5)) for i in range(7)))
+    if hair != 'long': o += el(-16, 7, 9, 13.5, SK) + ln('M-18 -1Q-10 3 -14 9Q-16 13 -19 14', SO, 2, .6)
+    if hair == 'pigtails':
+        d = limb([(-22, 2, 9), (-30, 22, 15), (-34, 48, 14), (-30, 72, 9), (-26, 84, 3)]); o += grp(p(d, g) + strand((-26, 8), (-34, 40), (-29, 74)) + strand((-20, 8), (-26, 40), (-27, 72)) + el(-21, 1, 9, 7, '#D0483E'), f'rotate({swing} -22 0)')
+    if hair == 'bunches':
+        d = limb([(-22, -62, 9), (-40, -84, 15), (-54, -104, 12), (-60, -120, 3)]); o += p(d, g) + el(-24, -64, 9, 7, '#D0483E')
+    return grp(o, f'translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})')
+
+def grip(x, y, ang=0, flip=1, s=1, n=4, thumb=True):
+    """A hand closed around a rod that runs up and down through (x, y). The arm comes from the right, or from the left with flip -1. Gives what is behind the rod, and the fingers in front of it."""
+    T = f'translate({x:.1f} {y:.1f}) rotate({ang}) scale({flip * s} {s})'
+    back = el(7, 0, 13.5, 14.5, SK) + (p(limb([(4, -10, 5.2), (-4, -17, 4.8), (-10, -18, 4)]), SK) if thumb else '')
+    front = ''.join(p(limb([(13, -9.8 + i * 6.7, 4.3), (1, -10.4 + i * 6.7, 4.5), (-9, -9.6 + i * 6.7, 4)]), SK) for i in range(n)) + ''.join(ln(f'M9 {-6.6 + i * 6.7:.1f}L-8 {-6.6 + i * 6.7:.1f}', SO, 1.3, .5) for i in range(n - 1)) + ln('M-12.500 -11Q-13.500 -8 -12 -6', SO, 1.1, .35)
+    return grp(back, T), grp(front, T)
+
+def bare_arm(s, to, C, side=1, l1=58, l2=54, far=False, over=False, w=8.5):
+    """An arm without a hand, for a hand that is drawn with what it holds. `over`: the forearm lies in front of the sleeve."""
+    a1, a2 = aim(s, to, side, l1, l2); e = step(s, l1, a1); q = step(e, l2, a2); c = C[1] if far else C[0]; sk = SD if far else SK; m = step(s, l1 * .72, a1)
+    o = p(limb(bend(s, e, q, 14, 11.5, w)), sk) + el(f'{s[0]:.1f}', f'{s[1]:.1f}', 19, 19, c) + p(tube([(*s, 19), (*step(s, l1 * .4, a1), 18), (*m, 17.5)]), c) + ln(p_edge(m, a1, 17.5), C[2], 2.4, .5)
+    return o + (p(limb([(*e, 11.5), (*step(e, l2 * .5, a2), 10), (*q, w)]), sk) if over else '')

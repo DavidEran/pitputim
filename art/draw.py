@@ -1,6 +1,6 @@
 """Draws the card pictures and the pages of the album: python3 art/draw.py [name ...] writes one SVG per card to art/cards/, and one per place to art/places/."""
 import json, os, re, sys
-import actions, adjectives, body, contrasts, kid, nouns, people, places, sentences, stories, things
+import actions, adjectives, body, contrasts, doing, kid, nouns, people, places, sentences, stories, things
 from noto import thing
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +13,7 @@ def find(name):
     if name in things.NOTO: return lambda: thing(things.NOTO[name][0], **things.NOTO[name][1])
     for grid in (sentences.GRID, stories.GRID):
         if name in grid: return grid[name]
-    for m in (things, contrasts, people, nouns, body, adjectives, actions):
+    for m in (things, contrasts, doing, people, nouns, body, adjectives, actions):
         for f in (name + '_', name):
             if getattr(getattr(m, f, None), '__module__', '') == m.__name__: return getattr(m, f)
 

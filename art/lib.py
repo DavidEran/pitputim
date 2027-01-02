@@ -53,3 +53,9 @@ def poly(*pts): return 'M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in pts)+'Z'
 def blur(d,f,o): return p(d,f,f'opacity="{o}" filter="url(#sm)"')
 def inside(d,body): return f'<g clip-path="{clip(d)}">{body}</g>'
 def grp(body,t): return f'<g transform="{t}">{body}</g>'
+def crown(Q, seed=1, leaves=46):
+    """The top of a tree, from round bushes (x, y, r)."""
+    random.seed(seed); o = ''.join(el(x, y + 5, r, r * .92, '#3F7A34') for x, y, r in Q) + ''.join(el(x, y, r * .97, r * .88, '#5A9C45') for x, y, r in Q) + ''.join(el(x - r * .2, y - r * .26, r * .6, r * .5, '#74B558', 'opacity=".55"') for x, y, r in Q)
+    for _ in range(leaves):
+        x, y, r = random.choice(Q); a = random.uniform(0, 6.28); d = r * .8 * math.sqrt(random.random()); u, v = x + d * math.cos(a), y + d * math.sin(a) * .88; o += el(f'{u:.0f}', f'{v:.0f}', 10, 5.5, random.choice(['#8CC463', '#9ACF70', '#4A8A3B']), f'opacity=".75" transform="rotate({random.randint(-60, 60)} {u:.0f} {v:.0f})"')
+    return o
