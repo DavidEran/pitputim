@@ -965,6 +965,11 @@ textarea.text-field {
   background: #f7f5f1;
 }
 
+/* A single photo leaves room for its buttons. */
+.swap-pictures:not(.some) .word-picture:has(.swap-tools) > .picture {
+  width: min(100% - 178px, 280px, 100vh - 250px);
+}
+
 .swap-tools {
   display: flex;
   flex-direction: column;

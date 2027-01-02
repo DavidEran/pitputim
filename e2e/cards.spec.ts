@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './profile'
 import { button, leaveGame, startNow } from './steps'
 
 /** A photo without a clear card in it, so the page for cropping opens. */
