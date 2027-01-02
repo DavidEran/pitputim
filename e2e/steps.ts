@@ -6,14 +6,14 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export const WORDS: Record<string, string> = { כלב: 'dog', 'ילד אוכל': 'eat_m', אוטו: 'car', 'ילד קופץ': 'jump', כדור: 'ball', 'ילד ישן': 'sleep' }
 
 /** The games ignore a tap that comes right after a change, since children tap twice. */
-const SETTLE_MS = 500
+export const settle = (page: Page): Promise<void> => page.waitForTimeout(500)
 
 export const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: typeof name === 'string' })
 
 /** A tap in a game, when it is ready for one. */
 export async function tap(page: Page, name: string): Promise<void> {
   await expect(button(page, name)).toBeVisible()
-  await page.waitForTimeout(SETTLE_MS)
+  await settle(page)
   // What calls for a tap moves all the time, and Playwright would wait for it to stand still.
   await button(page, name).click({ force: true })
 }
@@ -62,6 +62,7 @@ export async function findAll(page: Page): Promise<void> {
     await expect(open.first().or(end)).toBeVisible()
     if (await end.count()) return
     const word = await say.innerText()
+    await settle(page)
     await open.filter({ has: page.locator(`img[src*="/${WORDS[word]}-"]`) }).click()
     await expect(open).toHaveCount(0)
   }

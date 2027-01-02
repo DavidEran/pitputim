@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { backHome, button, drag, findAll, leaveGame, openGame, road, startNow, tap, theEnd } from './steps'
+import { backHome, button, drag, findAll, leaveGame, openGame, road, settle, startNow, tap, theEnd } from './steps'
 
 test('a new family plays the first game to its end', async ({ page }) => {
   await startNow(page)
@@ -47,6 +47,7 @@ test('a story is heard, put in order and told', async ({ page }) => {
   // The last picture finds its place by itself.
   for (const [i, src] of order.slice(0, 2).entries()) {
     await expect(page.locator('.story-loose .card:not(:disabled)')).toHaveCount(3 - i)
+    await settle(page)
     await page.locator(`.story-loose img[src="${src}"]`).click()
     await expect(pictures).toHaveCount(i + 1)
   }
