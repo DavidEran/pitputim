@@ -44,8 +44,8 @@ test('a story is heard, put in order and told', async ({ page }) => {
   await expect(pictures).toHaveCount(3)
   const order = await pictures.evaluateAll((all) => all.map((img) => new URL((img as HTMLImageElement).src).pathname))
   await tap(page, 'לסדר את הסיפור')
-  // The last picture finds its place by itself.
-  for (const [i, src] of order.slice(0, 2).entries()) {
+  // The last picture too is put in its place by hand.
+  for (const [i, src] of order.entries()) {
     await expect(page.locator('.story-loose .card:not(:disabled)')).toHaveCount(3 - i)
     await settle(page)
     await page.locator(`.story-loose img[src="${src}"]`).click()

@@ -780,6 +780,29 @@ describe('a story', () => {
     expect(done).toBe(length)
   })
 
+  test('the last picture waits for the child too, and nobody is right or wrong about it', async () => {
+    const { run, saved } = setup('story', {}, { stories: ['tower'] })
+    const game = createStory(run)
+    void game.play()
+    for (let t = 0; t < 60_000 && game.view.get().choices?.cards.length !== 1; t += 200) {
+      const { phase, choices } = game.view.get()
+      if (phase === 'hear') game.nexts.send()
+      else if (choices && !choices.picked) game.taps.send(choices.targetId)
+      await vi.advanceTimersByTimeAsync(200)
+    }
+    const said = saved.said.length
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(game.view.get()).toMatchObject({ phase: 'order', shown: 2 })
+    expect(saved.said).toHaveLength(said)
+    game.taps.send('t_tower_3')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(game.view.get().shown).toBe(3)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(saved.said.slice(said)).toEqual(['t_tower_3'])
+    expect(game.view.get().phase).toBe('tell')
+    expect(saved.trials.filter((t) => t.kind === 'judgment').map((t) => t.wordId)).toEqual(['t_tower_1', 't_tower_2'])
+  })
+
   test('the pictures never lie in the right order from the start', async () => {
     for (let seed = 1; seed < 25; seed++) {
       const { run } = setup('story', {}, { stories: ['tower'], seed })

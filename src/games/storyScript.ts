@@ -63,7 +63,7 @@ export function createStory(run: Run) {
     view.set({ phase: 'order', shown: 0 })
     void run.sound('whoosh')
     let loose = mixed(cards, run.rng)
-    for (const [i, card] of cards.slice(0, -1).entries()) {
+    for (const [i, card] of cards.entries()) {
       await choose(run, taps, (choices) => view.set({ choices }), loose, card, {
         speak: 'end',
         reward: () => {
@@ -71,16 +71,12 @@ export function createStory(run: Run) {
           return run.sound('chime')
         },
         details: () => ({ kind: 'judgment' }),
+        // The last one has only one place to go. It still waits for the child: this is the time to talk about the end.
+        counts: loose.length > 1,
       })
       loose = loose.filter((c) => c !== card)
       view.set({ choices: null })
     }
-    // Only one is left, and it goes to its place by itself.
-    run.newTrial()
-    view.set({ shown: cards.length })
-    await run.sound('pop')
-    await run.say(cards[cards.length - 1].wordId)
-    await run.step()
   }
 
   async function play(): Promise<void> {

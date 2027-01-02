@@ -29,6 +29,8 @@ export interface ChooseOptions {
   again?: boolean
   /** What the game logs about the trial besides the answer. */
   details?: () => Partial<TrialDetails>
+  /** Whether it is a question, and the answer is kept. With one card left nobody can be wrong. */
+  counts?: boolean
 }
 
 /**
@@ -44,7 +46,7 @@ export async function choose(
   show: (choices: Choices) => void,
   cards: Card[],
   target: Card,
-  { speak = 'start', reward = () => run.sound('chime'), again = true, details }: ChooseOptions = {},
+  { speak = 'start', reward = () => run.sound('chime'), again = true, details, counts = true }: ChooseOptions = {},
 ): Promise<boolean> {
   let state: Choices = { cards, targetId: target.wordId, dimmed: [], hintTarget: false, picked: false }
   const update = (change: Partial<Choices>) => {
@@ -54,7 +56,7 @@ export async function choose(
   let first: Pick<Trial, 'chosenWordId' | 'chosenPosition' | 'audioSource' | 'replays' | 'responseMs'> | undefined
   let attempts = 0
   const save = () => {
-    if (!first) return
+    if (!first || !counts) return
     run.log({
       kind: 'selection',
       wordId: target.wordId,
