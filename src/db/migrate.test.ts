@@ -167,6 +167,54 @@ test('since version 3 a verb says who it is about, unless the family recorded it
   ])
 })
 
+test('the new names arrive with an update from version 2, and from a backup of it', async () => {
+  const tables = {
+    children: [],
+    sets: [{ id: 's', name: 's', createdAt: 1, wordIds: ['plain', 'recorded'] }],
+    words: [
+      { id: 'plain', label: 'ישן', category: 'verb', form: 'm', verb: 'sleep', hidden: false, createdAt: 1 },
+      { id: 'recorded', label: 'ישנה', category: 'verb', form: 'f', verb: 'sleep', hidden: false, createdAt: 1, audioClipId: 'clip' },
+    ],
+    images: [
+      { id: 'i1', wordId: 'plain', source: 'library', libraryId: 'sleep', role: 'practice', createdAt: 1 },
+      { id: 'i2', wordId: 'recorded', source: 'library', libraryId: 'sleep_f', role: 'practice', createdAt: 1 },
+    ],
+    sessions: [],
+    trials: [],
+    marks: [],
+    said: [],
+    stickers: [],
+  }
+  const labels = async (db: PitputimDb) => (await db.words.toArray()).map((w) => [w.id, w.label])
+  const renamed = [
+    ['plain', 'ילד ישן'],
+    ['recorded', 'ישנה'],
+  ]
+
+  const old = new Dexie('upgrade-2')
+  old.version(2).stores({
+    children: 'id',
+    sets: 'id, createdAt',
+    words: 'id',
+    images: 'id, wordId, libraryId',
+    blobs: 'id',
+    sessions: 'id, childId',
+    trials: 'id, childId, wordId, sessionId',
+    marks: '[childId+wordId]',
+    said: 'id, childId, wordId',
+    stickers: 'id, childId',
+    meta: 'key',
+  })
+  for (const [name, rows] of Object.entries(tables)) await old.table(name).bulkAdd(rows)
+  old.close()
+  expect(await labels(new PitputimDb('upgrade-2'))).toEqual(renamed)
+
+  const data = { app: 'pitputim', schemaVersion: 2, createdAt: 9, tables, blobs: [{ id: 'clip', kind: 'audio', type: 'audio/wav' }] }
+  const read = readBackup(zipSync({ 'data.json': strToU8(JSON.stringify(data)), 'blobs/clip': strToU8('sound') }))
+  if (!read.ok) throw new Error(read.error)
+  expect(read.backup.tables.words.map((w) => [w.id, w.label])).toEqual(renamed)
+})
+
 test('the racer of version 1.4 becomes a list', () => {
   expect(settingsOf({}).racers).toEqual([])
   expect(settingsOf({ racer: 'space' }).racers).toEqual(['space'])

@@ -4,6 +4,8 @@ The pictures of the ready-made cards, and those of the sticker album. They ship 
 
 The style: a picture has to be understood at a glance. One object or one action, natural proportions, and a plain background. The children have natural proportions and simple faces.
 
+Before a drawing is done, look at it alone and large, and then as small as in a game. Do arms and legs leave the body where they should, and bend where they can? Does the hand hold the thing, and how would a real child do it? Is anything floating, cut off, upside down for whoever uses it, or in front of a face? Is there anything that isn't needed? Most of the first tries fail this, so draw it again.
+
 ## Where they come from
 
 - People, actions, feelings, opposites, sentences and stories are original drawings, made for this project and covered by the repository's MIT license.
@@ -18,7 +20,7 @@ The stickers in `stickers/` are drawings from Noto as they are. The same script 
 `cards.json` has one line per card. An id is never removed or used again: the app stores it with every card.
 
 - `label`, `category`, `kind`, `opposite`: what the card says and what it is.
-- `verb`, `form`: a verb or a feeling has two cards, for "he" and for "she".
+- `verb`, `form`: a verb or a feeling has two cards, for "he" and for "she". `label` says who it is about ("ילד ישן"), and `word` is the verb or the feeling by itself.
 - `shows`: other cards that are clearly in the picture too, so that the games keep them apart.
 - `ask`: what to ask about this picture, if "what is this?" doesn't fit.
 - `parts`: what a sentence is made of. Two sentences that differ in one part make a good question.
@@ -31,8 +33,8 @@ The stickers in `stickers/` are drawings from Noto as they are. The same script 
 
 - `lib.py`: shapes and shading. `noto.py`: a drawing from Noto, whole or in part, in other colors.
 - `things.py`: a table with one line per thing, and the things that are drawn here. `nouns.py`, `body.py`: older ones.
-- `kid.py`: a child, posed by joint angles. The face is always visible, because a strict profile hid it and made the actions hard to read.
-- `actions.py`, `people.py`: verbs and feelings. `adjectives.py`, `contrasts.py`: opposites. `props.py`: the broom and the pile of dirt.
+- `kid.py`: a child, posed by joint angles. `head` is seen from the front or turned a little, and `profile` from the side, for what goes in or out of a mouth. `bone` and `bones` make arms and legs, `hand` has a few hands, and `grip` is a hand that closes around something: one part of it is behind the thing, and the fingers are in front.
+- `doing.py`, `actions.py`, `people.py`: verbs and feelings. `folk.py`: the family and people at work. `beasts.py`: animals of our own. `adjectives.py`, `contrasts.py`: opposites. `props.py`: the broom and the pile of dirt.
 - `sentences.py`: grids of sentences. `stories.py`: the stories, with the same boy, girl and mother in all of them.
 
 ## The sticker album
