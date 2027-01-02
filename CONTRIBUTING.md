@@ -19,6 +19,7 @@ npm run typecheck
 npm test           # the rules, in a few seconds
 npx playwright install chromium webkit   # once
 npm run e2e        # plays in the built app like a family does, in about a minute
+SITE=https://davideran.github.io/pitputim/ npm run e2e   # the same on the live site, after a deployment
 ```
 
 ## Where things are

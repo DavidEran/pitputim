@@ -1,7 +1,9 @@
 import { defineConfig } from '@playwright/test'
 
 const PORT = 4173
-const url = `http://localhost:${PORT}/pitputim/`
+/** A site that is up already, to play on it after a deployment. */
+const site = process.env.SITE
+const url = site ?? `http://localhost:${PORT}/pitputim/`
 
 /** Screen tests: they play in the built app like a family does, in the engine of Chrome and in the one of Safari (CONTRIBUTING.md). */
 export default defineConfig({
@@ -10,7 +12,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
-  timeout: 60_000,
+  // Over the internet, both addresses download for a while before they work without it.
+  timeout: site ? 180_000 : 60_000,
   expect: { timeout: 10_000 },
   use: {
     baseURL: url,
@@ -25,5 +28,5 @@ export default defineConfig({
     { name: 'safari', use: { browserName: 'webkit' } },
   ],
   // Always what is in the code now, with the trial address inside it.
-  webServer: { command: `npm run build && npm run build:next && npm run preview -- --port ${PORT} --strictPort`, url, reuseExistingServer: false },
+  webServer: site ? undefined : { command: `npm run build && npm run build:next && npm run preview -- --port ${PORT} --strictPort`, url, reuseExistingServer: false },
 })
